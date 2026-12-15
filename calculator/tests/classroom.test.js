@@ -28,38 +28,37 @@ test('课堂来源：统计、研究和教学假设字段完整', () => {
   });
 });
 
-test('课堂默认双账：直接足迹与模型估算分开，完整值还原国家账户', () => {
+test('课堂默认：可核算足迹只来自自算项，全国人均只作独立参照', () => {
   const r = K.calculate(K.DEFAULTS);
-  near(r.activity.personalKWh, 997, 1e-9);
-  near(r.direct_gha, r.modules.reduce((sum, m) => sum + m.gha, 0), 1e-4);
-  near(r.direct_gha + r.other_gha, r.total_gha, 1e-4);
-  near(r.total_gha, P.value('acct.china.2023.efc_percapita'), 0.001);
-  assert.ok(r.direct_gha > 0 && r.direct_gha < r.total_gha);
-  assert.strictEqual(r.sources.length, 9);
-  assert.strictEqual(r.modules.length, 3);
-  near(r.estimates.reduce((sum, e) => sum + e.gha, 0), r.other_gha, 0.001);
-  assert.ok(r.coverage_with_survey > r.coverage, '把按答案调整的日常消费也算上后，有调查依据的份额应提高');
-  near(r.coverage_with_survey, (r.direct_gha + r.personal.allocation.scaled_gha) / r.total_gha, 0.0001);
+  near(r.direct_gha, 0.8196, 1e-4);
+  assert.strictEqual(r.total_gha, r.direct_gha);
+  assert.strictEqual(r.accounted_gha, r.direct_gha);
+  assert.strictEqual(r.other_gha, null);
+  near(r.planets, 0.5538, 1e-4);
+  near(r.national_reference.gha, 3.57, 1e-9);
+  near(r.national_reference.planets, 2.4122, 1e-4);
+  assert.ok(r.national_reference.gha > r.total_gha * 3);
+  assert.ok(!('estimates' in r) && !('coverage' in r) && !('coverage_with_survey' in r));
+  near(r.modules.reduce((sum, m) => sum + m.gha, 0), r.direct_gha, 1e-4);
+  assert.strictEqual(r.sources.length, 7);
+  assert.strictEqual(r.unaccounted.length, 4);
+  assert.ok(r.warnings.some((w) => w.includes('可核算足迹')));
 });
-
-test('课堂新调查：六类日常消费按 2023 支出权重影响完整估算，不改直接足迹', () => {
-  const base = K.calculate(K.DEFAULTS);
-  const high = K.calculate({ ...K.DEFAULTS, clothingLevel: 2.5 });
-  assert.strictEqual(K.lifeConsumptionIndex(K.DEFAULTS), 1);
-  near(K.lifeConsumptionIndex({ ...K.DEFAULTS, clothingLevel: 2.5 }), 1 + 1.5 * 1479 / 12718, 0.001);
-  assert.strictEqual(high.direct_gha, base.direct_gha);
-  assert.ok(high.total_gha > base.total_gha);
-  assert.ok(high.estimates.find((e) => e.id === 'consumption').gha > base.estimates.find((e) => e.id === 'consumption').gha);
+test('课堂不按全国平均差额回填：改活动只改可核算足迹，没有隐藏的完整估算', () => {
+  const base = K.calculate(K.DEFAULTS), high = K.calculate({ ...K.DEFAULTS, monthlyKWh: 500 });
+  assert.ok(high.direct_gha > base.direct_gha);
+  assert.strictEqual(high.total_gha, high.direct_gha);
+  assert.ok(!('estimates' in high));
+  assert.strictEqual(K.lifeConsumptionIndex, undefined);
+  assert.ok(high.unaccounted.some((x) => x.id === 'consumption'));
 });
-
-test('课堂最低答案：不再被固定分摊托到两个多地球，估算项逐项可查', () => {
-  const low = K.calculate({ ...K.DEFAULTS, meat: 0, animal: 0, plant: 0.6, distanceKm: 0, schoolDays: 0, monthlyKWh: 0, householdSize: 1, homeNights: 0, monthlyGasM3: 0, annualLpgKg: 0, annualCoalKg: 0, longTrips: 0, clothingLevel: 0.4, dailyLevel: 0.4, transportLevel: 0.4, educationLevel: 0.4, healthLevel: 0.4, otherLevel: 0.4 });
-  assert.ok(low.planets < 1, '全选最低应低于 1 个地球，实际 ' + low.planets);
-  assert.ok(low.estimates.every((e) => e.gha >= 0));
-  assert.strictEqual(low.estimates.reduce((sum, e) => sum + e.gha, 0) > 0, true);
-  assert.ok(low.estimates.some((e) => e.id === 'public' && e.gha > 0.7), '公共服务固定项应公开可查');
+test('课堂最低答案：可核算足迹随答案变小，未计项仍明确列出', () => {
+  const low = K.calculate({ ...K.DEFAULTS, meat: 0, animal: 0, plant: 0.6, distanceKm: 0, schoolDays: 0, monthlyKWh: 0, householdSize: 1, homeNights: 0, monthlyGasM3: 0, annualLpgKg: 0, annualCoalKg: 0, longTrips: 0 });
+  assert.ok(low.planets < 1, '全选最低应低于 1 个地球当量，实际 ' + low.planets);
+  assert.strictEqual(low.total_gha, low.direct_gha);
+  assert.strictEqual(low.unaccounted.length, 4);
+  assert.ok(low.unaccounted.every((x) => x.note.length > 0));
 });
-
 test('课堂住校折算：每周在家晚数只按学生在家时间折算家庭能源', () => {
   const full = K.calculate(K.DEFAULTS);
   const half = K.calculate({ ...K.DEFAULTS, homeNights: 3.5 });
@@ -97,11 +96,9 @@ test('课堂家庭能源：电量、燃气、液化石油气与煤炭均按全�
   assert.strictEqual(input.lpg_kg, 48);
   assert.strictEqual(input.coal_kg, 100);
   const zeroFuels = K.calculate({ ...K.DEFAULTS, monthlyKWh: 250, householdSize: 4, monthlyGasM3: 0, annualLpgKg: 0, annualCoalKg: 0 });
-  const co2 = 750 * 0.5306 / 1000;
-  near(zeroFuels.personal.by_module.housing.co2_t, co2, 1e-4);
   assert.ok(r.modules[1].gha > zeroFuels.modules[1].gha);
+  assert.strictEqual(zeroFuels.modules[2].gha, 0);
 });
-
 test('课堂假期出行：次数乘往返距离进入人公里，飞机改高铁可手算比较', () => {
   const air = K.calculate({ ...K.DEFAULTS, longMode: 'air', longTrips: 2, longRoundTripKm: 1200 });
   assert.strictEqual(air.activity.longPkm, 2400);
@@ -128,50 +125,44 @@ test('课有限行动：达到绝对目标后消失，不再反复节电', () =>
   assert.ok(!K.actionList(afterMeat).some((a) => a.id === 'electricity'), '默认用电已达到参考目标，不应继续节电');
 });
 
-test('课堂节减拆分：直接变化与模型联动分别记录', () => {
+test('课堂节减拆分：直接变化全额进入可核算足迹，没有模型联动虚增', () => {
   const input = { ...K.DEFAULTS };
   const current = K.calculate(input);
   const action = K.actionList(input).find((a) => a.id === 'meat');
   near(action.directSaved, current.direct_gha - action.result.direct_gha, 1e-4);
-  near(action.totalSaved, current.total_gha - action.result.total_gha, 1e-4);
-  near(action.modelLinkedSaved, action.totalSaved - action.directSaved, 1e-4);
-  assert.ok(action.directSaved > 0 && action.totalSaved > action.directSaved);
+  assert.strictEqual(action.totalSaved, action.directSaved);
+  assert.strictEqual(action.modelLinkedSaved, undefined);
+  assert.ok(action.directSaved > 0);
 });
-
-test('课堂方案对比：单项与组合给出直接和完整两种结果', () => {
+test('课堂方案对比：单项与组合的变化都可直接相加', () => {
   const input = { ...K.DEFAULTS, commute: 'gasoline', monthlyKWh: 500 };
   const view = K.scenarios(input);
   assert.ok(view.actions.length >= 3);
   const directSum = view.actions.reduce((sum, a) => sum + a.directSaved, 0);
   near(view.combined.directSaved, directSum, 0.0002, '直接变化应可相加');
-  assert.ok(view.combined.totalSaved !== directSum, '含分摊的完整估算不一定与直接变化相等');
+  assert.strictEqual(view.combined.totalSaved, view.combined.directSaved);
   assert.ok(view.actions.some((a) => a.id === 'commute'));
 });
-
 test('课堂边界：零值有效、整数人数与扩容字段范围', () => {
   const zero = K.calculate({ ...K.DEFAULTS, distanceKm: 0, monthlyKWh: 0, monthlyGasM3: 0, annualLpgKg: 0, annualCoalKg: 0 });
-  assert.strictEqual(zero.personal.by_module.transport.gha, 0);
-  assert.ok(!zero.missing.includes('electricity'), '显式零用电是有效消费值');
-  assert.strictEqual(zero.personal.by_module.housing.co2_t, 0);
+  assert.strictEqual(zero.modules[2].gha, 0);
+  assert.strictEqual(zero.modules[1].gha, 0);
   assert.throws(() => K.calculate({ ...K.DEFAULTS, householdSize: 0 }), /共同居住人数/);
   assert.throws(() => K.calculate({ ...K.DEFAULTS, householdSize: 2.5 }), /整数/);
   assert.throws(() => K.calculate({ ...K.DEFAULTS, occupants: 1.5 }), /整数/);
   assert.throws(() => K.calculate({ ...K.DEFAULTS, schoolDays: 400 }), /上学天数/);
   assert.throws(() => K.calculate({ ...K.DEFAULTS, longTrips: 101 }), /出行次数/);
 });
-
-test('课堂来源卡：九项按类型展示且说明适用边界', () => {
+test('课堂来源卡：七项按类型展示且说明适用边界', () => {
   const sources = K.sourceEntries({ ...K.DEFAULTS, area: 'urban' });
-  assert.strictEqual(sources.length, 9);
-  assert.ok(sources.some((s) => s.id === 'spend' && s.title.includes('26796')));
-  assert.ok(sources.some((s) => s.id === 'household-share' && s.title.includes('70.3%')));
-  assert.ok(sources[0].table.includes('6-9'));
+  assert.strictEqual(sources.length, 7);
+  assert.ok(!sources.some((s) => s.id === 'spend' || s.id === 'household-share'));
+  assert.ok(sources.some((s) => s.id === 'account' && s.scope.includes('背景参照')));
   assert.ok(sources.some((s) => s.id === 'household-energy' && s.title.includes('43.4') && s.title.includes('997')));
   assert.ok(sources.some((s) => s.id === 'transport' && s.scope.includes('不含高空非 CO₂')));
-  assert.ok(sources.some((s) => s.kind === '教学假设' && s.scope.includes('完整估算只作模型观察')));
+  assert.ok(sources.some((s) => s.kind === '教学假设' && s.scope.includes('不把日常消费')));
   sources.filter((s) => s.kind !== '教学假设').forEach((s) => assert.ok(s.url && s.accessedAt));
 });
-
 test('课堂界面元数据：LIMITS 与 normalize 报错逐字一致', () => {
   Object.keys(K.LIMITS).forEach((key) => {
     const l = K.LIMITS[key];
@@ -194,21 +185,19 @@ test('课堂界面元数据：逐字段校验区分空值、非数字、越界�
   assert.strictEqual(K.validateField('commute', 'bus').ok, true, '非数值字段不做数值校验');
 });
 
-test('课堂界面元数据：五步向导覆盖全部输入字段与选项', () => {
-  assert.deepStrictEqual(K.STEPS.map((s) => s.id), ['food', 'commute', 'energy', 'travel', 'goods']);
+test('课堂界面元数据：四步向导覆盖全部输入字段与选项', () => {
+  assert.deepStrictEqual(K.STEPS.map((s) => s.id), ['food', 'commute', 'energy', 'travel']);
   assert.deepStrictEqual(K.STEPS.filter((s) => s.optional).map((s) => s.id), ['travel']);
   const fields = K.STEPS.flatMap((s) => s.fields);
   assert.deepStrictEqual(fields.slice().sort(), Object.keys(K.DEFAULTS).sort(), '每个输入字段恰好属于一步');
   Object.keys(K.LIMITS).forEach((key) => assert.ok(fields.includes(key), key));
   ['area', 'meat', 'animal', 'plant', 'commute', 'longMode'].forEach((key) => assert.ok(K.OPTIONS[key].length >= 3, key));
-  K.SPEND_GROUPS.forEach((g) => assert.ok(K.OPTIONS[g.id].length >= 3, g.id));
   assert.strictEqual(K.optionLabel('meat', 0.4), '每周 1—2 次');
   assert.strictEqual(K.optionLabel('meat', 0.9), '×0.9');
 });
-
 test('课堂界面元数据：答案摘要随输入变化', () => {
   const base = K.answerSummary(K.DEFAULTS);
-  assert.deepStrictEqual(base.map((x) => x.step), ['food', 'commute', 'energy', 'travel', 'goods']);
+  assert.deepStrictEqual(base.map((x) => x.step), ['food', 'commute', 'energy', 'travel']);
   assert.ok(base[0].text.includes('每周 5—6 次'));
   assert.strictEqual(base[3].text, '无长途出行');
   assert.ok(!base[1].text.includes('同乘'));

@@ -7,7 +7,7 @@ const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const PARAMS_VERSION = '2026.12.15.1';
-const APP_VERSION = '2026.12.15.1';
+const APP_VERSION = '2026.12.16.1';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -129,7 +129,7 @@ async function main() {
     await go('classroom');
     pass('外壳：六个页面标签、方向键与 hash 路由', { tabs: nav.tabs.length, keyboard: keys });
 
-    // 2. 学生向导：开场 → 五步 → 揭晓 → 结果；揭晓前不泄露结果
+    // 2. 学生向导：开场 → 四步 → 揭晓 → 结果；揭晓前不泄露结果
     await shot('00a-classroom-intro');
     const intro = await evaluate(`({ text: __efTest.text('#tab-classroom'), metrics: document.querySelectorAll('#tab-classroom [data-metric]').length })`);
     assert.ok(intro.text.includes('我的一天，需要多少生态空间？'));
@@ -154,34 +154,21 @@ async function main() {
     await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(250);
     await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(250);
     assert.strictEqual(await evaluate(`document.querySelector('.step-card').dataset.step`), 'travel');
-    await evaluate(`__efTest.role('wizard-skip').click(); true`); await sleep(250);
-    assert.strictEqual(await evaluate(`document.querySelector('.step-card').dataset.step`), 'goods');
     const beforeReveal = await evaluate(`({ metrics: document.querySelectorAll('#tab-classroom [data-metric]').length, exportTitle: document.getElementById('btn-export').title })`);
-    assert.strictEqual(beforeReveal.metrics, 0, '五步答完前不应渲染结果');
+    assert.strictEqual(beforeReveal.metrics, 0, '四步答完前不应渲染结果');
     assert.ok(beforeReveal.exportTitle.includes('完成向导'));
-    await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(1900);
+    await evaluate(`__efTest.role('wizard-skip').click(); true`); await sleep(1900);
     const reveal = await evaluate(`({ planets: __efTest.metric('planets'), direct: __efTest.metric('direct'), earths: document.querySelectorAll('.reveal .earth').length })`);
-    assert.deepStrictEqual(reveal, { planets: 2.41, direct: 0.82, earths: 3 });
+    assert.deepStrictEqual(reveal, { planets: 0.55, direct: 0.82, earths: 1 });
     await shot('00c-classroom-reveal');
     await evaluate(`__efTest.role('reveal-continue').click(); true`); await sleep(400);
-    const results = await evaluate(`({ direct: __efTest.metric('direct'), total: __efTest.metric('total'), planets: __efTest.metric('planets'), chips: document.querySelectorAll('.answer-chips .chip').length, sources: document.querySelectorAll('#classroom-result .source-card').length, actions: [...document.querySelectorAll('#classroom-result .action-card')].map((x) => x.dataset.card) })`);
-    assert.deepStrictEqual(results, { direct: 0.82, total: 3.57, planets: 2.41, chips: 5, sources: 9, actions: ['meat'] });
+    const results = await evaluate(`({ direct: __efTest.metric('direct'), planets: __efTest.metric('planets'), reference: __efTest.metric('reference-total'), chips: document.querySelectorAll('.answer-chips .chip').length, sources: document.querySelectorAll('#classroom-result .source-card').length, actions: [...document.querySelectorAll('#classroom-result .action-card')].map((x) => x.dataset.card) })`);
+    assert.deepStrictEqual(results, { direct: 0.82, planets: 0.55, reference: 3.57, chips: 4, sources: 7, actions: ['meat'] });
     await shot('00-classroom-default');
-    await evaluate(`document.querySelector('.answer-chips .chip[data-step="goods"]').click(); true`); await sleep(250);
-    const spendStep = await evaluate(`({ step: document.querySelector('.step-card').dataset.step, text: __efTest.text('.step-card'), radios: document.querySelectorAll('.step-card [role=radio]').length })`);
-    assert.strictEqual(spendStep.step, 'goods');
-    ['衣服鞋帽', '日用品与个人护理', '手机、流量和周末出行', '书本文具、培训和娱乐', '看病、配镜和保健', '礼物、零花和其他'].forEach((label) => assert.ok(spendStep.text.includes(label), '应显示日常消费：' + label));
-    await evaluate(`__efTest.choose('衣服鞋帽', '2.5'); true`); await sleep(250);
-    await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(300);
-    const highSpend = await evaluate(`__efTest.metric('total')`);
-    assert.ok(highSpend > 3.57, '衣服鞋帽档位提高应提高完整教学估算');
-    const lowPlanets = await evaluate(`(() => { const K = window.EF.classroom; const low = Object.assign({}, K.DEFAULTS, { meat: 0, animal: 0, plant: 0.6, distanceKm: 0, schoolDays: 0, monthlyKWh: 0, householdSize: 1, homeNights: 0, monthlyGasM3: 0, annualLpgKg: 0, annualCoalKg: 0, longTrips: 0, clothingLevel: 0.4, dailyLevel: 0.4, transportLevel: 0.4, educationLevel: 0.4, healthLevel: 0.4, otherLevel: 0.4 }); return K.calculate(low).planets; })()`);
-    assert.ok(lowPlanets < 1, '全选最低应低于 1 个地球，实际 ' + lowPlanets);
-    await evaluate(`document.querySelector('.answer-chips .chip[data-step="goods"]').click(); true`); await sleep(200);
-    await evaluate(`__efTest.choose('衣服鞋帽', '1'); true`); await sleep(250);
-    await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(300);
-    assert.strictEqual(await evaluate(`__efTest.metric('total')`), 3.57);
-    pass('学生向导：开场、校验、揭晓与结果（揭晓前不泄露数值）', { reveal, results, spendStep: spendStep.radios, highSpend, lowPlanets });
+    const lowPlanets = await evaluate(`(() => { const K = window.EF.classroom; const low = Object.assign({}, K.DEFAULTS, { meat: 0, animal: 0, plant: 0.6, distanceKm: 0, schoolDays: 0, monthlyKWh: 0, householdSize: 1, homeNights: 0, monthlyGasM3: 0, annualLpgKg: 0, annualCoalKg: 0, longTrips: 0 }); return K.calculate(low).planets; })()`);
+    assert.ok(lowPlanets < 1, '全选最低应低于 1 个地球当量，实际 ' + lowPlanets);
+    assert.ok((await evaluate(`__efTest.text('#classroom-result')`)).includes('没有算的部分（不估算）'));
+    pass('学生向导：开场、校验、揭晓与结果（揭晓前不泄露数值）', { reveal, results, lowPlanets });
 
     // 3. 向导结果里应用有限行动并撤销，切换到教师面板后输入保持
     await evaluate(`document.querySelector('.action-card [data-action="meat"]').click(); true`); await sleep(400);
@@ -203,7 +190,7 @@ async function main() {
     // 4a. 教师面板逐项把可填项调到最低：全选最低不得超过 1 个地球
     await evaluate(`(() => {
       const t = __efTest;
-      [['单程距离','0'],['每年上学天数','0'],['小汽车同乘人数（含你）','1'],['家庭月用电量','0'],['共同居住人数','1'],['每周在家住几晚','0'],['每月管道天然气','0'],['每年液化石油气','0'],['每年生活用煤','0'],['每年长途往返次数','0'],['每次往返距离','0'],['畜肉食用频率','0'],['禽、鱼、蛋、奶合计','0'],['主食、蔬果和油糖合计','0.6'],['衣服鞋帽','0.4'],['日用品与个人护理','0.4'],['手机、流量和周末出行','0.4'],['书本文具、培训和娱乐','0.4'],['看病、配镜和保健','0.4'],['礼物、零花和其他','0.4']].forEach(([k,v]) => t.set(k,v));
+      [['单程距离','0'],['每年上学天数','0'],['小汽车同乘人数（含你）','1'],['家庭月用电量','0'],['共同居住人数','1'],['每周在家住几晚','0'],['每月管道天然气','0'],['每年液化石油气','0'],['每年生活用煤','0'],['每年长途往返次数','0'],['每次往返距离','0'],['畜肉食用频率','0'],['禽、鱼、蛋、奶合计','0'],['主食、蔬果和油糖合计','0.6'],].forEach(([k,v]) => t.set(k,v));
       return true;
     })()`); await sleep(500);
     const lowUi = await evaluate(`__efTest.metric('planets')`);
@@ -214,9 +201,9 @@ async function main() {
     // 4. 教师面板：双账、扩展数据、方案表与有限行动（原第 1 条路径）
     const planetsBefore = await evaluate(`__efTest.metric('planets')`);
     const directBefore = await evaluate(`__efTest.metric('direct')`);
-    const scenarioRows = await evaluate(`[...document.querySelectorAll('#classroom-result .scenario-table tbody tr')].slice(1).map((row) => ({ direct: row.cells[1].textContent, total: row.cells[2].textContent }))`);
+    const scenarioRows = await evaluate(`[...document.querySelectorAll('#classroom-result .scenario-table tbody tr')].slice(1).map((row) => ({ direct: row.cells[1].textContent }))`);
     assert.ok(scenarioRows.length >= 1);
-    scenarioRows.forEach((row, i) => { assert.ok(Number(row.direct) > 0 && Number(row.total) > 0, '方案行应显示可复算数值：' + i + ' ' + JSON.stringify(row)); });
+    scenarioRows.forEach((row, i) => { assert.ok(Number(row.direct) > 0, '方案行应显示可复算数值：' + i + ' ' + JSON.stringify(row)); });
     const fit = await evaluate(`(() => { const box = document.querySelector('#classroom-result .scenario-scroll'); return { client: box.clientWidth, scroll: box.scrollWidth }; })()`);
     assert.ok(fit.scroll <= fit.client + 1, '桌面端方案表不应横向截断：' + JSON.stringify(fit));
     await evaluate(`document.querySelector('[data-section=travel]').open = true; __efTest.set('每年长途往返次数', 2); __efTest.set('假期主要交通方式', 'air'); true`); await sleep(300);
@@ -254,21 +241,23 @@ async function main() {
 
     // 5. 来源卡、导出与打印（原第 2 条路径）
     const sources = await evaluate(`[...document.querySelectorAll('#classroom-result .source-card')].map((x) => x.textContent)`);
-    assert.strictEqual(sources.length, 9);
+    assert.strictEqual(sources.length, 7);
     assert.ok(sources.some((x) => x.includes('表 6-4') && x.includes('不含在外饮食')));
     assert.ok(sources.some((x) => x.includes('997 kWh') && x.includes('43.4') && x.includes('表 9-13')));
-    assert.ok(sources.some((x) => x.includes('26796') && x.includes('八大类')));
-    assert.ok(sources.some((x) => x.includes('70.3%') && x.includes('最终消费')));
-    const crExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => { window.print = () => {}; document.getElementById('btn-print').click(); return { name: d.name, keys: Object.keys(d.data), kind: d.data.kind, version: d.data.paramsVersion, appVersion: d.data.appVersion, sources: d.data.result.sources.length, direct: d.data.result.direct_gha, inputMeat: d.data.input.meat, printText: document.getElementById('print-area').innerText }; })`);
+    assert.ok(sources.some((x) => x.includes('NEFBA') && x.includes('背景参照')));
+    assert.ok(sources.some((x) => x.includes('不把日常消费')));
+    const crExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => { window.print = () => {}; document.getElementById('btn-print').click(); return { name: d.name, keys: Object.keys(d.data), kind: d.data.kind, version: d.data.paramsVersion, appVersion: d.data.appVersion, sources: d.data.result.sources.length, direct: d.data.result.direct_gha, total: d.data.result.total_gha, reference: d.data.result.national_reference.gha, inputMeat: d.data.input.meat, printText: document.getElementById('print-area').innerText }; })`);
     assert.strictEqual(crExport.name, 'ecological-footprint-classroom.json');
     assert.deepStrictEqual(crExport.keys, ['kind', 'generatedAt', 'app', 'appVersion', 'paramsVersion', 'accountsSource', 'input', 'result']);
     assert.strictEqual(crExport.kind, 'classroom');
     assert.strictEqual(crExport.version, PARAMS_VERSION);
     assert.strictEqual(crExport.appVersion, APP_VERSION);
-    assert.strictEqual(crExport.sources, 9);
-    assert.ok(Math.abs(crExport.direct - 0.82) < 0.001, '导出直接足迹应为默认 0.820：' + crExport.direct);
+    assert.strictEqual(crExport.sources, 7);
+    assert.ok(Math.abs(crExport.direct - 0.82) < 0.001, '导出可核算足迹应为默认 0.820：' + crExport.direct);
+    assert.strictEqual(crExport.total, crExport.direct, '导出总结果不得回到全国人均 3.57');
+    assert.strictEqual(crExport.reference, 3.57);
     assert.strictEqual(crExport.inputMeat, 1, '导出的输入与结果应来自同一次有效计算');
-    assert.ok(crExport.printText.includes('国家统计局') && crExport.printText.includes('已填写活动直接足迹') && crExport.printText.includes('方案情景对比'));
+    assert.ok(crExport.printText.includes('国家统计局') && crExport.printText.includes('可核算足迹') && crExport.printText.includes('方案情景对比'));
     pass('课堂来源卡、JSON 导出与打印', { sources: crExport.sources, version: crExport.version, appVersion: crExport.appVersion });
 
     // 6. 本地保存：刷新后恢复模式与输入；清除后回到默认

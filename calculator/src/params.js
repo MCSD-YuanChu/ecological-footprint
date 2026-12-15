@@ -229,7 +229,7 @@
   const SERVICE = {
     scalableShare: P('service.scalable_share', 0.5, '无量纲', null, '本项目假设（GFN 未公开政府与军队的具体分摊公式）', SRC.gfnFaq.url, 'low', '社会分摊中随个人消费缩放的比例；其余按国家人均固定。单列展示，不称为官方算法。'),
     householdShare2012: P('service.household_share_2012', 1.8 / 3.4, '无量纲', 2012, SRC.guizhou2016.name, SRC.guizhou2016.url, 'low', '2012 年中国家庭部分 1.8 gha ÷ 消费足迹 3.4 gha；仅作参考，不用于 2023 年基线。'),
-    classroomHouseholdShare: P('service.classroom_household_share', 0.703, '无量纲', 2023, SRC.nbsFinalConsumptionShare2023.name, SRC.nbsFinalConsumptionShare2023.url, 'medium', '课堂版把居民消费支出占最终消费支出的 70.3% 当作“可随个人消费调整”的模型上限，其余 29.7% 按公共消费固定。宏观支出法比例，不是个人足迹比例，也不是 GFN 官方算法。', { publisher: '国家统计局', table: '2023 年支出法 GDP 最终消费构成', accessedAt: '2026-12-15', sourceType: 'official-statistics', scope: '全国宏观最终消费支出：居民消费 493247.2 亿元 ÷ 最终消费 701360.6 亿元 = 70.3%；不是个人足迹的实测比例，只作课堂估算的公开依据。' })
+    classroomHouseholdShare: P('service.classroom_household_share', 0.703, '无量纲', 2023, SRC.nbsFinalConsumptionShare2023.name, SRC.nbsFinalConsumptionShare2023.url, 'medium', '已停用的旧课堂版假设：曾把居民消费支出占最终消费支出的 70.3% 当作“可随个人消费调整”的模型上限。课堂版现已取消全国差额回填，此参数不参与任何计算，只留作方法史记录。', { publisher: '国家统计局', table: '2023 年支出法 GDP 最终消费构成', accessedAt: '2026-12-15', sourceType: 'official-statistics', scope: '全国宏观最终消费支出：居民消费 493247.2 亿元 ÷ 最终消费 701360.6 亿元 = 70.3%；旧课堂估算的公开依据，现已停用，不是个人足迹的实测比例。' })
   };
 
   const get = (id) => registry[id] || null;

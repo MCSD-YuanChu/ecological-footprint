@@ -21,7 +21,7 @@
 | 2 | [params.js](calculator/src/params.js) | UMD | 参数注册表、版本、查询与结构校验；依赖 accounts |
 | 3 | [calc.js](calculator/src/calc.js) | UMD | 碳、能源、生物资源、承载力、个人与区域核算；依赖 params |
 | 4 | [cases.js](calculator/src/cases.js) | UMD | 三篇论文算例与逐步修正；依赖 params 和 calc |
-| 5 | [classroom.js](calculator/src/classroom.js) | UMD | 课堂输入归一化、直接足迹/完整估算、行动与方案；依赖 params 和 calc，无 DOM |
+| 5 | [classroom.js](calculator/src/classroom.js) | UMD | 课堂输入归一化、可核算足迹、行动与方案；依赖 params 和 calc，无 DOM |
 | 6 | [store.js](calculator/src/store.js) | UMD | `localStorage` 分区读写、过滤、降级与清除；可在 Node 中测试 |
 | 7 | [ui.js](calculator/src/ui.js) | 浏览器全局 | 共用 DOM 组件、图标、通知与动画；挂到 `EF.ui` |
 | 8 | [classroom_ui.js](calculator/src/classroom_ui.js) | 浏览器全局 | 课堂学生向导与教师面板；依赖 `EF.classroom` 和 `EF.ui`，挂到 `EF.classroomUI` |

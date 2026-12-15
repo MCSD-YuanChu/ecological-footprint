@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const EF = window.EF, P = EF.params, C = EF.calc, K = EF.cases, U = EF.ui, ST = EF.store, { el, fmt, pct, icon } = U, clone = ST.clone;
-  const APP_VERSION = '2026.12.15.1';
+  const APP_VERSION = '2026.12.16.1';
   const TABS = [['classroom', '高中课堂版', 'school'], ['personal', '个人研究版', 'user'], ['regional', '区域', 'map'], ['cases', '算例复现', 'book'], ['params', '参数库', 'database'], ['about', '说明', 'info']].map(([id, label, ic]) => ({ id, label, icon: ic }));
   const TAB_IDS = TABS.map((t) => t.id), TAB_KIND = { classroom: 'classroom', personal: 'personal', regional: 'regional', cases: 'case' }, KIND_LABEL = { classroom: '高中课堂版', personal: '个人研究版', regional: '区域', case: '算例复现' }, THEMES = [['auto', '跟随系统', 'auto'], ['light', '浅色', 'sun'], ['dark', '深色', 'moon']];
   const oneOf = (v, list, fb) => (list.includes(v) ? v : fb);
@@ -269,8 +269,8 @@
     area.append(el('h1', { text: '生态足迹计算结果 · ' + KIND_LABEL[t.kind] }), el('p', { class: 'mini', text: `界面版本 ${APP_VERSION} · 参数版本 ${P.VERSION} · 生成时间 ${new Date().toISOString()} · 账户来源：${P.ACCOUNTS.meta.source}` }));
     if (t.kind === 'classroom') {
       const sv = EF.classroom.scenarios(t.entry.input);
-      area.append(el('h2', { text: '高中课堂版：两本账' }), U.kpiGrid([{ k: '已填写活动直接足迹', v: fmt(r.direct_gha, 3), u: 'gha/年' }, { k: '含未调查部分教学估算', v: fmt(r.total_gha, 3), u: 'gha/年' }, { k: '需要几个地球', v: fmt(r.planets, 2), u: '按完整教学估算' }]), tbl([{ label: '直接模块' }, { label: 'gha', num: true }, { label: '占直接足迹', num: true }], r.modules.map((m) => [m.name, fmt(m.gha, 3), pct(m.share)])), el('p', { class: 'mini', text: `固定用地、林产品、商品服务、公共消费与校准分摊合计 ${fmt(r.other_gha, 3)} gha；社会分摊是模型假设。` }));
-      if (sv.actions.length) area.append(el('h2', { text: '方案情景对比' }), tbl([{ label: '方案' }, { label: '直接足迹', num: true }, { label: '完整估算', num: true }, { label: '直接变化', num: true }, { label: '模型联动', num: true }], [['当前方案', fmt(sv.current.direct_gha, 3), fmt(sv.current.total_gha, 3), '—', '—'], ...[...sv.actions, ...(sv.actions.length > 1 ? [sv.combined] : [])].map((a) => [a.label, fmt(a.result.direct_gha, 3), fmt(a.result.total_gha, 3), U.signed(-a.directSaved, 3), U.signed(-a.modelLinkedSaved, 3)])]));
+      area.append(el('h2', { text: '高中课堂版：可核算足迹' }), U.kpiGrid([{ k: '可核算足迹', v: fmt(r.direct_gha, 3), u: 'gha/年' }, { k: '地球当量', v: fmt(r.planets, 2), u: '按世界人均生物承载力' }, { k: '全国人均参照（非本人）', v: fmt(r.national_reference.gha, 3), u: 'gha/年' }]), tbl([{ label: '可核算模块' }, { label: 'gha', num: true }, { label: '占可核算足迹', num: true }], r.modules.map((m) => [m.name, fmt(m.gha, 3), pct(m.share)])), el('p', { class: 'mini', text: '只含你填的食物、家庭能源和出行；未计入的日常消费、公共服务、木材纸品和住房与道路用地不按全国平均补。全国人均 3.570 gha 只作背景参照。' }));
+      if (sv.actions.length) area.append(el('h2', { text: '方案情景对比' }), tbl([{ label: '方案' }, { label: '可核算足迹', num: true }, { label: '变化', num: true }], [['当前方案', fmt(sv.current.direct_gha, 3), '—'], ...[...sv.actions, ...(sv.actions.length > 1 ? [sv.combined] : [])].map((a) => [a.label, fmt(a.result.direct_gha, 3), U.signed(-a.directSaved, 3)])]));
       area.append(el('h2', { text: '数据来源与适用边界' }), tbl([{ label: '来源类型' }, { label: '发布者 / 资料' }, { label: '数据期' }, { label: '适用边界' }], r.sources.map((s) => [s.kind, `${s.publisher}：${s.table}`, s.dataYear, s.scope])));
     } else if (t.kind === 'personal') {
       area.append(U.kpiGrid([{ k: '人均生态足迹', v: fmt(r.total_gha, 2), u: 'gha/人·年' }, { k: '几个地球', v: fmt(r.planets, 2), u: '' }, { k: '覆盖率', v: pct(r.coverage), u: '' }]), tbl([{ label: '模块' }, { label: 'gha', num: true }], [['食物', fmt(r.by_module.food.gha)], ['居住能源', fmt(r.by_module.housing.gha)], ['交通', fmt(r.by_module.transport.gha)], ['建设用地', fmt(r.by_module.built.gha)], ['林产品', fmt(r.by_module.forest.gha)], ['校准分摊（缩放）', fmt(r.allocation.scaled_gha)], ['校准分摊（固定）', fmt(r.allocation.fixed_gha)], ['合计', fmt(r.total_gha, 2)]]));

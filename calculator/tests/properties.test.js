@@ -37,9 +37,7 @@ function genClassroomInput(r) {
     distanceKm: uniform(r, 0, 100), schoolDays: uniform(r, 0, 366), occupants: randInt(r, 1, 8),
     monthlyKWh: uniform(r, 0, 5000), householdSize: randInt(r, 1, 15), homeNights: uniform(r, 0, 7),
     monthlyGasM3: uniform(r, 0, 500), annualLpgKg: uniform(r, 0, 500), annualCoalKg: uniform(r, 0, 2000),
-    longMode: pick(r, ['hsr', 'air', 'bus']), longTrips: randInt(r, 0, 20), longRoundTripKm: uniform(r, 0, 10000),
-    clothingLevel: uniform(r, 0.4, 2.5), dailyLevel: uniform(r, 0.4, 2.5), transportLevel: uniform(r, 0.4, 2.5),
-    educationLevel: uniform(r, 0.4, 2.5), healthLevel: uniform(r, 0.4, 2.5), otherLevel: uniform(r, 0.4, 2.5)
+    longMode: pick(r, ['hsr', 'air', 'bus']), longTrips: randInt(r, 0, 20), longRoundTripKm: uniform(r, 0, 10000)
   };
 }
 
@@ -212,11 +210,11 @@ test('属性测试 [Bug #7]：classroom.applyActionIds 按当前行动列表逐�
     }
     assert.strictEqual(CR.actionList(cur).length, 0, '未在 15 步内终止');
   }
-  // 已消失的行动不得凭初始快照再次应用：先 meat 后 commute 不应把 rail 改成 walk
-  const x = { ...CR.DEFAULTS, commute: 'rail', distanceKm: 1, schoolDays: 1, monthlyKWh: 0, dailyLevel: 2.393125148653053, transportLevel: 0.4, healthLevel: 0.4 };
-  assert.deepStrictEqual(CR.actionList(x).map((a) => a.id), ['commute', 'meat', 'dailyLevel']);
-  assert.strictEqual(CR.applyActionIds(x, ['meat', 'commute']).commute, 'rail');
-  assert.strictEqual(CR.applyActionIds(x, ['commute', 'meat']).commute, 'walk');
+  // 已消失的行动不得凭初始快照再次应用：先 meat 后 commute 不应把 gasoline 改成 bus
+  const x = { ...CR.DEFAULTS, commute: 'gasoline', distanceKm: 30, schoolDays: 200, monthlyKWh: 0 };
+  assert.deepStrictEqual(CR.actionList(x).map((a) => a.id), ['commute', 'meat']);
+  assert.strictEqual(CR.applyActionIds(x, ['commute']).commute, 'bus');
+  assert.strictEqual(CR.applyActionIds(x, ['meat']).commute, 'gasoline');
 });
 
 test('属性测试 [Bug #8 & #9]：store.load 彻底清零陈旧状态、降级保留 savedAt、mergeKnown 免疫原型污染', () => {
@@ -252,32 +250,29 @@ test('属性测试 [Bug #8 & #9]：store.load 彻底清零陈旧状态、降级�
 // 第二部分：隐式不变量形式化验证 + 优化等价性证明 + 构造性反例
 // =========================================================================
 
-test('隐式不变量 [等价性]：classroom 快速路径与 personalFootprint 完整口径逐字段一致', () => {
+test('隐式不变量 [等价性]：classroom 可核算足迹与 personalFootprint 的清单法分模块一致', () => {
   const r = rng(2001);
   for (let i = 0; i < 300; i++) {
     const inp = genClassroomInput(r);
     const fast = CR.calculate(inp);
-    const p = fast.personal; // 触发完整 personalFootprint
+    const p = C.personalFootprint(CR.toPersonalInput(inp, true));
     const refDirect = C.round(p.by_module.food.gha + p.by_module.housing.gha + p.by_module.transport.gha, 4);
     near(fast.direct_gha, refDirect, 1e-4, 'direct_gha');
-    near(fast.total_gha, p.total_gha, 1e-4, 'total_gha');
-    near(fast.planets, p.planets, 1e-4, 'planets');
-    near(fast.other_gha, C.round(p.total_gha - refDirect, 4), 1e-4, 'other_gha');
+    near(fast.total_gha, fast.direct_gha, 1e-9, 'total_gha 只剩可核算项');
+    near(fast.planets, C.round(fast.direct_gha / P.value('acct.world.2025.biocap_percapita'), 4), 1e-4, 'planets');
     near(fast.modules[0].gha, p.by_module.food.gha, 1e-4, 'food');
     near(fast.modules[1].gha, p.by_module.housing.gha, 1e-4, 'housing');
     near(fast.modules[2].gha, p.by_module.transport.gha, 1e-4, 'transport');
-    near(fast.estimates[0].gha, p.allocation.scaled_gha, 1e-4, 'scaled');
-    near(fast.estimates[1].gha, p.allocation.fixed_gha, 1e-4, 'fixed');
-    // JSON.stringify 仍完整序列化 personal 字段
-    if (i < 5) assert.ok(JSON.parse(JSON.stringify(fast)).personal.total_gha === p.total_gha);
-    for (const w of p.warnings) assert.ok(fast.warnings.includes(w), 'warnings 应含 personal 的输入相关告警');
+    assert.strictEqual(fast.national_reference.gha, P.value('acct.china.2023.efc_percapita'));
+    assert.strictEqual(fast.unaccounted.length, 4);
+    const json = JSON.parse(JSON.stringify(fast));
+    assert.ok(!('personal' in json) && !('estimates' in json));
   }
-  assert.ok(CR.calculate(CR.DEFAULTS).warnings.some((w) => w.includes('终端口径下化石燃料')));
+  assert.ok(CR.calculate(CR.DEFAULTS).warnings.some((w) => w.includes('可核算足迹')));
   const f1 = CR.calculate(CR.DEFAULTS), f2 = CR.calculate(CR.DEFAULTS);
-  assert.notStrictEqual(f1.sources, f2.sources); assert.notStrictEqual(f1.estimates[1], f2.estimates[1]); assert.notStrictEqual(f1.params, f2.params);
+  assert.notStrictEqual(f1.sources, f2.sources); assert.notStrictEqual(f1.national_reference, f2.national_reference); assert.notStrictEqual(f1.params, f2.params);
   f1.sources[0].scope = 'POISON'; assert.notStrictEqual(f2.sources[0].scope, 'POISON');
 });
-
 test('隐式不变量 [等价性]：代数快速 regionalSensitivity 与 10 次朴素 regionalFootprint 完全一致', () => {
   const r = rng(2002);
   for (let i = 0; i < 120; i++) {
@@ -303,28 +298,19 @@ test('隐式不变量 [等价性]：代数快速 regionalSensitivity 与 10 次�
   }
 });
 
-test('隐式不变量 [代数定理]：课堂直接节减精确可加、总节减满足双线性次可加公式', () => {
+test('隐式不变量 [代数]：课堂可核算足迹分项恒等、直接节减精确可加', () => {
   const r = rng(2003);
-  const M = C._classroomModel();
-  const c = (M.gap * P.value('service.classroom_household_share')) / M.variableNat;
   for (let i = 0; i < 200; i++) {
     const inp = genClassroomInput(r);
-    const sc = CR.scenarios(inp);
+    const cur = CR.calculate(inp), sc = CR.scenarios(inp);
+    near(cur.direct_gha, cur.modules.reduce((a, m) => a + m.gha, 0), 1e-4, '分项和');
+    assert.strictEqual(cur.total_gha, cur.direct_gha);
     const sumDirect = sc.actions.reduce((a, x) => a + x.directSaved, 0);
-    const sumTotal = sc.actions.reduce((a, x) => a + x.totalSaved, 0);
-    // 定理 1：直接节减可加性（误差仅来自各单项 4 位小数舍入累积）
     near(sc.combined.directSaved, sumDirect, 0.0005 * Math.max(1, sc.actions.length), '直接节减可加');
-    // 定理 2：总节减严格次可加：Σ ΔT_i - ΔT_comb = c · Δu · Δg >= 0
-    const du = sc.combined.directSaved;
-    const dg = CR.lifeConsumptionIndex(sc.current.input) - CR.lifeConsumptionIndex(sc.combined.input);
-    const interaction = c * du * dg;
-    near(sumTotal - sc.combined.totalSaved, interaction, 0.002 * Math.max(1, sc.actions.length), '双线性交互项');
-    if (du > 0.02 && dg > 0.05) {
-      assert.ok(sc.combined.totalSaved < sumTotal, `双线性次可加性：${sc.combined.totalSaved} < ${sumTotal}`);
-    }
+    for (const a of sc.actions) assert.strictEqual(a.totalSaved, a.directSaved);
+    assert.strictEqual(sc.combined.totalSaved, sc.combined.directSaved);
   }
 });
-
 test('隐式不变量 [构造性反例]：证伪 6 条表面成立但实际不成立的隐式假设', () => {
   // 反例 CE-1：NEFBA 2026 世界账户并非每年都有 EQF_built === EQF_crop（2018 与 2019 不等）
   assert.notStrictEqual(A.world['2018'].eqf_derived.built, A.world['2018'].eqf_derived.crop);
@@ -339,8 +325,8 @@ test('隐式不变量 [构造性反例]：证伪 6 条表面成立但实际不�
   const ev2 = CR.calculate({ ...CR.DEFAULTS, commute: 'ev', occupants: 2, distanceKm: 10, schoolDays: 200 });
   const bus = CR.calculate({ ...CR.DEFAULTS, commute: 'bus', occupants: 2, distanceKm: 10, schoolDays: 200 });
   const gas5 = CR.calculate({ ...CR.DEFAULTS, commute: 'gasoline', occupants: 5, distanceKm: 10, schoolDays: 200 });
-  assert.ok(ev2.personal.by_module.transport.co2_t < bus.personal.by_module.transport.co2_t, 'EV 2 人同乘碳排低于柴油公交');
-  assert.ok(gas5.personal.by_module.transport.co2_t < bus.personal.by_module.transport.co2_t, '燃油车 5 人同乘碳排低于柴油公交');
+  assert.ok(C.personalFootprint(CR.toPersonalInput(ev2.input)).by_module.transport.co2_t < C.personalFootprint(CR.toPersonalInput(bus.input)).by_module.transport.co2_t, 'EV 2 人同乘碳排低于柴油公交');
+  assert.ok(C.personalFootprint(CR.toPersonalInput(gas5.input)).by_module.transport.co2_t < C.personalFootprint(CR.toPersonalInput(bus.input)).by_module.transport.co2_t, '燃油车 5 人同乘碳排低于柴油公交');
   assert.strictEqual(CR.actionList({ ...CR.DEFAULTS, commute: 'ev', occupants: 2, distanceKm: 3 }).find((a) => a.id === 'commute'), undefined);
 
   // 反例 CE-4：区域消费足迹在出口大于“生产+进口”时可以为负（非负性不成立）
