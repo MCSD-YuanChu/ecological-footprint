@@ -35,8 +35,36 @@ test('课堂默认双账：直接足迹与模型估算分开，完整值还原�
   near(r.direct_gha + r.other_gha, r.total_gha, 1e-4);
   near(r.total_gha, P.value('acct.china.2023.efc_percapita'), 0.001);
   assert.ok(r.direct_gha > 0 && r.direct_gha < r.total_gha);
-  assert.strictEqual(r.sources.length, 7);
+  assert.strictEqual(r.sources.length, 9);
   assert.strictEqual(r.modules.length, 3);
+  near(r.estimates.reduce((sum, e) => sum + e.gha, 0), r.other_gha, 0.001);
+  assert.ok(r.coverage_with_survey > r.coverage, '把按答案调整的日常消费也算上后，有调查依据的份额应提高');
+  near(r.coverage_with_survey, (r.direct_gha + r.personal.allocation.scaled_gha) / r.total_gha, 0.0001);
+});
+
+test('课堂新调查：六类日常消费按 2023 支出权重影响完整估算，不改直接足迹', () => {
+  const base = K.calculate(K.DEFAULTS);
+  const high = K.calculate({ ...K.DEFAULTS, clothingLevel: 2.5 });
+  assert.strictEqual(K.lifeConsumptionIndex(K.DEFAULTS), 1);
+  near(K.lifeConsumptionIndex({ ...K.DEFAULTS, clothingLevel: 2.5 }), 1 + 1.5 * 1479 / 12718, 0.001);
+  assert.strictEqual(high.direct_gha, base.direct_gha);
+  assert.ok(high.total_gha > base.total_gha);
+  assert.ok(high.estimates.find((e) => e.id === 'consumption').gha > base.estimates.find((e) => e.id === 'consumption').gha);
+});
+
+test('课堂最低答案：不再被固定分摊托到两个多地球，估算项逐项可查', () => {
+  const low = K.calculate({ ...K.DEFAULTS, meat: 0, animal: 0, plant: 0.6, distanceKm: 0, schoolDays: 0, monthlyKWh: 0, householdSize: 1, homeNights: 0, monthlyGasM3: 0, annualLpgKg: 0, annualCoalKg: 0, longTrips: 0, clothingLevel: 0.4, dailyLevel: 0.4, transportLevel: 0.4, educationLevel: 0.4, healthLevel: 0.4, otherLevel: 0.4 });
+  assert.ok(low.planets < 1, '全选最低应低于 1 个地球，实际 ' + low.planets);
+  assert.ok(low.estimates.every((e) => e.gha >= 0));
+  assert.strictEqual(low.estimates.reduce((sum, e) => sum + e.gha, 0) > 0, true);
+  assert.ok(low.estimates.some((e) => e.id === 'public' && e.gha > 0.7), '公共服务固定项应公开可查');
+});
+
+test('课堂住校折算：每周在家晚数只按学生在家时间折算家庭能源', () => {
+  const full = K.calculate(K.DEFAULTS);
+  const half = K.calculate({ ...K.DEFAULTS, homeNights: 3.5 });
+  near(half.activity.personalKWh, full.activity.personalKWh / 2, 1e-6);
+  near(half.direct_gha, full.direct_gha - full.modules[1].gha / 2, 0.001);
 });
 
 test('课堂食物分组：禽鱼蛋奶与主食蔬果映射到对应个人参数', () => {
@@ -83,7 +111,7 @@ test('课堂假期出行：次数乘往返距离进入人公里，飞机改高�
 });
 
 test('课有限行动：达到绝对目标后消失，不再反复节电', () => {
-  let input = { ...K.DEFAULTS, monthlyKWh: 500, monthlyGasM3: 30, goods: 2.5, commute: 'gasoline' };
+  let input = { ...K.DEFAULTS, monthlyKWh: 500, monthlyGasM3: 30, clothingLevel: 2.5, dailyLevel: 1.5, commute: 'gasoline' };
   const seen = [];
   for (let i = 0; i < 20; i++) {
     const list = K.actionList(input);
@@ -132,9 +160,11 @@ test('课堂边界：零值有效、整数人数与扩容字段范围', () => {
   assert.throws(() => K.calculate({ ...K.DEFAULTS, longTrips: 101 }), /出行次数/);
 });
 
-test('课堂来源卡：七项按类型展示且说明适用边界', () => {
+test('课堂来源卡：九项按类型展示且说明适用边界', () => {
   const sources = K.sourceEntries({ ...K.DEFAULTS, area: 'urban' });
-  assert.strictEqual(sources.length, 7);
+  assert.strictEqual(sources.length, 9);
+  assert.ok(sources.some((s) => s.id === 'spend' && s.title.includes('26796')));
+  assert.ok(sources.some((s) => s.id === 'household-share' && s.title.includes('70.3%')));
   assert.ok(sources[0].table.includes('6-9'));
   assert.ok(sources.some((s) => s.id === 'household-energy' && s.title.includes('43.4') && s.title.includes('997')));
   assert.ok(sources.some((s) => s.id === 'transport' && s.scope.includes('不含高空非 CO₂')));
@@ -170,7 +200,8 @@ test('课堂界面元数据：五步向导覆盖全部输入字段与选项', ()
   const fields = K.STEPS.flatMap((s) => s.fields);
   assert.deepStrictEqual(fields.slice().sort(), Object.keys(K.DEFAULTS).sort(), '每个输入字段恰好属于一步');
   Object.keys(K.LIMITS).forEach((key) => assert.ok(fields.includes(key), key));
-  ['area', 'meat', 'animal', 'plant', 'commute', 'longMode', 'goods'].forEach((key) => assert.ok(K.OPTIONS[key].length >= 3, key));
+  ['area', 'meat', 'animal', 'plant', 'commute', 'longMode'].forEach((key) => assert.ok(K.OPTIONS[key].length >= 3, key));
+  K.SPEND_GROUPS.forEach((g) => assert.ok(K.OPTIONS[g.id].length >= 3, g.id));
   assert.strictEqual(K.optionLabel('meat', 0.4), '每周 1—2 次');
   assert.strictEqual(K.optionLabel('meat', 0.9), '×0.9');
 });

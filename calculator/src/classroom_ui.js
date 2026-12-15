@@ -7,7 +7,7 @@
   var el = U.el, fmt = U.fmt, icon = U.icon, signed = U.signed;
 
   var STEP_ICONS = { food: 'food', commute: 'school', energy: 'bolt', travel: 'plane', goods: 'bag' };
-  var STEP_SHORT = { food: '饮食', commute: '上学', energy: '家庭能源', travel: '假期出行', goods: '购物与服务' };
+  var STEP_SHORT = { food: '饮食', commute: '上学', energy: '家庭能源', travel: '假期出行', goods: '日常消费' };
   var COMMUTE_META = { walk: ['walk', '直接排放按 0 计'], bus: ['bus', '按公交人公里系数'], rail: ['train', '按轨道 / 高铁系数'], gasoline: ['car', '里程按同乘人数分摊'], ev: ['plug', '耗电按电网因子计'] };
   var LONG_META = { hsr: ['train', '30.48 gCO₂/人公里'], air: ['plane', '95.3 gCO₂/人公里，不含高空效应'], bus: ['bus', '42.47 gCO₂/人公里'] };
   var MODES = ['wizard', 'dashboard'];
@@ -187,8 +187,8 @@
         el('div', { style: 'position:relative;z-index:1' }, [
           el('p', { class: 'eyebrow' }, [icon('leaf'), '高中课堂版 · 地理 × 数学 × 综合实践']),
           el('h2', { id: 'cr-hero-title', tabindex: '-1', 'data-focus': '', text: '我的一天，需要多少生态空间？' }),
-          el('p', { text: '回答 5 组日常问题，看看如果人人都这样生活需要几个地球；再试试哪些改变最有效。' }),
-          el('div', { class: 'hero-facts' }, [el('span', { class: 'hero-fact' }, [icon('layers'), '5 步']), el('span', { class: 'hero-fact' }, [icon('sparkle'), '约 3 分钟']), el('span', { class: 'hero-fact' }, [icon('target'), '两本账：可核对 + 教学估算'])]),
+          el('p', { text: '用 5 组贴近校园生活的问题，算算如果大家都这样生活需要几个地球；再试试哪些改变最有效。' }),
+          el('div', { class: 'hero-facts' }, [el('span', { class: 'hero-fact' }, [icon('layers'), K.STEPS.length + ' 步']), el('span', { class: 'hero-fact' }, [icon('sparkle'), '约 5 分钟']), el('span', { class: 'hero-fact' }, [icon('target'), '两本账：自己算 + 平均补齐'])]),
           el('div', { class: 'hero-actions' }, [
             U.button({ text: resume ? '继续第 ' + (S.step + 1) + ' 步' : '开始', iconAfter: 'right', kind: 'primary', size: 'lg', attrs: { 'data-role': 'wizard-start' }, onClick: function () { goStep(resume ? S.step : 0); } }),
             resume ? U.button({ text: '从第一步看起', kind: 'ghost', size: 'lg', onClick: function () { goStep(0); } }) : null
@@ -224,7 +224,8 @@
       if (id === 'energy') {
         var gasOpen = Math.abs(s.monthlyGasM3 - K.DEFAULTS.monthlyGasM3) > 1e-6 || Math.abs(s.annualLpgKg - K.DEFAULTS.annualLpgKg) > 1e-6 || Math.abs(s.annualCoalKg - K.DEFAULTS.annualCoalKg) > 1e-6;
         return [
-          el('div', { class: 'row2' }, [numberInput('monthlyKWh', '家庭月用电量', 'kWh/月', '电费单或用电 App 上的月电量；默认为全国人均参考 × 3 人。'), stepperInput('householdSize', '共同居住人数', '人', '电、燃气和煤炭都按人数分摊。')]),
+          el('div', { class: 'row2' }, [numberInput('monthlyKWh', '家庭月用电量', 'kWh/月', '电费单或用电 App 上的月电量；默认为全国人均参考 × 3 人。'), stepperInput('householdSize', '共同居住人数', '人', '电、燃气和煤炭都按同住人数平分。')]),
+          stepperInput('homeNights', '每周在家住几晚', '晚', '住校生按实际填；走读通常填 7 晚。家庭能源只按你在家的时间折算，学校宿舍能耗未计入。'),
           more('燃气与取暖（选填）', gasOpen, [
             el('div', { class: 'row3' }, [numberInput('monthlyGasM3', '每月管道天然气', 'm³'), numberInput('annualLpgKg', '每年液化石油气', 'kg'), numberInput('annualCoalKg', '每年生活用煤', 'kg')]),
             U.notice('info', null, ENERGY_HINT)
@@ -239,9 +240,8 @@
         ];
       }
       return [
-        optionCards('goods', '网购、新衣物和私人服务大概是什么水平？'),
-        U.notice('info', null, '这一项只影响“完整教学估算”中的分摊假设，不进入可直接核对的直接足迹。')
-      ];
+        el('p', { class: 'field-hint', text: '凭印象选，不用算钱。六类只影响“按全国平均补齐”的估算，不进入能自己算的足迹。' })
+      ].concat(K.SPEND_GROUPS.map(function (g) { return optionCards(g.id, g.name, g.hint); }));
     }
 
     function renderStep(wrap) {
@@ -298,8 +298,8 @@
         el('p', { class: 'eyebrow', id: 'cr-reveal-title', tabindex: '-1', 'data-focus': '' }, [icon('globe'), '如果每个人都像你这样生活']),
         el('div', { class: 'reveal-number', 'aria-live': 'polite' }, [numberNode, el('span', { text: '个地球' })]),
         U.planetsGraphic(r.planets, { size: 56 }),
-        el('p', { text: '按完整教学估算 ' + fmt(r.total_gha, 3) + ' gha ÷ 世界人均生物承载力 ' + r.personal.world_biocapacity_per_capita + ' gha。地球数用来感受规模，不是精确测量。' }),
-        el('div', { class: 'reveal-pair' }, [el('div', null, ['可直接核对的直接足迹', el('strong', { 'data-metric': 'direct', text: fmt(r.direct_gha, 3) + ' gha' })]), el('div', null, ['最大直接项', el('strong', { text: r.largest.name })])]),
+        el('p', { text: '这个数 = 完整教学估算 ' + fmt(r.total_gha, 3) + ' gha ÷ 世界人均生物承载力 ' + r.personal.world_biocapacity_per_capita + ' gha。完整教学估算 = 你能自己算的直接足迹 + 按全国平均补上的部分；用来感受规模，不是精确测量。' }),
+        el('div', { class: 'reveal-pair' }, [el('div', null, ['你能自己算的直接足迹', el('strong', { 'data-metric': 'direct', text: fmt(r.direct_gha, 3) + ' gha' })]), el('div', null, ['最大直接项', el('strong', { text: r.largest.name })])]),
         el('div', { class: 'hero-actions' }, [
           U.button({ text: '看看可以怎么改', iconAfter: 'right', kind: 'primary', size: 'lg', attrs: { 'data-role': 'reveal-continue' }, onClick: function () { goPhase('results'); } }),
           U.button({ text: '修改答案', icon: 'edit', kind: 'ghost', size: 'lg', onClick: function () { goStep(0); } })
@@ -332,8 +332,8 @@
       var form = el('div', { class: 'split-form', role: 'form', 'aria-label': '课堂输入' }, [
         U.section({ id: 'food', title: '饮食', sub: '畜肉频率', icon: 'food', open: true }, [optionSelect('meat', '畜肉食用频率', '频率档位是教学量表，不代表高中生统计均值。')]),
         U.section({ id: 'commute', title: '上学通勤', sub: '方式、距离与天数', icon: 'school', open: true }, [optionSelect('commute', '主要通勤方式'), el('div', { class: 'row2' }, [numberInput('distanceKm', '单程距离', null, null, D), numberInput('schoolDays', '每年上学天数', null, null, D)]), occupantsField()]),
-        U.section({ id: 'energy', title: '家庭用电', sub: '月电量与同住人数', icon: 'bolt', open: true }, [el('div', { class: 'row2' }, [numberInput('monthlyKWh', '家庭月用电量', 'kWh/月', null, D), stepperInput('householdSize', '共同居住人数', '人')])]),
-        U.section({ id: 'goods', title: '购物与服务', sub: '只影响完整模型', icon: 'bag', open: true }, [optionSelect('goods', '商品与私人服务消费水平')]),
+        U.section({ id: 'energy', title: '家庭用电', sub: '月电量、同住人数与在家晚数', icon: 'bolt', open: true }, [el('div', { class: 'row2' }, [numberInput('monthlyKWh', '家庭月用电量', 'kWh/月', null, D), stepperInput('householdSize', '共同居住人数', '人')]), stepperInput('homeNights', '每周在家住几晚', '晚', '住校生按实际填；走读通常填 7 晚。家庭能源只按你在家的时间折算，学校宿舍能耗未计入。')]),
+        U.section({ id: 'goods', title: '日常消费', sub: '六类，只影响按全国平均补齐的估算', icon: 'bag', open: true }, K.SPEND_GROUPS.map(function (g) { return optionSelect(g.id, g.name, g.hint); })),
         U.section({ id: 'food-more', title: '补充：更多食物分组', sub: '禽鱼蛋奶、主食蔬果、参照人群', icon: 'leaf', badge: '选填' }, [optionSelect('animal', '禽、鱼、蛋、奶合计'), optionSelect('plant', '主食、蔬果和油糖合计'), optionSelect('area', '食物默认参照人群', '只决定未细填食物的默认数量。')]),
         U.section({ id: 'travel', title: '补充：假期长途出行', sub: '次数、方式与距离', icon: 'plane', badge: '选填' }, [optionSelect('longMode', '假期主要交通方式'), el('div', { class: 'row2' }, [stepperInput('longTrips', '每年长途往返次数', '次'), numberInput('longRoundTripKm', '每次往返距离', '公里', null, D)])]),
         U.section({ id: 'fuel', title: '补充：燃气与取暖', sub: '天然气、液化石油气、煤炭', icon: 'flame', badge: '选填' }, [numberInput('monthlyGasM3', '每月管道天然气', 'm³', null, D), el('div', { class: 'row2' }, [numberInput('annualLpgKg', '每年液化石油气', 'kg', null, D), numberInput('annualCoalKg', '每年生活用煤', 'kg', null, D)]), el('p', { class: 'field-hint', text: ENERGY_HINT })])
@@ -352,16 +352,20 @@
       if (n) { target.appendChild(el('div', { class: 'stale-banner' }, [U.notice('warn', '结果未更新', '请先修正 ' + n + ' 处标红的输入；下方仍是上一次有效输入的结果，行动按钮暂不可用。')])); }
       var r = view.current;
       target.appendChild(ledgers(r));
-      target.appendChild(U.card({ title: '直接足迹由哪些部分构成？', icon: 'layers', class: 'composition' }, [
+      target.appendChild(U.card({ title: '自己算的足迹由哪些部分构成？', icon: 'layers', class: 'composition' }, [
         U.bars(r.modules.map(function (m) { return { label: m.name, value: m.gha, share: m.share, cls: 'c-' + m.id, valueText: fmt(m.gha, 3) + ' gha' }; }))
+      ]));
+      target.appendChild(U.card({ title: '“完整教学估算”还差在哪？', sub: '这四类不用你逐项填，按全国平均或你的日常消费档位补上。', icon: 'globe', class: 'estimation' }, [
+        U.bars(r.estimates.map(function (e) { return { label: e.name, value: e.gha, share: r.other_gha > 0 ? e.gha / r.other_gha : 0, valueText: fmt(e.gha, 3) + ' gha' }; })),
+        el('p', { class: 'mini', text: '你的回答加上按答案调整的日常消费，能说明完整估算的 ' + (r.coverage_with_survey * 100).toFixed(1) + '%；其余是公共服务、木材纸品和住房道路用地的全国平均。分项四舍五入到 3 位，相加可能与合计差 0.001。' })
       ]));
       var disabled = n > 0;
       var actionsBody = view.actions.length ? null : U.emptyState('当前方案没有可用的有限行动卡。可以调整输入，或恢复全国参考示例。', 'check');
       if (opts.cards) {
-        target.appendChild(U.card({ title: '试一试：有限行动', sub: '每张卡都有具体终点，达到后不再出现。直接变化可手算；模型联动来自分摊假设。', icon: 'target', class: 'scenario-panel' }, [actionsBody || actionCards(disabled)]));
+        target.appendChild(U.card({ title: '试一试：有限行动', sub: '每张卡都有具体终点，达到后不再出现。直接变化可以自己算；“连带估算”来自全国平均补齐。', icon: 'target', class: 'scenario-panel' }, [actionsBody || actionCards(disabled)]));
         if (view.actions.length) { target.appendChild(disclosure('方案对比表（当前、单项与组合）', 'layers', [scenarioTable(disabled)])); }
       } else {
-        target.appendChild(U.card({ title: '可选行动与方案情景对比', sub: '行动卡都有具体终点，达到后不再出现。组合的直接变化等于单项相加，完整估算不一定相加。', icon: 'target', class: 'scenario-panel' }, [actionsBody || scenarioTable(disabled)]));
+        target.appendChild(U.card({ title: '可选行动与方案情景对比', sub: '行动卡都有具体终点，达到后不再出现。组合的直接变化等于单项相加，完整教学估算不一定相加。', icon: 'target', class: 'scenario-panel' }, [actionsBody || scenarioTable(disabled)]));
       }
       target.appendChild(disclosure('看懂计算过程（高中数学）', 'book', [formulaList(r)]));
       target.appendChild(disclosure('数据来源与适用边界（' + r.sources.length + ' 项）', 'database', [el('p', { class: 'mini', text: '官方统计提供活动基线，研究资料提供换算参数，教学假设单独标注；三类来源不混称。' }), sourceCards(r)]));
@@ -381,8 +385,8 @@
       var planetVal = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'planets', text: fmt(r.planets, 2) }), el('span', { text: '个地球' }), prev ? deltaChip(r.planets, prev.planets, 2) : null]);
       var node = U.card({ title: '我的两本账', icon: 'globe', class: 'classroom-score' }, [
         el('div', { class: 'ledger-grid' }, [
-          el('article', { class: 'ledger ledger-direct' }, [el('span', { class: 'ledger-kicker' }, [icon('target'), '可直接核对的清单足迹']), directVal, el('p', { text: '只含你填写的食物、家庭能源和出行，可按公式手算复查。' }), el('span', { class: 'ledger-foot', text: '最大直接项：' + r.largest.name })]),
-          el('article', { class: 'ledger ledger-model' }, [el('span', { class: 'ledger-kicker' }, [icon('globe'), '含未调查部分的教学估算']), planetVal, U.planetsGraphic(r.planets, { size: 22 }), el('p', null, ['合计 ', el('b', { 'data-metric': 'total', text: fmt(r.total_gha, 3) }), ' gha，其中 ' + fmt(r.other_gha, 3) + ' gha 来自固定用地、林产品、商品服务、公共消费与校准分摊。']), el('span', { class: 'ledger-foot', text: '分摊是模型假设，不是调查得到的个人消费。' })])
+          el('article', { class: 'ledger ledger-direct' }, [el('span', { class: 'ledger-kicker' }, [icon('target'), '自己填的账（直接足迹）']), directVal, el('p', { text: '只算你填的食物、家庭能源和出行，公式在下面，可以自己复算。' }), el('span', { class: 'ledger-foot', text: '最大直接项：' + r.largest.name })]),
+          el('article', { class: 'ledger ledger-model' }, [el('span', { class: 'ledger-kicker' }, [icon('globe'), '按全国平均补齐的估算']), planetVal, U.planetsGraphic(r.planets, { size: 22 }), el('p', null, ['合计 ', el('b', { 'data-metric': 'total', text: fmt(r.total_gha, 3) }), ' gha：你填的直接足迹 ' + fmt(r.direct_gha, 3) + ' gha，加上按全国平均补上的 ' + fmt(r.other_gha, 3) + ' gha（日常消费、公共服务、木材纸品、住房与道路用地）。']), el('span', { class: 'ledger-foot', text: '第二本是参考值，不是你的实测账单。' })])
         ]),
         el('p', { class: 'scope-note', text: r.note + ' gha 是全球公顷，不是实际占地面积。' })
       ]);
@@ -398,13 +402,13 @@
       return el('div', { class: 'metric-row' }, [
         el('div', { class: 'metric' }, [el('small', { text: '直接足迹' }), el('strong', { text: fmt(item.result.direct_gha, 3) })]),
         el('div', { class: 'metric' + (item.directSaved > 0 ? ' is-good' : '') }, [el('small', { text: '直接变化' }), el('strong', { text: signed(-item.directSaved, 3) })]),
-        el('div', { class: 'metric' }, [el('small', { text: '模型联动' }), el('strong', { text: signed(-item.modelLinkedSaved, 3) })])
+        el('div', { class: 'metric' }, [el('small', { text: '连带估算' }), el('strong', { text: signed(-item.modelLinkedSaved, 3) })])
       ]);
     }
     function actionCards(disabled) {
       var cards = view.actions.map(function (a) {
         return el('article', { class: 'action-card' + (a.modelOnly ? ' is-model-only' : ''), 'data-card': a.id }, [
-          el('h4', { text: a.label }), a.modelOnly ? el('span', { class: 'tag' }, [icon('alert'), '只影响模型分摊，不改变直接足迹']) : null,
+          el('h4', { text: a.label }), a.modelOnly ? el('span', { class: 'tag' }, [icon('alert'), '只改按全国平均补齐的估算，不影响可自己算的足迹']) : null,
           el('p', { text: a.detail }), metrics(a), applyButton(a, disabled, '试一试')
         ]);
       });
@@ -419,7 +423,7 @@
       function row(item, isCurrent) {
         var res = item.result || item;
         rows.push({ cls: isCurrent ? 'is-current' : null, cells: [
-          el('div', null, [el('strong', { text: isCurrent ? '当前方案' : item.label }), !isCurrent && item.detail ? el('span', { class: 'scenario-detail', text: item.detail }) : null, item.modelOnly ? el('span', { class: 'scenario-detail model-only', text: '只影响模型分摊，不改变直接足迹。' }) : null]),
+          el('div', null, [el('strong', { text: isCurrent ? '当前方案' : item.label }), !isCurrent && item.detail ? el('span', { class: 'scenario-detail', text: item.detail }) : null, item.modelOnly ? el('span', { class: 'scenario-detail model-only', text: '只改按全国平均补齐的估算，不影响可自己算的足迹。' }) : null]),
           fmt(res.direct_gha, 3), fmt(res.total_gha, 3),
           isCurrent ? '—' : signed(-item.directSaved, 3), isCurrent ? '—' : signed(-item.modelLinkedSaved, 3),
           isCurrent ? el('span', { class: 'mini', text: '当前' }) : applyButton(item, disabled, item.id === 'combined' ? '应用组合' : '应用')
@@ -428,18 +432,20 @@
       row(view.current, true);
       view.actions.forEach(function (a) { row(a, false); });
       if (view.actions.length > 1) { row(view.combined, false); }
-      return U.dataTable([{ label: '方案与有限目标' }, { label: '直接足迹', num: true }, { label: '完整估算', num: true }, { label: '直接变化', num: true }, { label: '模型联动', num: true }, { label: '选择' }], rows, { class: 'scenario-table', wrapClass: 'scenario-scroll', label: '方案情景对比' });
+      return U.dataTable([{ label: '方案与有限目标' }, { label: '直接足迹', num: true }, { label: '完整估算', num: true }, { label: '直接变化', num: true }, { label: '连带估算', num: true }, { label: '选择' }], rows, { class: 'scenario-table', wrapClass: 'scenario-scroll', label: '方案情景对比' });
     }
     function formulaList(r) {
       var s = r.input;
       var items = [
         s.commute === 'walk' ? '步行 / 骑行：本模型直接排放按 0 计；不含车辆制造和额外食物能耗。' : '年往返距离 = ' + s.distanceKm + ' × 2 × ' + s.schoolDays + ' = ' + r.activity.annualRoundTripKm + ' 公里' + (r.activity.allocatedCarKm !== null ? '；个人分摊里程 = ' + r.activity.annualRoundTripKm + ' ÷ ' + s.occupants + ' = ' + fmt(r.activity.allocatedCarKm, 1) + ' 公里。' : '。'),
-        '人均年用电 = ' + fmt(s.monthlyKWh, 2) + ' × 12 ÷ ' + s.householdSize + ' = ' + fmt(r.activity.personalKWh, 1) + ' kWh；燃气和煤炭同样先乘以年度用量，再除以共同居住人数。',
+        '人均年用电 = ' + fmt(s.monthlyKWh, 2) + ' × 12 × ' + s.homeNights + ' ÷ 7 ÷ ' + s.householdSize + ' = ' + fmt(r.activity.personalKWh, 1) + ' kWh；燃气和煤炭同样先乘年度用量，再乘每周在家晚数 ÷ 7，最后除以共同居住人数。',
         '用电和燃料足迹 = 能源排放量 × 碳换算系数 K；电力排放因子为 ' + EF.params.ELECTRICITY.national.value + ' kgCO₂/kWh。',
         '食物足迹 = 组内基线消费量 × 组倍数 ÷ 世界平均单产 × 均衡因子；分组倍数不是个人实测数量。'
       ];
       if (r.activity.longPkm > 0) { items.push('假期长途年人公里 = ' + s.longTrips + ' 次 × ' + s.longRoundTripKm + ' 公里 = ' + r.activity.longPkm + ' 人公里。'); }
-      items.push('直接足迹 = 食物 + 家庭能源 + 出行 = ' + fmt(r.direct_gha, 3) + ' gha；完整教学估算 = 直接足迹 + 其他模型估算 = ' + fmt(r.total_gha, 3) + ' gha。');
+      items.push('六类日常消费的加权平均档位 = ' + K.lifeConsumptionIndex(s) + '（权重取 2023 年全国居民消费支出中六类的占比，只用于完整估算）。');
+      items.push('可随个人消费调整的估算份额 = 居民消费支出 ÷ 最终消费支出 = 70.3%（2023 年，国家统计局）；其余 29.7% 按公共服务固定。');
+      items.push('完整教学估算 = 直接足迹 + 日常消费 + 公共服务 + 木材与纸品 + 住房与道路用地 = ' + fmt(r.total_gha, 3) + ' gha。');
       items.push('地球数 = 完整教学估算 ÷ 世界人均生物承载力（' + r.personal.world_biocapacity_per_capita + ' gha）。');
       return el('ol', { class: 'formula-steps' }, items.map(function (t) { return el('li', { text: t }); }));
     }

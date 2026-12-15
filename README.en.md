@@ -16,9 +16,9 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 
 - **Calculator**: one pure calculation core behind six pages: high-school classroom, personal, regional, case reproduction, parameter library, and method notes.
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
-- **Data and verification**: 244 sourced parameters, 38 unit tests, and 19 Chromium interaction paths.
+- **Data and verification**: 254 sourced parameters, 41 unit tests, and 19 Chromium interaction paths.
 
-Current versions: interface `2026.12.14.3`, parameters `2026.12.14.2`.
+Current versions: interface `2026.12.15.1`, parameters `2026.12.15.1`.
 
 ## Pages
 
@@ -28,7 +28,7 @@ Current versions: interface `2026.12.14.3`, parameters `2026.12.14.2`.
 | Personal | Quick questionnaire or detailed inventory; personal footprint, Earths, personal overshoot day, breakdown, and carbon inventory |
 | Regional | Production and optional consumption accounting; biocapacity, deficit, energy and biological-resource detail, missing-data coverage, and sensitivity analysis |
 | Case reproduction | Original data and step-by-step corrections for Sanming 2020, Fujian 2006–2010, and Changting 2000–2005 |
-| Parameter library | 244 parameters with value, unit, data year, source, link, confidence, and notes; searchable and filterable |
+| Parameter library | 254 parameters with value, unit, data year, source, link, confidence, and notes; searchable and filterable |
 | About | Method, parameter versions, carbon conversion, personal allocation, regional boundaries, scope, and sources |
 
 See the [calculator manual](calculator/README.md) for interaction details, calculation conventions, and known limitations (Chinese).
@@ -92,7 +92,7 @@ See [docs/README.md](docs/README.md) for the reading order. The calculator's own
 
 ## Development and verification
 
-- Unit tests: `cd calculator && node --test` (currently 38).
+- Unit tests: `cd calculator && node --test` (currently 41).
 - Browser verification: `calculator/tools/browser_check.cjs` (currently 19 paths). It covers the classroom wizard, teacher dashboard, local saving, themes, projection mode, 390 px layouts for all six pages, parameter search, and export.
 - Pushes to `main` deploy `calculator/` to GitHub Pages after all tests pass: <https://bin-bash-dev.github.io/ecological-footprint/>.
 - Module boundaries, script order, and state conventions: [ARCHITECTURE.md](ARCHITECTURE.md).

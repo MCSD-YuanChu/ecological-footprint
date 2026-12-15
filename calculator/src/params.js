@@ -11,7 +11,7 @@
 }(typeof self !== 'undefined' ? self : this, function (accounts) {
   'use strict';
 
-  var VERSION = '2026.12.14.2';
+  var VERSION = '2026.12.15.1';
   var registry = {};
   var order = [];
 
@@ -49,7 +49,9 @@
     transportPkm2: { name: '田佩宁等公交与小汽车实际人公里排放研究（2024 年发表，样本年份未查到）', url: 'http://kyyk.yueqikan.com/2024T5T12338/' },
     guizhou2016: { name: '全球足迹网络、贵州省环境科学研究设计院《贵州生态足迹报告》（2016，引用 2012 年数据）', url: 'https://footprintnetwork.org/content/uploads/2020/03/2016_Guizhou_Report_Chinese.pdf' },
     gfnFaq: { name: 'Global Footprint Network Footprint Calculator FAQ', url: 'https://footprintnetwork.org/footprint-calculator-faq/' },
-    collins2020: { name: 'Collins, Galli, Hipwood, Murthy (2020) Living within a One Planet reality. Environmental Research Letters 15:025008', url: 'https://iopscience.iop.org/article/10.1088/1748-9326/ab5f96' }
+    collins2020: { name: 'Collins, Galli, Hipwood, Murthy (2020) Living within a One Planet reality. Environmental Research Letters 15:025008', url: 'https://iopscience.iop.org/article/10.1088/1748-9326/ab5f96' },
+    nbsConsumption2023: { name: '国家统计局《2023年居民收入和消费支出情况》（2024-01-17）', url: 'https://www.stats.gov.cn/sj/zxfb/202401/t20240116_1946622.html' },
+    nbsFinalConsumptionShare2023: { name: '国家统计局咨询公开：2023年居民消费支出 493247.2 亿元、最终消费支出 701360.6 亿元，占 70.3%', url: 'https://www.stats.gov.cn/hd/lyzx/zxgk/202411/t20241115_1957452.html' }
   };
 
   // ---------- 地类 ----------
@@ -257,6 +259,16 @@
   });
   P('base.housing_floor_area', null, 'm2/人', null, '未查到', '', 'missing', '七普城镇与农村人均住房建筑面积未核到官方原表，住房占地暂按国家人均建设用地基线处理，不随面积缩放。');
 
+  // ---------- 2023 年全国居民人均消费支出八大类（用于课堂版日常消费调查的分组权重） ----------
+  var SPEND2023 = [
+    ['food_tobacco', 7983, '食品烟酒'], ['clothing', 1479, '衣着'], ['housing', 6095, '居住'], ['daily', 1526, '生活用品及服务'],
+    ['transport_communication', 3652, '交通通信'], ['education_culture', 2904, '教育文化娱乐'], ['health', 2460, '医疗保健'], ['other', 697, '其他用品及服务']
+  ];
+  P('spend.2023.total', 26796, '元/人·年', 2023, SRC.nbsConsumption2023.name, SRC.nbsConsumption2023.url, 'high', '全国居民人均消费支出；八大类合计复算为 26796 元。', { publisher: '国家统计局', table: '《2023年居民收入和消费支出情况》', accessedAt: '2026-12-15', sourceType: 'official-statistics', scope: '全国居民人均消费支出调查，八大类口径；不是高中生专属，支出结构也不能直接当作足迹结构。' });
+  SPEND2023.forEach(function (row) {
+    P('spend.2023.' + row[0], row[1], '元/人·年', 2023, SRC.nbsConsumption2023.name, SRC.nbsConsumption2023.url, 'high', row[2] + '；构成比 = 该项 ÷ 26796。', { publisher: '国家统计局', table: '《2023年居民收入和消费支出情况》', accessedAt: '2026-12-15', sourceType: 'official-statistics', scope: '全国居民人均' + row[2] + '消费支出；不是高中生专属，也不是生态足迹。' });
+  });
+
   // ---------- 账户基线（来自 accounts_2026.js） ----------
   var ACCOUNTS = {
     meta: accounts.meta,
@@ -273,7 +285,8 @@
   // ---------- 社会分摊默认设定（GFN 的 CLUM 不公开，以下为可调假设） ----------
   var SERVICE = {
     scalableShare: P('service.scalable_share', 0.5, '无量纲', null, '本项目假设（GFN 未公开政府与军队的具体分摊公式）', SRC.gfnFaq.url, 'low', '社会分摊中随个人消费缩放的比例；其余按国家人均固定。单列展示，不称为官方算法。'),
-    householdShare2012: P('service.household_share_2012', 1.8 / 3.4, '无量纲', 2012, SRC.guizhou2016.name, SRC.guizhou2016.url, 'low', '2012 年中国家庭部分 1.8 gha ÷ 消费足迹 3.4 gha；仅作参考，不用于 2023 年基线。')
+    householdShare2012: P('service.household_share_2012', 1.8 / 3.4, '无量纲', 2012, SRC.guizhou2016.name, SRC.guizhou2016.url, 'low', '2012 年中国家庭部分 1.8 gha ÷ 消费足迹 3.4 gha；仅作参考，不用于 2023 年基线。'),
+    classroomHouseholdShare: P('service.classroom_household_share', 0.703, '无量纲', 2023, SRC.nbsFinalConsumptionShare2023.name, SRC.nbsFinalConsumptionShare2023.url, 'medium', '课堂版把居民消费支出占最终消费支出的 70.3% 当作“可随个人消费调整”的模型上限，其余 29.7% 按公共消费固定。宏观支出法比例，不是个人足迹比例，也不是 GFN 官方算法。', { publisher: '国家统计局', table: '2023 年支出法 GDP 最终消费构成', accessedAt: '2026-12-15', sourceType: 'official-statistics', scope: '全国宏观最终消费支出：居民消费 493247.2 亿元 ÷ 最终消费 701360.6 亿元 = 70.3%；不是个人足迹的实测比例，只作课堂估算的公开依据。' })
   };
 
   // ---------- 工具函数 ----------

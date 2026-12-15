@@ -5,7 +5,7 @@
   'use strict';
   var EF = window.EF, P = EF.params, C = EF.calc, K = EF.cases, U = EF.ui, ST = EF.store;
   var el = U.el, fmt = U.fmt, pct = U.pct, icon = U.icon;
-  var APP_VERSION = '2026.12.14.3';
+  var APP_VERSION = '2026.12.15.1';
 
   var TABS = [
     { id: 'classroom', label: '高中课堂版', icon: 'school' },
