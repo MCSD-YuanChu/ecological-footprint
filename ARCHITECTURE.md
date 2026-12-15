@@ -74,7 +74,7 @@ index.html
 
 ## 7. 验证
 
-- 单元测试：`cd calculator && node --test`，覆盖 `calc.js`、`classroom.js`、`store.js` 与参数结构；当前 41 项。
+- 单元测试：`cd calculator && node --test`，覆盖 `calc.js`、`classroom.js`、`store.js`、参数结构及属性与不变量测试；当前 53 项。
 - 浏览器检查：[calculator/tools/browser_check.cjs](calculator/tools/browser_check.cjs) 通过 Chromium DevTools 协议运行，当前 19 条路径，并记录脚本异常与 `console.error`。
 - 浏览器检查默认把截图写到 `calculator/screenshots/`，JSON 报告写到 `calculator/screenshots/browser-report.json`；可用 `EF_BASE`、`EF_OUT`、`EF_REPORT` 覆盖。
 - HTTP 与 `file://` 两种方式都要保持可用；`file://` 下不要依赖 `history.replaceState` 一定成功。

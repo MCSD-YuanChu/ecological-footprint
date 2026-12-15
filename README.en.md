@@ -16,7 +16,7 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 
 - **Calculator**: one pure calculation core behind six pages: high-school classroom, personal, regional, case reproduction, parameter library, and method notes.
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
-- **Data and verification**: 254 sourced parameters, 41 unit tests, and 19 Chromium interaction paths.
+- **Data and verification**: 254 sourced parameters, 53 unit & property tests, and 19 Chromium interaction paths.
 
 Current versions: interface `2026.12.15.1`, parameters `2026.12.15.1`.
 
@@ -92,7 +92,7 @@ See [docs/README.md](docs/README.md) for the reading order. The calculator's own
 
 ## Development and verification
 
-- Unit tests: `cd calculator && node --test` (currently 41).
+- Unit & property tests: `cd calculator && node --test` (currently 53).
 - Browser verification: `calculator/tools/browser_check.cjs` (currently 19 paths). It covers the classroom wizard, teacher dashboard, local saving, themes, projection mode, 390 px layouts for all six pages, parameter search, and export.
 - Pushes to `main` deploy `calculator/` to GitHub Pages after all tests pass: <https://bin-bash-dev.github.io/ecological-footprint/>.
 - Module boundaries, script order, and state conventions: [ARCHITECTURE.md](ARCHITECTURE.md).
