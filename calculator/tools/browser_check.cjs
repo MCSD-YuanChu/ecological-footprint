@@ -7,7 +7,7 @@ const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const PARAMS_VERSION = '2026.12.15.1';
-const APP_VERSION = '2026.12.16.4';
+const APP_VERSION = '2026.12.16.5';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -205,9 +205,13 @@ async function main() {
     const dashRefText = await evaluate(`document.querySelector('#tab-classroom').textContent`);
     assert.ok(dashRefText.includes('2024 年全国居民人均禽、鱼、蛋、奶合计 54.3 千克/年'), '教师面板的禽鱼蛋奶提示应写明全国人均参考量');
     assert.ok(!dashRefText.includes('补充：'), '教师面板不应再有独立的“补充：”分区');
-    const dashboardGroups = await evaluate(`(() => { const root = document.querySelector('#tab-classroom .split-form'); const top = [...root.querySelectorAll(':scope > details.section')]; return { titles: top.map((s) => s.querySelector(':scope > summary .section-title strong').textContent), ids: top.map((s) => s.dataset.section), embedded: Object.fromEntries([...root.querySelectorAll('.step-more')].map((d) => [d.dataset.section, d.closest('details.section').dataset.section])) }; })()`);
+    const dashboardGroups = await evaluate(`(() => { const root = document.querySelector('#tab-classroom .split-form'); const top = [...root.querySelectorAll(':scope > details.section')]; return { titles: top.map((s) => s.querySelector(':scope > summary .section-title strong').textContent), ids: top.map((s) => s.dataset.section), extraDetails: root.querySelectorAll('details:not(.section)').length }; })()`);
     assert.deepStrictEqual(dashboardGroups.titles, ['饮食', '交通出行', '家庭能源', '统计边界']);
-    assert.deepStrictEqual(dashboardGroups.embedded, { 'food-more': 'food', travel: 'commute', fuel: 'energy' });
+    assert.deepStrictEqual(dashboardGroups.ids, ['food', 'commute', 'energy', 'boundary']);
+    assert.strictEqual(dashboardGroups.extraDetails, 0, '教师面板不应再有折叠区');
+    const mergedLabels = ['禽、鱼、蛋、奶合计', '主食、蔬果和油糖合计', '食物默认参照人群', '假期主要交通方式', '每年长途往返次数', '每次往返距离', '每月管道天然气', '每年液化石油气', '每年生活用煤'];
+    const mergedVisible = await evaluate(`${JSON.stringify(mergedLabels)}.every((k) => __efTest.fieldNode(k).offsetParent !== null)`);
+    assert.ok(mergedVisible, '合并后的字段应直接可见，不需展开折叠');
     await evaluate(`__efTest.click('恢复全国参考示例'); true`); await sleep(300);
     assert.strictEqual(await evaluate(`__efTest.field('畜肉食用频率').value`), '1');
     // 4a. 教师面板逐项把可填项调到最低：全选最低不得超过 1 个地球
@@ -229,7 +233,7 @@ async function main() {
     scenarioRows.forEach((row, i) => { assert.ok(Number(row.direct) > 0, '方案行应显示可复算数值：' + i + ' ' + JSON.stringify(row)); });
     const fit = await evaluate(`(() => { const box = document.querySelector('#classroom-result .scenario-scroll'); return { client: box.clientWidth, scroll: box.scrollWidth }; })()`);
     assert.ok(fit.scroll <= fit.client + 1, '桌面端方案表不应横向截断：' + JSON.stringify(fit));
-    await evaluate(`document.querySelector('[data-section=travel]').open = true; __efTest.set('每年长途往返次数', 2); __efTest.set('假期主要交通方式', 'air'); true`); await sleep(300);
+    await evaluate(`__efTest.set('每年长途往返次数', 2); __efTest.set('假期主要交通方式', 'air'); true`); await sleep(300);
     const directTravel = await evaluate(`__efTest.metric('direct')`);
     assert.ok(directTravel > directBefore, '假期长途出行应提高直接足迹');
     assert.ok((await evaluate(`__efTest.text('#classroom-result')`)).includes('长途出行在适合铁路时改乘高铁'));
