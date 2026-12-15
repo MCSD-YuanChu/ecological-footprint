@@ -109,7 +109,7 @@ calculator/
 │   ├── ui.js                  共用界面组件：字段、选择卡片、分段选择、步进器、表格、通知、地球图形
 │   ├── classroom_ui.js        高中课堂版双模式界面（学生向导 / 教师面板）
 │   └── app.js                 应用外壳（路由、主题、投屏、导出打印）与其余五个页面
-├── tests/                     41 项 node:test 测试（研究版 17、课堂版 18、本地保存 6）
+├── tests/                     53 项 node:test 测试（研究版 17、课堂版 18、本地保存 6、属性与不变量 12）
 ├── tools/
 │   ├── build_accounts.js      baselines JSON → accounts_2026.js
 │   └── browser_check.cjs      Chromium DevTools 十九条路径验证
