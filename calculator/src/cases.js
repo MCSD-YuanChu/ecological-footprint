@@ -178,14 +178,15 @@
     if (!c) throw new Error('未知算例 ' + id);
     const y = opts && opts.year !== undefined ? opts.year : '';
     const key = id + '|' + y;
-    if (cache[key]) return cache[key];
+    if (cache[key]) return JSON.parse(JSON.stringify(cache[key]));
     const out = { id, meta: c.meta, steps: c.steps ? c.steps(opts && opts.year) : [], series: c.series ? c.series() : null };
     if (id === 'sanming2023_landbase') {
       const a = SANMING2023.areas, bc = C.biocapacity({ crop: a.crop + a.orchard, forest: a.forest, grazing: a.grazing, fishing: 0, built: a.built }, { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', population: SANMING2023.population });
       out.biocapacity = { gha_by_land: C.roundLands(bc.gha_by_land), gha: r(bc.gha_total), per_capita: r(bc.gha_per_capita), per_capita_deducted: r(bc.gha_per_capita_deducted) };
       out.note = SANMING2023.note;
     }
-    return (cache[key] = out);
+    cache[key] = out;
+    return JSON.parse(JSON.stringify(out));
   }
 
   return { CASES, SANMING, FUJIAN, CHANGTING, SANMING2023, list, reproduce, fujianSeries };

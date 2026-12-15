@@ -31,14 +31,17 @@
   // 1. 碳换算
   const kCache = Object.create(null);
   function carbonK(opts = {}) {
+    opts = opts || {};
     const eqfSet = opts.eqfSet || 'nfa-2026-derived', oceanMode = opts.oceanMode === 'anthro' ? 'anthro' : 'account';
     const scale = scaleOf(opts), S = isNum(opts.S) ? reqPos(opts.S, 'S') : P.CARBON.S.value;
     const key = `${eqfSet}|${oceanMode}|${S}|${scale}`;
-    if (kCache[key]) return kCache[key];
+    if (kCache[key]) return { ...kCache[key] };
     const eqf_forest = eqfOf({ eqfSet, eqfScale: scale }, 'forest');
     if (eqf_forest === null) throw new Error(`均衡因子集 ${eqfSet} 缺少林地取值`);
     const f_ocean = oceanMode === 'anthro' ? P.CARBON.oceanAnthro.value : P.CARBON.oceanAccount.value, c = (12 / 44) * (1 - f_ocean) * eqf_forest;
-    return (kCache[key] = { K: c / S, K_low: c / P.CARBON.Shigh.value, K_high: c / P.CARBON.Slow.value, f_ocean, S, eqf_forest, eqfSet, oceanMode, note: K_NOTE });
+    const out = { K: c / S, K_low: c / P.CARBON.Shigh.value, K_high: c / P.CARBON.Slow.value, f_ocean, S, eqf_forest, eqfSet, oceanMode, note: K_NOTE };
+    kCache[key] = out;
+    return { ...out };
   }
   function carbonFootprint(co2_t, opts) {
     reqNum(co2_t, 'co2_t');
@@ -48,6 +51,7 @@
 
   // 2. 燃料与能源足迹
   function fuelCO2(fuelId, amount, ov = {}) {
+    ov = ov || {};
     const f = P.fuel(fuelId); if (!f) throw new Error('未知燃料 ' + fuelId);
     reqNN(amount, fuelId);
     const ncv = isNum(ov.ncv) ? reqNN(ov.ncv, 'ncv') : f.ncvEntry.value, cc = isNum(ov.cc) ? reqNN(ov.cc, 'cc') : f.ccEntry.value, ox = isNum(ov.ox) ? reqNN(ov.ox, 'ox') : f.oxEntry.value;
@@ -56,6 +60,7 @@
     return { fuelId, name: f.name, amount, unit: f.unit, ncv, cc, ox, energy_TJ, carbon_t, co2_t: carbon_t * 44 / 12, missing: null };
   }
   function energyFootprint(input = {}, opts = {}) {
+    input = input || {}; opts = opts || {};
     const boundary = input.boundary === 'terminal' ? 'terminal' : 'primary';
     const warnings = [], byFuel = [], missing = [], fuels = input.fuels || {};
     let co2 = 0, fuelsMissing = 0, electricity = null;
@@ -81,6 +86,7 @@
 
   // 3. 生物资源、承载力与本地产量因子
   function bioFootprint(items, opts = {}) {
+    opts = opts || {};
     const eqfSet = opts.eqfSet || 'nfa-2026-derived', yieldSet = opts.yieldSet || 'fao-2024', ov = opts.yieldOverrides;
     const ha = emptyLands(), gha = emptyLands(), out = [], warnings = [], missing = [];
     for (let i = 0, n = items ? items.length : 0; i < n; i++) {
@@ -107,6 +113,7 @@
     return sum;
   }
   function biocapacity(areas, opts = {}) {
+    opts = opts || {};
     const eqfSet = opts.eqfSet || 'nfa-2026-derived', yfSet = opts.yfSet || 'china-2026-derived', byLand = emptyLands(), factor = {};
     for (const l of LAND5) { const a = areas && isNum(areas[l]) ? reqNN(areas[l], 'areas.' + l) : 0; factor[l] = bcFactor(yfSet, opts, l); byLand[l] = a * factor[l]; }
     const total = sumLands(byLand), pop = isNum(opts.population) && opts.population > 0 ? opts.population : null;
@@ -124,8 +131,12 @@
 
   // 4. 区域足迹与敏感性
   const snapCache = Object.create(null);
-  const cachedSnap = (k, ids) => snapCache[k] || (snapCache[k] = P.snapshot(ids));
+  const cachedSnap = (k, ids) => {
+    if (!snapCache[k]) snapCache[k] = P.snapshot(ids);
+    return snapCache[k].map((x) => ({ ...x }));
+  };
   function regionalFootprint(input = {}, opts = {}) {
+    input = input || {}; opts = opts || {};
     const pop = reqPos(input.population, 'population'), eqfSet = opts.eqfSet || 'nfa-2026-derived', yfSet = opts.yfSet || 'china-2026-derived', yieldSet = opts.yieldSet || 'fao-2024', scale = scaleOf(opts);
     const bioOpts = { eqfSet, yieldSet, yieldOverrides: opts.yieldOverrides, eqfScale: scale };
     const bio = bioFootprint(input.bio || [], bioOpts), energy = energyFootprint(input.energy || {}, opts);
@@ -139,7 +150,7 @@
     }
     const bc = biocapacity(input.areas || {}, { eqfSet, yfSet, eqfScale: scale, population: pop });
     const efTotal = sumLands(prod), efcTotal = consumption ? sumLands(consumption) : null, carbonShare = efTotal > 0 ? prod.carbon / efTotal : null;
-    return {
+    const out = {
       name: input.name || '', year: input.year || null, population: pop, boundary: consumption ? 'production+consumption' : 'production',
       ef_production: { gha_by_land: roundLands(prod), gha: r(efTotal), per_capita: r(efTotal / pop) },
       ef_consumption: consumption ? { gha_by_land: roundLands(consumption), gha: r(efcTotal), per_capita: r(efcTotal / pop) } : null,
@@ -150,8 +161,9 @@
       bio_items: bio.items, energy_detail: energy, coverage: { bio_items: bio.items.length, fuels: energy.byFuel.length, missing: missing.concat(bio.missing, energy.missing) },
       warnings: warnings.concat(bio.warnings, energy.warnings), eqfSet, yfSet, yieldSet,
       params: cachedSnap(`r|${eqfSet}|${yfSet}`, [...LAND5.map((l) => `eqf.${eqfSet}.${l}`), ...['crop', 'forest', 'grazing', 'fishing'].map((l) => `yf.${yfSet}.${l}`), 'carbon.S', 'carbon.S.low', 'carbon.S.high', 'carbon.ocean.account', 'carbon.ocean.anthro']),
-      _raw: { efTotal, bcTotal: bc.gha_total, carbonGha: energy.gha, builtGha: builtHa !== null ? builtHa * builtFactor : 0, co2_t: energy.co2_t }
     };
+    Object.defineProperty(out, '_raw', { value: { efTotal, bcTotal: bc.gha_total, carbonGha: energy.gha, builtGha: builtHa !== null ? builtHa * builtFactor : 0, co2_t: energy.co2_t } });
+    return out;
   }
   function regionalSensitivity(input, opts = {}) {
     const base = regionalFootprint(input, opts), { efTotal, bcTotal, carbonGha, builtGha, co2_t } = base._raw;
@@ -225,6 +237,7 @@
   }
 
   function personalFootprint(input = {}, opts = {}) {
+    input = input || {}; opts = opts || {};
     const eqfSet = opts.eqfSet || 'nfa-2026-derived', yieldSet = opts.yieldSet || 'fao-2024', scale = scaleOf(opts);
     const area = input.area === 'urban' || input.area === 'rural' ? input.area : 'national';
     const hh = isNum(input.householdSize) && input.householdSize > 0 ? input.householdSize : P.value('base.household_size');
@@ -294,12 +307,13 @@
 
   let crModel = null;
   function _classroomModel() {
-    if (crModel) return crModel;
+    if (crModel) return JSON.parse(JSON.stringify(crModel));
     const opts = { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }, K = carbonK(opts).K, gf = P.ELECTRICITY.national.value, base = getNatBaseline(opts.eqfSet, opts.yieldSet, opts);
     const plan = getFoodPlan(opts.eqfSet, opts.yieldSet, 1), foodByArea = {};
     for (const area of ['national', 'urban', 'rural']) { const g = { meat: 0, animal: 0, plant: 0 }; for (const row of plan.rows) g[row.group] += row.baseline[area] * row.ghaPerUnit; foodByArea[area] = g; }
     const sample = personalFootprint({ area: 'national', householdSize: 3, housing: { electricity_kWh: NAT_ELEC * 3 } }, { ...opts, gridFactor: gf });
-    return (crModel = { K, gf, worldBc: WORLD_BC, builtFixed: BUILT_FIXED, forestFixed: FOREST_FIXED, variableNat: base.variableNat, gap: base.gap, foodByArea, gasCO2: GAS_CO2 / 1000, lpgCO2: LPG_CO2 / 1000, coalCO2: COAL_CO2 / 1000, carGasCO2: (7.5 / 100) * 0.775 / 1000 * GASOLINE_CO2, carEvCO2: 0.16 * gf / 1000, busCO2: P.CO2E.busDiesel.value / 1e6, railCO2: P.CO2E.hsr.value / 1e6, hsrCO2: P.CO2E.hsr.value / 1e6, airCO2: P.CO2E.air.value / 1e6, baseWarnings: Object.freeze(sample.warnings.slice()), baseMissing: Object.freeze(sample.missing.slice()), params: sample.params });
+    crModel = { K, gf, worldBc: WORLD_BC, builtFixed: BUILT_FIXED, forestFixed: FOREST_FIXED, variableNat: base.variableNat, gap: base.gap, foodByArea, gasCO2: GAS_CO2 / 1000, lpgCO2: LPG_CO2 / 1000, coalCO2: COAL_CO2 / 1000, carGasCO2: (7.5 / 100) * 0.775 / 1000 * GASOLINE_CO2, carEvCO2: 0.16 * gf / 1000, busCO2: P.CO2E.busDiesel.value / 1e6, railCO2: P.CO2E.hsr.value / 1e6, hsrCO2: P.CO2E.hsr.value / 1e6, airCO2: P.CO2E.air.value / 1e6, baseWarnings: Object.freeze(sample.warnings.slice()), baseMissing: Object.freeze(sample.missing.slice()), params: sample.params };
+    return JSON.parse(JSON.stringify(crModel));
   }
 
   // 6. 1999 年“能源地”方法
@@ -309,6 +323,7 @@
     ['lpg', 50.2, 71, 'carbon', 't'], ['otheroil', 41.868, 71, 'carbon', 't'], ['naturalgas', 38.978, 93, 'carbon', '10^3 m3'], ['electricity', 11.84, 1000, 'built', 'kWh', true]
   ].map(([id, ncv, coef, land, unit, perKWh]) => [id, perKWh ? { ncv, coef, land, unit, perKWh } : { ncv, coef, land, unit }]));
   function legacyEnergyFootprint(input = {}, opts = {}) {
+    input = input || {}; opts = opts || {};
     const eqfSet = opts.eqfSet || 'legacy-1999', byLand = emptyLands(), items = [], warnings = [];
     for (const id in LEGACY_ENERGY) {
       const s = LEGACY_ENERGY[id], amount = id === 'electricity' ? input.electricity_kWh : (input.fuels || {})[id];

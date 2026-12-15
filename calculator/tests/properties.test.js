@@ -77,6 +77,10 @@ test('属性测试 [Bug #1]：regionalFootprint 对 eqfScale 满足严格一次�
     }
     if (base.carbon_share !== null) near(scaled.carbon_share, base.carbon_share, 1e-4, '碳占比 0-齐次');
   }
+  const k1 = C.carbonK({}), k2 = C.carbonK({});
+  assert.notStrictEqual(k1, k2); const k0 = k2.K; k1.K = 999; assert.strictEqual(C.carbonK({}).K, k0);
+  const ro = C.regionalFootprint(genRegionalInput(r), {});
+  assert.ok(!Object.keys(ro).includes('_raw') && !JSON.stringify(ro).includes('_raw')); assert.ok(ro._raw);
 });
 
 test('属性测试 [Bug #2]：energyFootprint 显式 0 kWh 不视为缺项，且 0 <= fuels_missing <= fuels_listed', () => {
@@ -175,17 +179,26 @@ test('属性测试 [Bug #6]：classroom.normalize 与 validateField 拒绝空白
       assert.strictEqual(v.ok, false, `validateField(${key}, ${JSON.stringify(bad)}) 必须为 false`);
     }
   }
+
+  // 非法枚举必须是自有白名单成员，不能命中原型链
+  for (const key of ['area', 'commute', 'longMode']) for (const bad of ['toString', 'constructor', '__proto__']) {
+    assert.strictEqual(CR.normalize({ [key]: bad })[key], CR.DEFAULTS[key]);
+    assert.ok(Number.isFinite(CR.calculate({ ...CR.DEFAULTS, [key]: bad }).total_gha));
+  }
+  assert.deepStrictEqual(CR.normalize(null), CR.normalize({}));
+  assert.doesNotThrow(() => CR.calculate(null));
 });
 
-test('属性测试 [Bug #7]：classroom.applyActionIds 对不同行动满足交换律，且有限行动序列必然终止', () => {
+test('属性测试 [Bug #7]：classroom.applyActionIds 按当前行动列表逐步应用，且有限行动序列必然终止', () => {
   const r = rng(1007);
   for (let i = 0; i < 200; i++) {
     const inp = genClassroomInput(r);
     const actions = CR.actionList(inp);
-    // 任意两个不同可用行动的交换律
     if (actions.length >= 2) {
       const a = actions[0].id, b = actions[actions.length - 1].id;
-      assert.deepStrictEqual(CR.applyActionIds(inp, [a, b]), CR.applyActionIds(inp, [b, a]), `交换律失败: [${a}, ${b}]`);
+      const afterA = CR.applyActionIds(inp, [a]);
+      const next = CR.actionList(afterA).find((x) => x.id === b);
+      assert.deepStrictEqual(CR.applyActionIds(inp, [a, b]), next ? CR.normalize(next.input) : CR.normalize(afterA));
     }
     // 有限终止性与单调递减性
     let cur = CR.normalize(inp), prev = CR.calculate(cur), steps = 0;
@@ -199,9 +212,11 @@ test('属性测试 [Bug #7]：classroom.applyActionIds 对不同行动满足交�
     }
     assert.strictEqual(CR.actionList(cur).length, 0, '未在 15 步内终止');
   }
-  // 专项回归：零直接活动 + 短距公交 + 高日常消费（原顺序依赖反例）
-  const edge = { ...CR.DEFAULTS, meat: 0, animal: 0, plant: 0, commute: 'bus', distanceKm: 2, schoolDays: 200, homeNights: 0, clothingLevel: 2.5 };
-  assert.deepStrictEqual(CR.applyActionIds(edge, ['commute', 'clothingLevel']), CR.applyActionIds(edge, ['clothingLevel', 'commute']));
+  // 已消失的行动不得凭初始快照再次应用：先 meat 后 commute 不应把 rail 改成 walk
+  const x = { ...CR.DEFAULTS, commute: 'rail', distanceKm: 1, schoolDays: 1, monthlyKWh: 0, dailyLevel: 2.393125148653053, transportLevel: 0.4, healthLevel: 0.4 };
+  assert.deepStrictEqual(CR.actionList(x).map((a) => a.id), ['commute', 'meat', 'dailyLevel']);
+  assert.strictEqual(CR.applyActionIds(x, ['meat', 'commute']).commute, 'rail');
+  assert.strictEqual(CR.applyActionIds(x, ['commute', 'meat']).commute, 'walk');
 });
 
 test('属性测试 [Bug #8 & #9]：store.load 彻底清零陈旧状态、降级保留 savedAt、mergeKnown 免疫原型污染', () => {
@@ -255,7 +270,12 @@ test('隐式不变量 [等价性]：classroom 快速路径与 personalFootprint 
     near(fast.estimates[1].gha, p.allocation.fixed_gha, 1e-4, 'fixed');
     // JSON.stringify 仍完整序列化 personal 字段
     if (i < 5) assert.ok(JSON.parse(JSON.stringify(fast)).personal.total_gha === p.total_gha);
+    for (const w of p.warnings) assert.ok(fast.warnings.includes(w), 'warnings 应含 personal 的输入相关告警');
   }
+  assert.ok(CR.calculate(CR.DEFAULTS).warnings.some((w) => w.includes('终端口径下化石燃料')));
+  const f1 = CR.calculate(CR.DEFAULTS), f2 = CR.calculate(CR.DEFAULTS);
+  assert.notStrictEqual(f1.sources, f2.sources); assert.notStrictEqual(f1.estimates[1], f2.estimates[1]); assert.notStrictEqual(f1.params, f2.params);
+  f1.sources[0].scope = 'POISON'; assert.notStrictEqual(f2.sources[0].scope, 'POISON');
 });
 
 test('隐式不变量 [等价性]：代数快速 regionalSensitivity 与 10 次朴素 regionalFootprint 完全一致', () => {

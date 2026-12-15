@@ -42,15 +42,16 @@
     ['annualLpgKg', 0, 10000, 0, '每年液化石油气', 'kg', '家庭年液化石油气量应在 0—10000 千克之间'], ['annualCoalKg', 0, 100000, 0, '每年生活用煤', 'kg', '家庭年生活用煤应在 0—100000 千克之间'],
     ['longTrips', 0, 100, 0, '每年长途出行次数', '次', '每年长途出行次数应在 0—100 次之间'], ['longRoundTripKm', 0, 50000, 0, '每次往返距离', '公里', '每次长途往返距离应在 0—50000 公里之间']
   ].map(([k, min, max, integer, label, unit, message]) => [k, integer ? { min, max, integer: true, label, unit, message } : { min, max, label, unit, message }]));
-  const AREAS = { national: 1, urban: 1, rural: 1 }, COMMUTES = { walk: 1, bus: 1, rail: 1, gasoline: 1, ev: 1 }, LONGS = { hsr: 1, air: 1, bus: 1 };
+  const AREAS = new Set(['national', 'urban', 'rural']), COMMUTES = new Set(['walk', 'bus', 'rail', 'gasoline', 'ev']), LONGS = new Set(['hsr', 'air', 'bus']);
   const outOfLimit = (k, x) => { const l = LIMITS[k]; return x < l.min || x > l.max || (l.integer && Math.floor(x) !== x); };
   const chk = (k, v) => { const x = numOr(v, DEFAULTS[k]); if (outOfLimit(k, x)) throw new Error(LIMITS[k].message); return x; };
   const lifeIndexFast = (s) => r4((W0 * s.clothingLevel + W1 * s.dailyLevel + W2 * s.transportLevel + W3 * s.educationLevel + W4 * s.healthLevel + W5 * s.otherLevel) / W_TOT);
   const lifeConsumptionIndex = (i) => r4((W0 * numOr(i.clothingLevel, 1) + W1 * numOr(i.dailyLevel, 1) + W2 * numOr(i.transportLevel, 1) + W3 * numOr(i.educationLevel, 1) + W4 * numOr(i.healthLevel, 1) + W5 * numOr(i.otherLevel, 1)) / W_TOT);
 
   function normalize(i = {}) {
+    i = i || {};
     return {
-      area: AREAS[i.area] ? i.area : 'national', commute: COMMUTES[i.commute] ? i.commute : 'walk', longMode: LONGS[i.longMode] ? i.longMode : 'hsr',
+      area: AREAS.has(i.area) ? i.area : 'national', commute: COMMUTES.has(i.commute) ? i.commute : 'walk', longMode: LONGS.has(i.longMode) ? i.longMode : 'hsr',
       meat: chk('meat', i.meat), animal: chk('animal', i.animal), plant: chk('plant', i.plant), distanceKm: chk('distanceKm', i.distanceKm), schoolDays: chk('schoolDays', i.schoolDays), occupants: chk('occupants', i.occupants),
       monthlyKWh: chk('monthlyKWh', i.monthlyKWh), householdSize: chk('householdSize', i.householdSize), homeNights: chk('homeNights', i.homeNights),
       clothingLevel: chk('clothingLevel', i.clothingLevel), dailyLevel: chk('dailyLevel', i.dailyLevel), transportLevel: chk('transportLevel', i.transportLevel), educationLevel: chk('educationLevel', i.educationLevel), healthLevel: chk('healthLevel', i.healthLevel), otherLevel: chk('otherLevel', i.otherLevel),
@@ -77,7 +78,7 @@
     ['assumption', '教学假设', '本计算器', '通勤、住校、家庭分摊与日常消费档位', '课堂模型设置', '课堂设定', '', '每天往返按 2 倍单程；小汽车按同乘人数分摊；家庭能源按同住人数分摊，再乘“每周在家住几晚 ÷ 7”（学校宿舍能耗没有调查，未计入）；六类日常消费按全国居民消费支出结构加权；可随个人消费调整的估算份额取居民消费占最终消费 70.3%，其余按公共服务固定。完整估算只作模型观察，行动效果以直接足迹为准。']
   ].map(([id, kind, publisher, title, table, dataYear, url, scope]) => ({ id, kind, publisher, title, table, dataYear, url, accessedAt: ACCESS_DATE, scope }));
   const SOURCES_CACHE = Object.fromEntries([['national', '《中国统计年鉴2025》表 6-4', '全国居民', P.SRC.nbsFoodNational2024.url], ['urban', '《中国统计年鉴2025》表 6-9', '城镇居民', P.SRC.nbsFoodUrban2024.url], ['rural', '《中国统计年鉴2025》表 6-14', '农村居民', P.SRC.nbsFoodRural2024.url]].map(([a, table, g, url]) => [a, [{ id: 'food', kind: '官方统计', publisher: '国家统计局', title: g + '人均主要食品消费量（食物分组的换算基线）', table, dataYear: 2024, url, accessedAt: ACCESS_DATE, scope: g + '购买或自产自食量；分组倍数会同时作用到组内食品，不是精确的个体膳食调查。不含在外饮食，也不是高中生专属均值。' }, ...SHARED_SRC]]));
-  const sourceEntries = (input) => SOURCES_CACHE[normalize(input).area];
+  const sourceEntries = (input) => clone(SOURCES_CACHE[normalize(input).area]);
 
   const M = C._classroomModel(), SCALABLE = P.value('service.classroom_household_share');
   const FIXED_ALLOC = M.gap > 0 ? M.gap * (1 - SCALABLE) : 0, SCALED_K = M.gap > 0 && M.variableNat > 0 ? (M.gap * SCALABLE) / M.variableNat : 0;
@@ -86,6 +87,12 @@
   const CR_OPTS = { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account', gridFactor: M.gf };
   const WARN_NO_LONG = [...M.baseWarnings, '完整教学估算里按全国平均补上的部分会随你的答案一起变；行动效果只按能自己算的直接足迹判断。'];
   const WARN_LONG = [...WARN_NO_LONG, '全国平均基线没有单列交通，完整教学估算中的交通变化带有平均补齐的影响，不代表全部真实因果变化。'];
+  const COAL_WARNING = '终端口径下化石燃料不应含发电供热用煤；若已含，会与外购电重复计算。';
+  function classroomWarnings(s, lP) {
+    const w = [...(lP > 0 ? WARN_LONG : WARN_NO_LONG)];
+    if (s.monthlyKWh > 0 && s.homeNights > 0 && s.annualCoalKg > 0) { const i = w.findIndex((x) => x.startsWith('生活用电')); w.splice(i < 0 ? w.length : i, 0, COAL_WARNING); }
+    return w;
+  }
   const NOTE = '直接足迹只含你填的饮食、家庭能源和出行，可以按公式自己算；完整教学估算再用全国平均把日常消费、公共服务、木材纸品和住房道路用地补齐。';
   const COV_NOTE = 'coverage 为原清单法覆盖率（含固定用地、林产品）；coverage_with_survey 只算你的回答和按回答调整的日常消费。';
   const EST_PUBLIC = { id: 'public', name: '公共服务', gha: r4(FIXED_ALLOC), note: '按全国人均固定，不随个人答案变化' };
@@ -95,11 +102,11 @@
   function ClassroomResult(s, fG, hG, tG, dir, oth, tot, pl, cov, covS, scR, km, eP, lP) {
     this.kind = 'classroom'; this.input = s; this.direct_gha = dir; this.other_gha = oth; this.total_gha = tot; this.planets = pl;
     this.coverage = cov; this.coverage_note = COV_NOTE; this.coverage_with_survey = covS;
-    this.estimates = [{ id: 'consumption', name: '日常消费', gha: scR, note: '按你的六类日常消费档位调整' }, EST_PUBLIC, EST_FOREST, EST_BUILT];
+    this.estimates = [{ id: 'consumption', name: '日常消费', gha: scR, note: '按你的六类日常消费档位调整' }, { ...EST_PUBLIC }, { ...EST_FOREST }, { ...EST_BUILT }];
     const m0 = { id: 'food', name: '食物', gha: fG, share: dir > 0 ? fG / dir : 0 }, m1 = { id: 'housing', name: '家庭能源', gha: hG, share: dir > 0 ? hG / dir : 0 }, m2 = { id: 'transport', name: '出行', gha: tG, share: dir > 0 ? tG / dir : 0 };
     this.modules = [m0, m1, m2]; this.largest = m1.gha > m0.gha ? (m2.gha > m1.gha ? m2 : m1) : (m2.gha > m0.gha ? m2 : m0);
     this.activity = { annualRoundTripKm: km, allocatedCarKm: s.commute === 'gasoline' || s.commute === 'ev' ? km / s.occupants : null, annualHouseholdKWh: s.monthlyKWh * 12, personalKWh: eP, annualGasM3: s.monthlyGasM3 * 12, longPkm: lP, homeNights: s.homeNights };
-    this.sources = SOURCES_CACHE[s.area]; this.params = M.params; this.warnings = lP > 0 ? WARN_LONG : WARN_NO_LONG; this.missing = M.baseMissing; this.note = NOTE; this._p = null;
+    this.sources = sourceEntries(s); this.params = clone(M.params); this.warnings = classroomWarnings(s, lP); this.missing = M.baseMissing.slice(); this.note = NOTE; this._p = null;
   }
   Object.defineProperty(ClassroomResult.prototype, 'personal', { get() { if (!this._p) { this._p = C.personalFootprint(toPersonalInput(this.input, true), CR_OPTS); this._p.allocation.note = ALLOC_NOTE; } return this._p; } });
   ClassroomResult.prototype.toJSON = function () { return { kind: this.kind, input: this.input, personal: this.personal, direct_gha: this.direct_gha, other_gha: this.other_gha, total_gha: this.total_gha, planets: this.planets, coverage: this.coverage, coverage_note: this.coverage_note, coverage_with_survey: this.coverage_with_survey, estimates: this.estimates, modules: this.modules, largest: this.largest, activity: this.activity, sources: this.sources, params: this.params, warnings: this.warnings, missing: this.missing, note: this.note }; };
@@ -124,7 +131,9 @@
       const alt = copyInput(s); alt[k] = v;
       const res = calcNorm(alt), dS = cur.direct_gha - res.direct_gha, tS = cur.total_gha - res.total_gha;
       if (dS <= 1e-6 && tS <= 1e-6) return;
-      list.push({ id, label, detail, input: alt, result: res, directSaved: r4(dS), totalSaved: r4(tS), modelLinkedSaved: r4(tS - dS), modelOnly: dS <= 1e-6, _k: k, _v: v });
+      const item = { id, label, detail, input: alt, result: res, directSaved: r4(dS), totalSaved: r4(tS), modelLinkedSaved: r4(tS - dS), modelOnly: dS <= 1e-6 };
+      Object.defineProperty(item, '_k', { value: k }); Object.defineProperty(item, '_v', { value: v });
+      list.push(item);
     };
     if (s.commute === 'gasoline' || s.commute === 'ev') add('commute', '上学改乘公交', '同样的单程距离、天数和同乘人数，只把主要通勤方式改成公交。', 'commute', 'bus');
     else if ((s.commute === 'bus' || s.commute === 'rail') && s.distanceKm <= 3) add('commute', '在安全且距离合适时改步行或骑行', '单程不超过 3 公里时给出该选项，不把步行当作所有距离的替代。', 'commute', 'walk');
@@ -139,19 +148,16 @@
   }
   const actionList = (input) => buildActions(calculate(input));
   function applyActionIds(input, ids) {
-    const s = normalize(input), elig = buildActions(calcNorm(s)), byId = Object.create(null);
-    for (const a of elig) byId[a.id] = a;
-    const st = copyInput(s);
+    let st = normalize(input);
     for (let i = 0, n = ids ? ids.length : 0; i < n; i++) {
-      const id = ids[i];
-      if (byId[id]) { st[byId[id]._k] = byId[id]._v; delete byId[id]; }
-      else if (id === 'commute') { const nx = buildActions(calcNorm(st)).find((a) => a.id === 'commute'); if (nx) st[nx._k] = nx._v; }
+      const action = buildActions(calcNorm(st)).find((a) => a.id === ids[i]);
+      if (action) st[action._k] = action._v;
     }
     return normalize(st);
   }
   function scenarios(input) {
-    const current = calculate(input), actions = buildActions(current), combinedInput = copyInput(current.input);
-    for (let i = 0; i < actions.length; i++) combinedInput[actions[i]._k] = actions[i]._v;
+    const current = calculate(input), actions = buildActions(current);
+    const combinedInput = applyActionIds(current.input, actions.map((a) => a.id));
     const combinedResult = calcNorm(combinedInput), dS = current.direct_gha - combinedResult.direct_gha, tS = current.total_gha - combinedResult.total_gha;
     return { current, actions, combined: { id: 'combined', label: '全部行动与情景一起尝试', detail: '仅用于观察组合效果，不代表推荐把所有选项都做到；各项直接变化可相加，完整估算不一定可相加。', input: combinedInput, result: combinedResult, directSaved: r4(dS), totalSaved: r4(tS), modelLinkedSaved: r4(tS - dS) } };
   }
