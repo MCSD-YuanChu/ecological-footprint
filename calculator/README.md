@@ -3,6 +3,7 @@
 零构建、无 CDN、无第三方依赖。直接双击 `index.html` 即可使用；同一套计算核心也可在 Node.js 中调用。
 
 > 项目总览、研究报告与许可说明见 [根目录 README](../README.md)。
+> 在线版：<https://bin-bash-dev.github.io/ecological-footprint/>
 
 ## 快速开始
 

@@ -28,6 +28,8 @@ node --test
 
 浏览器检查步骤见 [calculator/README.md](calculator/README.md#浏览器验证)。检查脚本默认把截图写到 `calculator/screenshots/`，报告写到 `calculator/screenshots/browser-report.json`；可用 `EF_BASE`、`EF_OUT`、`EF_REPORT` 设置。
 
+推送到 `main` 且单元测试通过后，工作流会自动将 `calculator/` 部署到 GitHub Pages：<https://bin-bash-dev.github.io/ecological-footprint/>。
+
 ## 代码约定
 
 - 不新增构建步骤、第三方依赖、CDN 或运行时网络请求。

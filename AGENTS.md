@@ -42,6 +42,7 @@ node tools/browser_check.cjs       # 需本地服务与 Chromium，见 README
 
 - 修改后运行单元测试；涉及 UI、状态、路由、无障碍或导出时再运行浏览器检查。
 - 确认 `http://` 与 `file://` 都能正常加载，尤其不要新增对本地 HTTP 的硬依赖。
+- 本仓库已启用 GitHub Pages；推送 `main` 且测试通过后会自动部署到 <https://bin-bash-dev.github.io/ecological-footprint/>。改动路径或资源引用后要验证该地址。
 - 修改 README/算法说明中的版本、测试数量或文件清单，使文档与实现一致。
 - 提交前检查 `git status`、`git diff --cached --stat`，确认没有生成产物、备份、凭据或本机临时文件。
 - 除非用户明确要求，不要推送、创建远程仓库、发布 Release 或修改许可证。

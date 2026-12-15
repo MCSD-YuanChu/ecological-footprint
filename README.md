@@ -4,6 +4,8 @@
 
 高中课堂、个人与区域生态足迹计算器，附方法、数据来源与三篇福建论文的复核报告。计算器零构建、无 CDN、无第三方依赖，可直接在浏览器打开。
 
+**在线使用**：[打开在线版](https://bin-bash-dev.github.io/ecological-footprint/)
+
 [![CI](https://github.com/bin-bash-dev/ecological-footprint/actions/workflows/ci.yml/badge.svg)](https://github.com/bin-bash-dev/ecological-footprint/actions/workflows/ci.yml)
 [![代码许可：MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 [![文档许可：CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-CC-BY-SA-4.0)
@@ -33,7 +35,7 @@
 
 ## 快速开始
 
-直接使用只需要现代浏览器，不需要安装、构建或联网：
+本地使用只需要现代浏览器，不需要安装、构建或联网：
 
 1. 克隆或下载本仓库。
 2. 双击打开 [calculator/index.html](calculator/index.html)。
@@ -62,7 +64,7 @@ node --test
 .
 ├─ calculator/                 零构建计算器；入口为 calculator/index.html
 ├─ docs/                       研究报告与 PDF / HTML 导出
-├─ .github/workflows/ci.yml    单元测试 CI
+├─ .github/workflows/ci.yml    测试与 Pages 部署
 ├─ README.md / README.en.md
 ├─ ARCHITECTURE.md             模块、数据流与约束
 ├─ CONTRIBUTING.md             开发、测试与提交约定
@@ -96,6 +98,7 @@ node --test
 
 - 自动测试：`cd calculator && node --test`，当前 38 项。
 - 浏览器验证：`calculator/tools/browser_check.cjs`，当前 19 条路径，覆盖课堂向导、教师面板、本地保存、主题、投屏、六页 390px 布局、参数检索与导出。
+- 推送到 `main` 且单元测试通过后，工作流会自动把 `calculator/` 部署到 GitHub Pages：<https://bin-bash-dev.github.io/ecological-footprint/>。
 - 模块边界、脚本加载顺序和状态约定见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 - 改动流程、测试要求与数据规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 - 使用自动化编码 Agent 时先读 [AGENTS.md](AGENTS.md)。

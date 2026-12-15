@@ -4,6 +4,8 @@
 
 A zero-build, dependency-free ecological footprint calculator for high-school classrooms, personal use, and regional accounting, with method notes and source-verification reports on three Fujian studies. The reports are written in Chinese.
 
+**Online version:** [open the hosted calculator](https://bin-bash-dev.github.io/ecological-footprint/)
+
 [![CI](https://github.com/bin-bash-dev/ecological-footprint/actions/workflows/ci.yml/badge.svg)](https://github.com/bin-bash-dev/ecological-footprint/actions/workflows/ci.yml)
 [![Code license: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 [![Docs license: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-CC-BY-SA-4.0)
@@ -33,7 +35,7 @@ See the [calculator manual](calculator/README.md) for interaction details, calcu
 
 ## Quick start
 
-No installation, build, CDN, or network access is required. After cloning or downloading the repository, open [calculator/index.html](calculator/index.html) in a modern browser; double-clicking the file works.
+The hosted version is linked above. To use it locally, no installation, build, CDN, or network access is required. After cloning or downloading the repository, open [calculator/index.html](calculator/index.html) in a modern browser; double-clicking the file works.
 
 For a local HTTP server:
 
@@ -58,7 +60,7 @@ Browser verification needs Chromium. The procedure is in the [calculator manual]
 .
 ├─ calculator/                 Zero-build calculator; entry point calculator/index.html
 ├─ docs/                       Research reports and PDF / HTML exports
-├─ .github/workflows/ci.yml    Unit-test CI
+├─ .github/workflows/ci.yml    Tests and Pages deployment
 ├─ README.md / README.en.md
 ├─ ARCHITECTURE.md             Modules, data flow, and constraints
 ├─ CONTRIBUTING.md             Development, tests, and data rules
@@ -92,6 +94,7 @@ See [docs/README.md](docs/README.md) for the reading order. The calculator's own
 
 - Unit tests: `cd calculator && node --test` (currently 38).
 - Browser verification: `calculator/tools/browser_check.cjs` (currently 19 paths). It covers the classroom wizard, teacher dashboard, local saving, themes, projection mode, 390 px layouts for all six pages, parameter search, and export.
+- Pushes to `main` deploy `calculator/` to GitHub Pages after all tests pass: <https://bin-bash-dev.github.io/ecological-footprint/>.
 - Module boundaries, script order, and state conventions: [ARCHITECTURE.md](ARCHITECTURE.md).
 - Change process, test requirements, and data rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 - Coding agents should read [AGENTS.md](AGENTS.md) first.
