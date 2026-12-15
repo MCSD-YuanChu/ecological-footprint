@@ -7,7 +7,7 @@ const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const PARAMS_VERSION = '2026.12.15.1';
-const APP_VERSION = '2026.12.16.3';
+const APP_VERSION = '2026.12.16.4';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -204,6 +204,10 @@ async function main() {
     assert.strictEqual(await evaluate(`__efTest.field('畜肉食用频率').value`), '0.4', '切换模式后输入保持');
     const dashRefText = await evaluate(`document.querySelector('#tab-classroom').textContent`);
     assert.ok(dashRefText.includes('2024 年全国居民人均禽、鱼、蛋、奶合计 54.3 千克/年'), '教师面板的禽鱼蛋奶提示应写明全国人均参考量');
+    assert.ok(!dashRefText.includes('补充：'), '教师面板不应再有独立的“补充：”分区');
+    const dashboardGroups = await evaluate(`(() => { const root = document.querySelector('#tab-classroom .split-form'); const top = [...root.querySelectorAll(':scope > details.section')]; return { titles: top.map((s) => s.querySelector(':scope > summary .section-title strong').textContent), ids: top.map((s) => s.dataset.section), embedded: Object.fromEntries([...root.querySelectorAll('.step-more')].map((d) => [d.dataset.section, d.closest('details.section').dataset.section])) }; })()`);
+    assert.deepStrictEqual(dashboardGroups.titles, ['饮食', '交通出行', '家庭能源', '统计边界']);
+    assert.deepStrictEqual(dashboardGroups.embedded, { 'food-more': 'food', travel: 'commute', fuel: 'energy' });
     await evaluate(`__efTest.click('恢复全国参考示例'); true`); await sleep(300);
     assert.strictEqual(await evaluate(`__efTest.field('畜肉食用频率').value`), '1');
     // 4a. 教师面板逐项把可填项调到最低：全选最低不得超过 1 个地球
