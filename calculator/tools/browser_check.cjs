@@ -7,7 +7,7 @@ const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const PARAMS_VERSION = '2026.12.15.1';
-const APP_VERSION = '2026.12.16.1';
+const APP_VERSION = '2026.12.16.2';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -106,7 +106,10 @@ async function main() {
     await load('#/classroom', { clear: true });
 
     // 1. 外壳：标签、键盘与 hash 路由
-    const nav = await evaluate(`({ tabs: [...document.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim()), selected: document.querySelector('[role=tab][aria-selected=true]').id, panels: document.querySelectorAll('[role=tabpanel]').length, hash: location.hash, appVersion: document.getElementById('app-version').textContent, paramsVersion: document.getElementById('version2').textContent })`);
+    const nav = await evaluate(`({ tabs: [...document.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim()), selected: document.querySelector('[role=tab][aria-selected=true]').id, panels: document.querySelectorAll('[role=tabpanel]').length, hash: location.hash, appVersion: document.getElementById('app-version').textContent, paramsVersion: document.getElementById('version2').textContent, footer: document.querySelector('.app-footer').innerText, repo: document.querySelector('.app-footer a[href=\"https://github.com/bin-bash-dev/ecological-footprint\"]').href, author: document.querySelector('.app-footer a[href=\"https://github.com/bin-bash-dev\"]').href })`);
+    assert.ok(nav.footer.includes('作者：bin-bash-dev') && nav.footer.includes('github.com/bin-bash-dev/ecological-footprint'));
+    assert.strictEqual(nav.repo, 'https://github.com/bin-bash-dev/ecological-footprint');
+    assert.strictEqual(nav.author, 'https://github.com/bin-bash-dev');
     assert.deepStrictEqual(nav.tabs, ['高中课堂版', '个人研究版', '区域', '算例复现', '参数库', '说明']);
     assert.strictEqual(nav.selected, 'tab-btn-classroom');
     assert.strictEqual(nav.panels, 6);
@@ -140,6 +143,10 @@ async function main() {
     await evaluate(`__efTest.role('wizard-start').click(); true`); await sleep(300);
     assert.strictEqual(await evaluate(`document.querySelector('.step-card').dataset.step`), 'food');
     assert.strictEqual(await evaluate(`__efTest.chosen('畜肉（猪牛羊）多久吃一次？')`), '1');
+    const foodRefText = await evaluate(`document.querySelector('.step-card').textContent`);
+    assert.ok(foodRefText.includes('2024 年全国居民人均肉类 38.1 千克/年'), '食物选项应写明肉类全国人均参考量');
+    assert.ok(foodRefText.includes('2024 年全国居民人均禽、鱼、蛋、奶合计 54.3 千克/年'), '禽鱼蛋奶应写明全国人均参考量');
+    assert.ok(foodRefText.includes('2024 年全国居民人均主食、蔬果和油糖合计 305.4 千克/年'), '主食蔬果应写明全国人均参考量');
     await shot('00b-classroom-step');
     await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(250);
     await evaluate(`__efTest.set('单程距离', '500'); true`); await sleep(150);
@@ -152,6 +159,11 @@ async function main() {
     await evaluate(`__efTest.choose('主要通勤方式', 'walk'); true`); await sleep(100);
     assert.strictEqual(await evaluate(`document.querySelector('[data-field=occupants]').hidden`), true);
     await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(250);
+    const energyRefText = await evaluate(`document.querySelector('.step-card').textContent`);
+    assert.ok(energyRefText.includes('2023 年全国居民人均生活用电 997 kWh/年'), '用电提示应写明全国人均参考量');
+    assert.ok(energyRefText.includes('2023 年全国居民人均生活天然气 43.4 m³/年'), '天然气提示应写明全国人均参考量');
+    assert.ok(energyRefText.includes('2023 年全国居民人均生活液化石油气 17.3 kg/年'), '液化石油气提示应写明全国人均参考量');
+    assert.ok(energyRefText.includes('2023 年全国居民人均生活用煤 31 kg/年'), '煤炭提示应写明全国人均参考量');
     await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(250);
     assert.strictEqual(await evaluate(`document.querySelector('.step-card').dataset.step`), 'travel');
     const beforeReveal = await evaluate(`({ metrics: document.querySelectorAll('#tab-classroom [data-metric]').length, exportTitle: document.getElementById('btn-export').title })`);
@@ -400,6 +412,7 @@ async function main() {
     await go('about');
     const about = await evaluate(`({ text: __efTest.text('#tab-about'), toc: document.querySelectorAll('#about-toc a').length })`);
     assert.ok(about.text.includes('土壤侵蚀') && about.text.includes('不互相折算'));
+    assert.ok(about.text.includes('作者与仓库') && about.text.includes('github.com/bin-bash-dev/ecological-footprint'), '说明页应有作者与仓库信息');
     assert.ok(about.toc >= 8);
     await shot('09-about');
     pass('方法说明、目录与局限', { has_scope_limits: true, toc: about.toc });

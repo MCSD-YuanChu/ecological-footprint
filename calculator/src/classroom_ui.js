@@ -8,6 +8,10 @@
   const LONG_META = { hsr: ['train', '30.48 gCO₂/人公里'], air: ['plane', '95.3 gCO₂/人公里，不含高空效应'], bus: ['bus', '42.47 gCO₂/人公里'] };
   const MODES = ['wizard', 'dashboard'], PHASES = ['intro', 'steps', 'reveal', 'results'], LAST = K.STEPS.length - 1;
   const ENERGY_HINT = '电取暖已含在家庭总电量中，不要重复填；集中供暖没有直接用量时暂不计入，不虚构系数。';
+  const ELEC_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活用电 997 kWh/年，同住 3 人约 249.3 kWh/月。';
+  const GAS_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活天然气 43.4 m³/年，同住 3 人约 10.9 m³/月。';
+  const LPG_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活液化石油气 17.3 kg/年，同住 3 人约 51.9 kg/年。';
+  const COAL_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活用煤 31 kg/年，同住 3 人约 93 kg/年。';
   const isCar = (c) => c === 'gasoline' || c === 'ev', isInt = (x, lo, hi) => typeof x === 'number' && Math.floor(x) === x && x >= lo && x <= hi;
   const splitLabel = (lb) => { const m = /^(.*?)（(.+)）$/.exec(lb); return m ? { title: m[1], desc: m[2] } : { title: lb, desc: '' }; };
   const freshState = (mode = 'wizard') => ({ input: K.normalize(K.DEFAULTS), mode, phase: 'intro', step: 0, maxStep: 0, revealed: false });
@@ -70,9 +74,9 @@
     }
     function stepFields(id) {
       const s = S.input;
-      if (id === 'food') return [optCards('meat', '畜肉（猪牛羊）多久吃一次？', '频率档位是教学量表，不代表高中生统计均值。'), more('更多食物分组与默认参照人群（选填）', s.animal !== 1 || s.plant !== 1 || s.area !== 'national', [el('div', { class: 'row2' }, [optSel('animal', '禽、鱼、蛋、奶合计', '相对同组全国平均参考。'), optSel('plant', '主食、蔬果和油糖合计')]), optSel('area', '食物默认参照人群', '只决定未细填食物的默认数量；不确定时选全国居民参考。')])];
+      if (id === 'food') return [optCards('meat', '畜肉（猪牛羊）多久吃一次？', '频率档位是教学量表，不代表高中生统计均值；1 倍按当前参照人群的 2024 年人均消费量计：' + K.foodReferenceAll('meat') + '。'), more('更多食物分组与默认参照人群（选填）', s.animal !== 1 || s.plant !== 1 || s.area !== 'national', [el('div', { class: 'row2' }, [optSel('animal', '禽、鱼、蛋、奶合计', '1 倍按当前参照人群的 2024 年人均消费量计：' + K.foodReferenceAll('animal') + '。'), optSel('plant', '主食、蔬果和油糖合计', '1 倍按当前参照人群的 2024 年人均消费量计：' + K.foodReferenceAll('plant') + '。')]), optSel('area', '食物默认参照人群', '只决定未细填食物的默认数量；1 倍按所选人群的 2024 年人均消费量计，不确定时选全国居民参考。')])];
       if (id === 'commute') return [optCards('commute', '主要通勤方式', null, COMMUTE_META), el('div', { class: 'row2' }, [numInp('distanceKm', '单程距离'), numInp('schoolDays', '每年上学天数')]), occField()];
-      if (id === 'energy') { const gOpen = Math.abs(s.monthlyGasM3 - K.DEFAULTS.monthlyGasM3) > 1e-6 || Math.abs(s.annualLpgKg - K.DEFAULTS.annualLpgKg) > 1e-6 || Math.abs(s.annualCoalKg - K.DEFAULTS.annualCoalKg) > 1e-6; return [el('div', { class: 'row2' }, [numInp('monthlyKWh', '家庭月用电量', 'kWh/月', '电费单或用电 App 上的月电量；默认为全国人均参考 × 3 人。'), stepInp('householdSize', '共同居住人数', '人', '电、燃气和煤炭都按同住人数平分。')]), stepInp('homeNights', '每周在家住几晚', '晚', '住校生按实际填；走读通常填 7 晚。家庭能源只按你在家的时间折算，学校宿舍能耗未计入。'), more('燃气与取暖（选填）', gOpen, [el('div', { class: 'row3' }, [numInp('monthlyGasM3', '每月管道天然气', 'm³'), numInp('annualLpgKg', '每年液化石油气', 'kg'), numInp('annualCoalKg', '每年生活用煤', 'kg')]), U.notice('info', null, ENERGY_HINT)])]; }
+      if (id === 'energy') { const gOpen = Math.abs(s.monthlyGasM3 - K.DEFAULTS.monthlyGasM3) > 1e-6 || Math.abs(s.annualLpgKg - K.DEFAULTS.annualLpgKg) > 1e-6 || Math.abs(s.annualCoalKg - K.DEFAULTS.annualCoalKg) > 1e-6; return [el('div', { class: 'row2' }, [numInp('monthlyKWh', '家庭月用电量', 'kWh/月', ELEC_REF_HINT), stepInp('householdSize', '共同居住人数', '人', '电、燃气和煤炭都按同住人数平分。')]), stepInp('homeNights', '每周在家住几晚', '晚', '住校生按实际填；走读通常填 7 晚。家庭能源只按你在家的时间折算，学校宿舍能耗未计入。'), more('燃气与取暖（选填）', gOpen, [el('div', { class: 'row3' }, [numInp('monthlyGasM3', '每月管道天然气', 'm³', GAS_REF_HINT), numInp('annualLpgKg', '每年液化石油气', 'kg', LPG_REF_HINT), numInp('annualCoalKg', '每年生活用煤', 'kg', COAL_REF_HINT)]), U.notice('info', null, ENERGY_HINT)])]; }
       if (id === 'travel') return [stepInp('longTrips', '每年长途往返次数', '次', '0 表示没有长途出行，这一项不计入。'), optCards('longMode', '主要交通方式', null, LONG_META), numInp('longRoundTripKm', '每次往返距离', '公里', '只支持高铁、飞机和长途公交；不适合铁路的行程不要硬改。')];
       return [];
     }
@@ -105,13 +109,13 @@
     function renderDashboard() {
       const D = 120;
       const secs = [
-        [{ id: 'food', title: '饮食', sub: '畜肉频率', icon: 'food', open: true }, [optSel('meat', '畜肉食用频率', '频率档位是教学量表，不代表高中生统计均值。')]],
+        [{ id: 'food', title: '饮食', sub: '畜肉频率', icon: 'food', open: true }, [optSel('meat', '畜肉食用频率', '频率档位是教学量表，不代表高中生统计均值；1 倍按当前参照人群的 2024 年人均消费量计：' + K.foodReferenceAll('meat') + '。')]],
         [{ id: 'commute', title: '上学通勤', sub: '方式、距离与天数', icon: 'school', open: true }, [optSel('commute', '主要通勤方式'), el('div', { class: 'row2' }, [numInp('distanceKm', '单程距离', null, null, D), numInp('schoolDays', '每年上学天数', null, null, D)]), occField()]],
-        [{ id: 'energy', title: '家庭用电', sub: '月电量、同住人数与在家晚数', icon: 'bolt', open: true }, [el('div', { class: 'row2' }, [numInp('monthlyKWh', '家庭月用电量', 'kWh/月', null, D), stepInp('householdSize', '共同居住人数', '人')]), stepInp('homeNights', '每周在家住几晚', '晚', '住校生按实际填；走读通常填 7 晚。家庭能源只按你在家的时间折算，学校宿舍能耗未计入。')]],
+        [{ id: 'energy', title: '家庭用电', sub: '月电量、同住人数与在家晚数', icon: 'bolt', open: true }, [el('div', { class: 'row2' }, [numInp('monthlyKWh', '家庭月用电量', 'kWh/月', ELEC_REF_HINT, D), stepInp('householdSize', '共同居住人数', '人')]), stepInp('homeNights', '每周在家住几晚', '晚', '住校生按实际填；走读通常填 7 晚。家庭能源只按你在家的时间折算，学校宿舍能耗未计入。')]],
         [{ id: 'boundary', title: '统计边界', sub: '没有算的部分不按全国平均补', icon: 'globe' }, [el('p', { class: 'field-hint', text: '这份结果只算你填的食物、家庭能源和出行；日常消费、公共服务、木材纸品、住房与道路用地没有个人数据，不估算。全国人均 3.570 gha 只作背景参照。' })]],
-        [{ id: 'food-more', title: '补充：更多食物分组', sub: '禽鱼蛋奶、主食蔬果、参照人群', icon: 'leaf', badge: '选填' }, [optSel('animal', '禽、鱼、蛋、奶合计'), optSel('plant', '主食、蔬果和油糖合计'), optSel('area', '食物默认参照人群', '只决定未细填食物的默认数量。')]],
+        [{ id: 'food-more', title: '补充：更多食物分组', sub: '禽鱼蛋奶、主食蔬果、参照人群', icon: 'leaf', badge: '选填' }, [optSel('animal', '禽、鱼、蛋、奶合计'), optSel('plant', '主食、蔬果和油糖合计', '1 倍按当前参照人群的 2024 年人均消费量计：' + K.foodReferenceAll('plant') + '。'), optSel('area', '食物默认参照人群', '只决定未细填食物的默认数量。')]],
         [{ id: 'travel', title: '补充：假期长途出行', sub: '次数、方式与距离', icon: 'plane', badge: '选填' }, [optSel('longMode', '假期主要交通方式'), el('div', { class: 'row2' }, [stepInp('longTrips', '每年长途往返次数', '次'), numInp('longRoundTripKm', '每次往返距离', '公里', null, D)])]],
-        [{ id: 'fuel', title: '补充：燃气与取暖', sub: '天然气、液化石油气、煤炭', icon: 'flame', badge: '选填' }, [numInp('monthlyGasM3', '每月管道天然气', 'm³', null, D), el('div', { class: 'row2' }, [numInp('annualLpgKg', '每年液化石油气', 'kg', null, D), numInp('annualCoalKg', '每年生活用煤', 'kg', null, D)]), el('p', { class: 'field-hint', text: ENERGY_HINT })]]
+        [{ id: 'fuel', title: '补充：燃气与取暖', sub: '天然气、液化石油气、煤炭', icon: 'flame', badge: '选填' }, [numInp('monthlyGasM3', '每月管道天然气', 'm³', GAS_REF_HINT, D), el('div', { class: 'row2' }, [numInp('annualLpgKg', '每年液化石油气', 'kg', LPG_REF_HINT, D), numInp('annualCoalKg', '每年生活用煤', 'kg', COAL_REF_HINT, D)]), el('p', { class: 'field-hint', text: ENERGY_HINT })]]
       ];
       const pane = el('div', { class: 'split-result', id: 'classroom-result', 'aria-live': 'polite' });
       body.appendChild(el('div', { class: 'split dash' }, [el('div', { class: 'split-form', role: 'form', 'aria-label': '课堂输入' }, secs.map(([o, k]) => U.section(o, k))), pane]));

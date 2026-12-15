@@ -53,6 +53,23 @@
   const SOURCES_CACHE = Object.fromEntries([['national', '《中国统计年鉴2025》表 6-4', '全国居民', P.SRC.nbsFoodNational2024.url], ['urban', '《中国统计年鉴2025》表 6-9', '城镇居民', P.SRC.nbsFoodUrban2024.url], ['rural', '《中国统计年鉴2025》表 6-14', '农村居民', P.SRC.nbsFoodRural2024.url]].map(([a, table, g, url]) => [a, [{ id: 'food', kind: '官方统计', publisher: '国家统计局', title: g + '人均主要食品消费量（食物分组的换算基线）', table, dataYear: 2024, url, accessedAt: ACCESS_DATE, scope: g + '购买或自产自食量；分组倍数会同时作用到组内食品，不是精确的个体膳食调查。不含在外饮食，也不是高中生专属均值。' }, ...SHARED_SRC]]));
   const sourceEntries = (input) => clone(SOURCES_CACHE[normalize(input).area]);
 
+  const FOOD_GROUP_DEFS = {
+    meat: { label: '肉类', ids: ['meat'] },
+    animal: { label: '禽、鱼、蛋、奶合计', ids: ['poultry', 'fish', 'eggs', 'milk'] },
+    plant: { label: '主食、蔬果和油糖合计', ids: ['grain', 'oil', 'vegetables', 'fruit', 'sugar'] }
+  };
+  const FOOD_AREA_NAMES = { national: '全国居民', urban: '城镇居民', rural: '农村居民' };
+  function foodReferenceValue(k, area = 'national') {
+    let total = 0; for (const id of FOOD_GROUP_DEFS[k].ids) total += P.product(id).baseline[area];
+    return total.toFixed(1);
+  }
+  function foodReference(k, area = 'national') {
+    return `2024 年${FOOD_AREA_NAMES[area]}人均${FOOD_GROUP_DEFS[k].label} ${foodReferenceValue(k, area)} 千克/年`;
+  }
+  function foodReferenceAll(k) {
+    return ['national', 'urban', 'rural'].map((a) => `${FOOD_AREA_NAMES[a]} ${foodReferenceValue(k, a)}`).join('、') + ' 千克/年';
+  }
+
   const M = C._classroomModel();
   const WORLD_BC = M.worldBc, NAT_EFC = P.value('acct.china.2023.efc_percapita'), NAT_REF_PLANETS = r4(NAT_EFC / WORLD_BC);
   const SCOPE_WARN = '本页是“可核算足迹”：只汇总你自己填写的食物、家庭能源和出行，不含日常消费、公共服务、木材纸品和住房道路用地，不是完整生态足迹。';
@@ -113,9 +130,9 @@
     else if ((s.commute === 'bus' || s.commute === 'rail') && s.distanceKm <= 3) add('commute', '在安全且距离合适时改步行或骑行', '单程不超过 3 公里时给出该选项，不把步行当作所有距离的替代。', 'commute', 'walk');
     if (s.meat > 0.4) add('meat', '畜肉降到每周 1—2 次', '只改畜肉档位，禽鱼蛋奶和主食蔬果保持不变。', 'meat', 0.4);
     const eRef = percapMonthly('base.residential_electricity_percapita', s.householdSize);
-    if (s.monthlyKWh > eRef * 1.01) add('electricity', '家庭月用电降到全国人均参考水平', `目标约 ${eRef.toFixed(1)} kWh/月；这是全国居民参考，不是达标标准。`, 'monthlyKWh', eRef);
+    if (s.monthlyKWh > eRef * 1.01) add('electricity', '家庭月用电降到全国居民人均参考水平', `目标约 ${eRef.toFixed(1)} kWh/月（同住 ${s.householdSize} 人，按 2023 年全国居民人均生活用电 ${P.value('base.residential_electricity_percapita')} kWh/年折算）；这是全国居民参考，不是达标标准。`, 'monthlyKWh', eRef);
     const gRef = percapMonthly('base.residential_naturalgas_percapita', s.householdSize);
-    if (s.monthlyGasM3 > gRef * 1.01) add('gas', '家庭月用气降到全国人均参考水平', `目标约 ${gRef.toFixed(1)} m³/月；只比较管道天然气，参考值不是要求。`, 'monthlyGasM3', gRef);
+    if (s.monthlyGasM3 > gRef * 1.01) add('gas', '家庭月用气降到全国居民人均参考水平', `目标约 ${gRef.toFixed(1)} m³/月（同住 ${s.householdSize} 人，按 2023 年全国居民人均生活天然气 ${P.value('base.residential_naturalgas_percapita')} m³/年折算）；只比较管道天然气，参考值不是要求。`, 'monthlyGasM3', gRef);
     if (s.longMode === 'air' && s.longTrips > 0 && s.longRoundTripKm > 0) add('long-travel', '长途出行在适合铁路时改乘高铁', '保持次数和往返距离不变，只替换交通方式；不适合铁路的行程不应强行替换。', 'longMode', 'hsr');
     return list;
   }
@@ -138,14 +155,14 @@
 
   const OPTIONS = {
     area: [['national', '全国居民参考'], ['urban', '城镇居民参考'], ['rural', '农村居民参考']],
-    meat: [[0, '不吃畜肉'], [0.4, '每周 1—2 次'], [0.8, '每周 3—4 次'], [1, '每周 5—6 次（全国平均参考）'], [1.8, '每天 2 次以上']],
-    animal: [[0, '基本不吃'], [0.4, '每周 1—2 次'], [0.8, '每周 3—4 次'], [1, '每周 5—6 次（全国平均参考）'], [1.8, '每天 2 次以上']],
-    plant: [[0.6, '明显偏少'], [0.8, '偏少'], [1, '接近全国平均参考'], [1.2, '偏多'], [1.5, '明显偏多']],
+    meat: [[0, '不吃畜肉'], [0.4, '每周 1—2 次'], [0.8, '每周 3—4 次'], [1, `每周 5—6 次（${foodReference('meat')}）`], [1.8, '每天 2 次以上']],
+    animal: [[0, '基本不吃'], [0.4, '每周 1—2 次'], [0.8, '每周 3—4 次'], [1, `每周 5—6 次（${foodReference('animal')}）`], [1.8, '每天 2 次以上']],
+    plant: [[0.6, '明显偏少'], [0.8, '偏少'], [1, `接近全国居民平均（${foodReference('plant')}）`], [1.2, '偏多'], [1.5, '明显偏多']],
     commute: [['walk', '步行 / 骑行'], ['bus', '公交车'], ['rail', '地铁 / 轨道交通'], ['gasoline', '汽油小汽车'], ['ev', '纯电小汽车']],
     longMode: [['hsr', '高铁'], ['air', '飞机'], ['bus', '长途公交']]
   };
   const STEPS = [
-    { id: 'food', title: '食堂怎么吃？', lead: '先选畜肉频率；其余食物默认按全国参考，可展开细调。', fields: ['meat', 'animal', 'plant', 'area'], optional: false },
+    { id: 'food', title: '食堂怎么吃？', lead: '先选畜肉频率；其余食物默认按 2024 年全国居民人均消费量，可展开细调。', fields: ['meat', 'animal', 'plant', 'area'], optional: false },
     { id: 'commute', title: '上学怎么去？', lead: '按一年上学通勤估算，不代表全年全部出行。', fields: ['commute', 'distanceKm', 'schoolDays', 'occupants'], optional: false },
     { id: 'energy', title: '家里用多少能源？', lead: '从电费单或用电 App 找月电量；住校生填每周在家住几晚，燃气和取暖可展开填写。', fields: ['monthlyKWh', 'householdSize', 'homeNights', 'monthlyGasM3', 'annualLpgKg', 'annualCoalKg'], optional: false },
     { id: 'travel', title: '寒暑假会出远门吗？', lead: '没有长途出行就填 0 次，或直接跳过。', fields: ['longTrips', 'longMode', 'longRoundTripKm'], optional: true },
@@ -168,5 +185,5 @@
     ];
   }
 
-  return { DEFAULTS: clone(DEFAULTS), LIMITS: clone(LIMITS), OPTIONS: clone(OPTIONS), STEPS: clone(STEPS), normalize, validateField, optionLabel, answerSummary, toPersonalInput, calculate, actionList, applyActionIds, scenarios, challenge, sourceEntries };
+  return { DEFAULTS: clone(DEFAULTS), LIMITS: clone(LIMITS), OPTIONS: clone(OPTIONS), STEPS: clone(STEPS), normalize, validateField, optionLabel, answerSummary, foodReference, foodReferenceAll, toPersonalInput, calculate, actionList, applyActionIds, scenarios, challenge, sourceEntries };
 }));

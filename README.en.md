@@ -18,13 +18,13 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
 - **Data and verification**: 254 sourced parameters, 53 unit & property tests, and 19 Chromium interaction paths.
 
-Current versions: interface `2026.12.16.1`, parameters `2026.12.15.1`.
+Current versions: interface `2026.12.16.2`, parameters `2026.12.15.1`.
 
 ## Pages
 
 | Page | What it does |
 |---|---|
-| High-school classroom | Four-step student wizard and real-time teacher dashboard; an accountable footprint, unaccounted-items note, action cards, scenario comparison, hand-calculation steps, and source cards; the national average appears only as a separate reference |
+| High-school classroom | Four-step student wizard and real-time teacher dashboard; an accountable footprint, unaccounted-items note, action cards, scenario comparison, hand-calculation steps, and source cards; the national average appears only as a separate reference, with each reference option stating its per-capita amount |
 | Personal | Quick questionnaire or detailed inventory; personal footprint, Earths, personal overshoot day, breakdown, and carbon inventory |
 | Regional | Production and optional consumption accounting; biocapacity, deficit, energy and biological-resource detail, missing-data coverage, and sensitivity analysis |
 | Case reproduction | Original data and step-by-step corrections for Sanming 2020, Fujian 2006–2010, and Changting 2000–2005 |
