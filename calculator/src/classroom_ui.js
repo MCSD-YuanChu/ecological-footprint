@@ -4,14 +4,20 @@
   const EF = root.EF, K = EF.classroom, U = EF.ui, { el, fmt, icon, signed } = U, clone = EF.store.clone;
   const STEP_ICONS = { food: 'food', commute: 'school', energy: 'bolt', travel: 'plane' };
   const STEP_SHORT = { food: '饮食', commute: '上学', energy: '家庭能源', travel: '假期出行' };
-  const COMMUTE_META = { walk: ['walk', '直接排放按 0 计'], bus: ['bus', '按公交人公里系数'], rail: ['train', '按轨道 / 高铁系数'], gasoline: ['car', '里程按同乘人数分摊'], ev: ['plug', '耗电按电网因子计'] };
+  const COMMUTE_META = {
+    walk: ['walk', '直接排放 0 gCO₂/人公里（不含车辆制造）'],
+    bus: ['bus', '42.47 gCO₂/人公里（柴油公交，样本年份未查到）'],
+    rail: ['train', '30.48 gCO₂/人公里（采用高铁系数）'],
+    gasoline: ['car', '7.5 L/100km、0.775 kg/L、2.92 kgCO₂/kg，单车约 173.7 gCO₂/公里；按同乘人数分摊'],
+    ev: ['plug', '0.16 kWh/公里 × 0.5306 kgCO₂/kWh，单车约 84.9 gCO₂/公里；按同乘人数分摊']
+  };
   const LONG_META = { hsr: ['train', '30.48 gCO₂/人公里'], air: ['plane', '95.3 gCO₂/人公里，不含高空效应'], bus: ['bus', '42.47 gCO₂/人公里'] };
   const MODES = ['wizard', 'dashboard'], PHASES = ['intro', 'steps', 'reveal', 'results'], LAST = K.STEPS.length - 1;
   const ENERGY_HINT = '电取暖已含在家庭总电量中，不要重复填；集中供暖没有直接用量时暂不计入，不虚构系数。';
-  const ELEC_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活用电 997 kWh/年，同住 3 人约 249.3 kWh/月。';
-  const GAS_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活天然气 43.4 m³/年，同住 3 人约 10.9 m³/月。';
-  const LPG_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活液化石油气 17.3 kg/年，同住 3 人约 51.9 kg/年。';
-  const COAL_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活用煤 31 kg/年，同住 3 人约 93 kg/年。';
+  const ELEC_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活用电 997 kWh/年；同住 3 人按人均年用量折算约 249.3 kWh/月（示例，非实测）。';
+  const GAS_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活天然气 43.4 m³/年；同住 3 人按人均年用量折算约 10.9 m³/月（示例，非实测）。';
+  const LPG_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活液化石油气 17.3 kg/年；同住 3 人按人均年用量折算约 51.9 kg/年（示例，非实测）。';
+  const COAL_REF_HINT = '参考《中国统计年鉴2025》表 9-13：2023 年全国居民人均生活用煤 31 kg/年；同住 3 人按人均年用量折算约 93 kg/年（示例，非实测）。';
   const isCar = (c) => c === 'gasoline' || c === 'ev', isInt = (x, lo, hi) => typeof x === 'number' && Math.floor(x) === x && x >= lo && x <= hi;
   const splitLabel = (lb) => { const m = /^(.*?)（(.+)）$/.exec(lb); return m ? { title: m[1], desc: m[2] } : { title: lb, desc: '' }; };
   const freshState = (mode = 'wizard') => ({ input: K.normalize(K.DEFAULTS), mode, phase: 'intro', step: 0, maxStep: 0, revealed: false });
@@ -113,7 +119,7 @@
         [{ id: 'commute', title: '上学通勤', sub: '方式、距离与天数', icon: 'school', open: true }, [optSel('commute', '主要通勤方式'), el('div', { class: 'row2' }, [numInp('distanceKm', '单程距离', null, null, D), numInp('schoolDays', '每年上学天数', null, null, D)]), occField()]],
         [{ id: 'energy', title: '家庭用电', sub: '月电量、同住人数与在家晚数', icon: 'bolt', open: true }, [el('div', { class: 'row2' }, [numInp('monthlyKWh', '家庭月用电量', 'kWh/月', ELEC_REF_HINT, D), stepInp('householdSize', '共同居住人数', '人')]), stepInp('homeNights', '每周在家住几晚', '晚', '住校生按实际填；走读通常填 7 晚。家庭能源只按你在家的时间折算，学校宿舍能耗未计入。')]],
         [{ id: 'boundary', title: '统计边界', sub: '没有算的部分不按全国平均补', icon: 'globe' }, [el('p', { class: 'field-hint', text: '这份结果只算你填的食物、家庭能源和出行；日常消费、公共服务、木材纸品、住房与道路用地没有个人数据，不估算。全国人均 3.570 gha 只作背景参照。' })]],
-        [{ id: 'food-more', title: '补充：更多食物分组', sub: '禽鱼蛋奶、主食蔬果、参照人群', icon: 'leaf', badge: '选填' }, [optSel('animal', '禽、鱼、蛋、奶合计'), optSel('plant', '主食、蔬果和油糖合计', '1 倍按当前参照人群的 2024 年人均消费量计：' + K.foodReferenceAll('plant') + '。'), optSel('area', '食物默认参照人群', '只决定未细填食物的默认数量。')]],
+        [{ id: 'food-more', title: '补充：更多食物分组', sub: '禽鱼蛋奶、主食蔬果、参照人群', icon: 'leaf', badge: '选填' }, [optSel('animal', '禽、鱼、蛋、奶合计', '1 倍按当前参照人群的 2024 年人均消费量计：' + K.foodReferenceAll('animal') + '。'), optSel('plant', '主食、蔬果和油糖合计', '1 倍按当前参照人群的 2024 年人均消费量计：' + K.foodReferenceAll('plant') + '。'), optSel('area', '食物默认参照人群', '只决定未细填食物的默认数量。')]],
         [{ id: 'travel', title: '补充：假期长途出行', sub: '次数、方式与距离', icon: 'plane', badge: '选填' }, [optSel('longMode', '假期主要交通方式'), el('div', { class: 'row2' }, [stepInp('longTrips', '每年长途往返次数', '次'), numInp('longRoundTripKm', '每次往返距离', '公里', null, D)])]],
         [{ id: 'fuel', title: '补充：燃气与取暖', sub: '天然气、液化石油气、煤炭', icon: 'flame', badge: '选填' }, [numInp('monthlyGasM3', '每月管道天然气', 'm³', GAS_REF_HINT, D), el('div', { class: 'row2' }, [numInp('annualLpgKg', '每年液化石油气', 'kg', LPG_REF_HINT, D), numInp('annualCoalKg', '每年生活用煤', 'kg', COAL_REF_HINT, D)]), el('p', { class: 'field-hint', text: ENERGY_HINT })]]
       ];

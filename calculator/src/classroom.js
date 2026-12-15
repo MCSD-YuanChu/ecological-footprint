@@ -69,6 +69,9 @@
   function foodReferenceAll(k) {
     return ['national', 'urban', 'rural'].map((a) => `${FOOD_AREA_NAMES[a]} ${foodReferenceValue(k, a)}`).join('、') + ' 千克/年';
   }
+  function foodScale(k, m) {
+    return `${m} 倍，约 ${(Number(foodReferenceValue(k)) * m).toFixed(1)} 千克/年`;
+  }
 
   const M = C._classroomModel();
   const WORLD_BC = M.worldBc, NAT_EFC = P.value('acct.china.2023.efc_percapita'), NAT_REF_PLANETS = r4(NAT_EFC / WORLD_BC);
@@ -155,9 +158,9 @@
 
   const OPTIONS = {
     area: [['national', '全国居民参考'], ['urban', '城镇居民参考'], ['rural', '农村居民参考']],
-    meat: [[0, '不吃畜肉'], [0.4, '每周 1—2 次'], [0.8, '每周 3—4 次'], [1, `每周 5—6 次（${foodReference('meat')}）`], [1.8, '每天 2 次以上']],
-    animal: [[0, '基本不吃'], [0.4, '每周 1—2 次'], [0.8, '每周 3—4 次'], [1, `每周 5—6 次（${foodReference('animal')}）`], [1.8, '每天 2 次以上']],
-    plant: [[0.6, '明显偏少'], [0.8, '偏少'], [1, `接近全国居民平均（${foodReference('plant')}）`], [1.2, '偏多'], [1.5, '明显偏多']],
+    meat: [[0, '不吃畜肉（0 倍）'], [0.4, `每周 1—2 次（${foodScale('meat', 0.4)}）`], [0.8, `每周 3—4 次（${foodScale('meat', 0.8)}）`], [1, `每周 5—6 次（1 倍，${foodReference('meat')}）`], [1.8, `每天 2 次以上（${foodScale('meat', 1.8)}）`]],
+    animal: [[0, '基本不吃（0 倍）'], [0.4, `每周 1—2 次（${foodScale('animal', 0.4)}）`], [0.8, `每周 3—4 次（${foodScale('animal', 0.8)}）`], [1, `每周 5—6 次（1 倍，${foodReference('animal')}）`], [1.8, `每天 2 次以上（${foodScale('animal', 1.8)}）`]],
+    plant: [[0.6, `明显偏少（${foodScale('plant', 0.6)}）`], [0.8, `偏少（${foodScale('plant', 0.8)}）`], [1, `接近全国居民平均（1 倍，${foodReference('plant')}）`], [1.2, `偏多（${foodScale('plant', 1.2)}）`], [1.5, `明显偏多（${foodScale('plant', 1.5)}）`]],
     commute: [['walk', '步行 / 骑行'], ['bus', '公交车'], ['rail', '地铁 / 轨道交通'], ['gasoline', '汽油小汽车'], ['ev', '纯电小汽车']],
     longMode: [['hsr', '高铁'], ['air', '飞机'], ['bus', '长途公交']]
   };

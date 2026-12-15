@@ -161,6 +161,11 @@ test('个人足迹：全国平均输入还原国家人均消费足迹', () => {
   assert.ok(p.planets > 1);
   assert.ok(p.overshoot_day_of_year > 0 && p.overshoot_day_of_year <= 365);
   assert.ok(p.coverage > 0 && p.coverage < 1);
+  assert.ok(C.QUICK.meat.options.find((o) => o[1] === 1)[0].includes('2024 年全国居民人均肉类 38.1 千克/年'));
+  assert.ok(C.QUICK.animal.options.find((o) => o[1] === 1)[0].includes('54.3 千克/年'));
+  assert.ok(C.QUICK.plant.options.find((o) => o[1] === 1)[0].includes('305.4 千克/年'));
+  assert.ok(C.QUICK.meat.options.find((o) => o[1] === 0.4)[0].includes('0.4 倍，约 15.2 千克/年'));
+  assert.ok(C.QUICK.electricity.options.find((o) => o[1] === 1)[0].includes('997 kWh/人·年'));
 });
 
 test('个人足迹：高消费与低碳情形', () => {

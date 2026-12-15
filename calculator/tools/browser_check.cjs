@@ -7,7 +7,7 @@ const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const PARAMS_VERSION = '2026.12.15.1';
-const APP_VERSION = '2026.12.16.2';
+const APP_VERSION = '2026.12.16.3';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -149,6 +149,11 @@ async function main() {
     assert.ok(foodRefText.includes('2024 年全国居民人均主食、蔬果和油糖合计 305.4 千克/年'), '主食蔬果应写明全国人均参考量');
     await shot('00b-classroom-step');
     await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(250);
+    const commuteRefText = await evaluate(`document.querySelector('.step-card').textContent`);
+    assert.ok(commuteRefText.includes('42.47 gCO₂/人公里'), '公交选项应写明单位排放量');
+    assert.ok(commuteRefText.includes('30.48 gCO₂/人公里'), '轨道选项应写明单位排放量');
+    assert.ok(commuteRefText.includes('173.7 gCO₂/公里'), '汽油车选项应写明单位排放量');
+    assert.ok(commuteRefText.includes('84.9 gCO₂/公里'), '纯电车选项应写明单位排放量');
     await evaluate(`__efTest.set('单程距离', '500'); true`); await sleep(150);
     const invalid = await evaluate(`({ next: __efTest.role('wizard-next').disabled, msg: __efTest.fieldNode('单程距离').querySelector('.field-error').textContent, aria: __efTest.field('单程距离').getAttribute('aria-invalid') })`);
     assert.deepStrictEqual(invalid, { next: true, msg: '单程距离应在 0—100 公里之间', aria: 'true' });
@@ -197,6 +202,8 @@ async function main() {
     assert.ok(reloaded.direct < 0.82, '刷新后保留已应用的行动');
     await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); true`); await sleep(400);
     assert.strictEqual(await evaluate(`__efTest.field('畜肉食用频率').value`), '0.4', '切换模式后输入保持');
+    const dashRefText = await evaluate(`document.querySelector('#tab-classroom').textContent`);
+    assert.ok(dashRefText.includes('2024 年全国居民人均禽、鱼、蛋、奶合计 54.3 千克/年'), '教师面板的禽鱼蛋奶提示应写明全国人均参考量');
     await evaluate(`__efTest.click('恢复全国参考示例'); true`); await sleep(300);
     assert.strictEqual(await evaluate(`__efTest.field('畜肉食用频率').value`), '1');
     // 4a. 教师面板逐项把可填项调到最低：全选最低不得超过 1 个地球
@@ -333,7 +340,13 @@ async function main() {
     // 9. 个人研究版（原第 4—6 条路径）
     await go('personal');
     const pText = await evaluate(`__efTest.text('#personal-result')`);
+    const pFormText = await evaluate(`document.querySelector('#personal-form').textContent`);
     assert.ok(pText.includes('人均生态足迹') && pText.includes('需要几个地球') && pText.includes('清单法覆盖率'));
+    assert.ok(pFormText.includes('2024 年全国居民人均肉类 38.1 千克/年'), '个人研究版快速问卷应写明肉类参考量');
+    assert.ok(pFormText.includes('2024 年全国居民人均禽、鱼、蛋、奶合计 54.3 千克/年'), '个人研究版快速问卷应写明禽鱼蛋奶参考量');
+    assert.ok(pFormText.includes('2024 年全国居民人均主食、蔬果和油糖合计 305.4 千克/年'), '个人研究版快速问卷应写明主食蔬果参考量');
+    assert.ok(pFormText.includes('997 kWh/人·年'), '个人研究版用电参考应给出具体量');
+    assert.ok(pFormText.includes('42.47 gCO₂/人公里') && pFormText.includes('30.48 gCO₂/人公里'), '个人研究版交通提示应给出具体系数');
     const pTotal = await evaluate(`__efTest.kpi('#personal-result')`);
     assert.ok(pTotal > 3 && pTotal < 4, '全国平均个人结果应接近 2023 年账户人均值，实际 ' + pTotal);
     await shot('01-personal-default');
