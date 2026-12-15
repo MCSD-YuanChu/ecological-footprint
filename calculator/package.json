@@ -1,0 +1,19 @@
+{
+  "name": "ecological-footprint-calculator",
+  "version": "2026.12.14.3",
+  "private": true,
+  "description": "高中课堂、个人与区域生态足迹计算器（零构建、无第三方依赖）",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bin-bash-dev/ecological-footprint.git",
+    "directory": "calculator"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "serve": "python3 -m http.server 8765 --bind 127.0.0.1",
+    "check:browser": "node tools/browser_check.cjs"
+  }
+}

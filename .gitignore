@@ -1,0 +1,19 @@
+# Local backups and archives (not part of the repository)
+*.tar.gz
+原稿备份_首次原文复核前/
+
+# Generated browser-check artifacts
+calculator/screenshots/before/
+calculator/screenshots/browser-report*.json
+
+# Third-party documents kept local only (see calculator/data/README.md)
+calculator/data/MEE_2023_electricity_factors.pdf
+calculator/data/MEE_provincial_GHG_guide_2025.pdf
+calculator/data/ghg_guide_2025.txt
+
+# Node / editor / OS
+node_modules/
+npm-debug.log*
+coverage/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto" data-projection="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>生态足迹计算器（高中课堂 / 个人 / 区域）</title>
+<script>
+  /* 绘制前读取主题与投屏偏好，避免闪烁；读取失败时保持默认值 */
+  (function () { try { var raw = window.localStorage.getItem('ef-calculator/v1'); var p = raw ? JSON.parse(raw).prefs : null; if (p) { if (['auto', 'light', 'dark'].indexOf(p.theme) >= 0) { document.documentElement.setAttribute('data-theme', p.theme); } if (p.projection === true) { document.documentElement.setAttribute('data-projection', 'on'); } } } catch (e) { /* 忽略 */ } }());
+</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="app-header" id="app-header">
+  <a class="brand" href="#/classroom" aria-label="生态足迹计算器首页">
+    <span class="brand-mark" id="brand-mark"></span>
+    <span><h1>生态足迹计算器</h1><p>课堂情境与研究计算 · 参数带来源与数据年</p></span>
+  </a>
+  <nav class="app-nav" id="app-nav" role="tablist" aria-label="页面"></nav>
+  <div class="toolbar" id="toolbar"></div>
+</header>
+<main class="app-main" id="main" tabindex="-1">
+  <section id="tab-classroom" class="page" role="tabpanel" aria-labelledby="tab-btn-classroom"></section>
+  <section id="tab-personal" class="page" role="tabpanel" aria-labelledby="tab-btn-personal" hidden></section>
+  <section id="tab-regional" class="page" role="tabpanel" aria-labelledby="tab-btn-regional" hidden></section>
+  <section id="tab-cases" class="page" role="tabpanel" aria-labelledby="tab-btn-cases" hidden></section>
+  <section id="tab-params" class="page" role="tabpanel" aria-labelledby="tab-btn-params" hidden></section>
+  <section id="tab-about" class="page" role="tabpanel" aria-labelledby="tab-btn-about" hidden>
+    <div class="page-head"><div><p class="eyebrow">方法说明</p><h2>这个计算器怎么算、看不见什么</h2><p class="lead">生态足迹的定义、三个系数、碳换算、个人与区域口径、适用边界与主要来源。</p></div></div>
+    <div class="about-layout">
+      <nav class="toc" id="about-toc" aria-label="说明目录"></nav>
+      <article class="card prose" id="about-article">
+          <h2>这本账在算什么</h2>
+          <p>生态足迹把一个人群一年消费的食物、纤维、木材、占用的建设用地，以及燃烧化石能源排放的二氧化碳，统一折算成“需要多少具有全球平均生物生产力的土地和水域”，再与该区域实际拥有的生物生产面积（生物承载力）比较。单位是全球公顷（gha）。</p>
+          <p>需求侧六类地：耕地、草地、渔场、林地（林产品）、建设用地、碳吸收地。供给侧是同一批地类的再生能力。两边相减得到生态赤字或盈余。</p>
+          <h2>三个系数与版本</h2>
+          <ul>
+            <li><strong>世界平均单产</strong>：算足迹时用。本地单产在公式里被约掉，只在算承载力时用到。</li>
+            <li><strong>产量因子</strong>：本地单产与世界单产之比，只用于承载力。</li>
+            <li><strong>均衡因子</strong>：某地类世界平均生产力相对全部生物生产性面积平均生产力的倍数，所有国家共用。</li>
+          </ul>
+          <p>本工具内置五组均衡因子：1999 年意大利算例（1993 年数据）、国内文献转引的“中国取值”、生态足迹图集 2010（2007 年数据）、Guo 等 2020 采用值、以及<strong>由 2026 版国家账户公开工作簿反推的一组</strong>（世界生物承载力 ÷ 世界面积，世界产量因子按定义为 1）。2025/2026 版账户没有公布逐地类均衡因子表，界面中已标注为“反推”。</p>
+          <h2>碳怎么算</h2>
+          <p>碳吸收地 = 二氧化碳排放量 × (1 − 海洋吸收份额) ÷ 世界平均森林固碳率 × 林地均衡因子。工具内按公式计算，不写死常数：K = (12/44) × (1 − f<sub>ocean</sub>) × EQF<sub>forest</sub> / S。</p>
+          <ul>
+            <li>森林固碳率 S = 0.73 ± 0.37 tC/(hm²·年)（Mancini 等 2016），区间很宽，界面同时给出中心值与区间。</li>
+            <li>海洋吸收份额有两个口径：账户口径 = 海洋吸收 ÷ 化石排放（3.4/10.3 = 33.01%，默认）；另一口径 = 海洋吸收 ÷ 含土地利用变化的人为排放（3.4/11.6 = 29.31%）。</li>
+            <li>由此 K 的中心值为 0.315—0.341 gha·年/tCO₂，仅传播 S 的区间为 0.209—0.690。这不是 2026 版官方系数。</li>
+          </ul>
+          <h2>个人模式怎么算</h2>
+          <p>分两部分，界面上分开显示：</p>
+          <ol>
+            <li><strong>清单法直接部分</strong>：食物按“实物量 ÷ 世界单产 × 均衡因子”，居住能源与交通按“排放量 × K”。逐项可填实际数量，也可以用快速问卷按相对全国平均的倍数缩放。</li>
+            <li><strong>校准分摊</strong>：国家账户人均消费足迹减去“清单法覆盖的国家人均值”，差额作为商品、服务、政府消费与固定资本形成等未覆盖项。其中一部分按个人消费比例缩放，其余按国家人均固定。全球足迹网络没有公开政府与军队的具体分摊公式，这一步是<strong>可调假设</strong>，界面单列显示并给出覆盖率。</li>
+          </ol>
+          <p>碳排放清单与足迹账户并行：食物用消费端生命周期系数（CFLCAD），能源与交通用直接排放系数。两者口径不同，<strong>不互相折算</strong>。</p>
+          <h2>区域模式怎么算</h2>
+          <ul>
+            <li>默认生产口径；提供调入调出数据时才给消费口径（EF<sub>消费</sub> = EF<sub>生产</sub> + EF<sub>调入</sub> − EF<sub>调出</sub>），并注明只调整了生物资源项。</li>
+            <li>能源口径二选一：一次能源口径（含发电用燃料，电力不再单计）或终端口径（化石燃料只计终端，电力按排放因子计）。两者同时给会重复计算，界面会警告。</li>
+            <li>承载力 = 面积 × 产量因子 × 均衡因子；扣 12% 与不扣 12% 两个结果都报（12% 是国内文献惯例，国家账户没有规定固定比例）。</li>
+            <li>缺项不填零，显示覆盖率。</li>
+          </ul>
+          <h2>这个工具看不见什么</h2>
+          <p>生态足迹只回答“再生能力够不够用”，而且是流量账。土壤侵蚀、地下水超采、污染、生物多样性、淡水都不在账内。全球足迹网络自己的说明是：要衡量土壤侵蚀就别用生态足迹。</p>
+          <p>另需注意：按 2026 版账户，世界与中国的耕地、建设用地生产足迹在数值上与各自的生物承载力完全相等，说明这两类账户存在封顶或按定义平衡的规则；全球超载几乎全部来自碳吸收地。工具在“算例复现”与“参数库”里保留了这些事实的出处。</p>
+          <h2>参数可信度</h2>
+          <p>每个参数标 high / medium / low / missing。标 missing 的参数（2024 年畜产品与水产品世界单产、部分燃料低位发热量、人均住房建筑面积）<strong>不会被旧值冒充</strong>：缺值时该项不参与计算，并在结果里列为缺项。</p>
+          <h2>主要数据来源</h2>
+          <ul>
+            <li>York University & University of Iceland for FoDaFo：National Ecological Footprint and Biocapacity Accounts, Edition 2026（1961—2025）公开工作簿</li>
+            <li>生态环境部、国家统计局：2023 年电力二氧化碳排放因子（公告 2025 年第 47 号）；2024 年电力碳足迹因子</li>
+            <li>生态环境部：《省级温室气体清单编制指南（2025 年版）》表 2.2 与正文</li>
+            <li>FAO 2024 年世界平均单产（经 Our World in Data）；世界银行转引 FAO 谷物单产</li>
+            <li>国家统计局《中国统计年鉴2025》：表 6-4、6-9、6-14 居民人均主要食品消费量（2024 年，已核读官方原表）；表 9-13 人均生活电力 997 kWh、天然气 43.4 m³、液化石油气 17.3 kg、煤炭 31 kg（2023 年）；家庭户平均人口（2025）</li>
+            <li>中国食品生命周期数据库 CFLCAD；深圳市生态环境局温室气体清单指南（2025 版）</li>
+            <li>Wackernagel 等 1999；Mancini 等 2016；Global Carbon Budget 2025；Collins 等 2020</li>
+          </ul>
+          <p class="note">全部来源链接见“参数库”页每一行的来源列。</p>
+      </article>
+    </div>
+  </section>
+</main>
+<footer class="app-footer">
+  <p>本工具为研究与方法演示用途，结果不能替代官方账户。</p>
+  <p>界面版本 <span id="app-version"></span> · 参数版本 <span id="version2"></span></p>
+</footer>
+<div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+<div id="print-area" class="print-area"></div>
+<script src="src/accounts_2026.js"></script>
+<script src="src/params.js"></script>
+<script src="src/calc.js"></script>
+<script src="src/cases.js"></script>
+<script src="src/classroom.js"></script>
+<script src="src/store.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/classroom_ui.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

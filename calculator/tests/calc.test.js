@@ -1,0 +1,221 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const P = require('../src/params.js');
+const C = require('../src/calc.js');
+const K = require('../src/cases.js');
+const A = require('../src/accounts_2026.js');
+
+function near(actual, expected, tol, msg) {
+  assert.ok(Math.abs(actual - expected) <= tol, (msg || '') + ' 期望 ' + expected + ' ± ' + tol + '，实际 ' + actual);
+}
+
+test('参数库：结构与来源完整', () => {
+  assert.deepStrictEqual(P.validate(), []);
+  assert.ok(P.list().length > 200);
+  P.list().forEach((e) => {
+    assert.ok(e.id && e.unit && e.confidence, '条目字段缺失：' + e.id);
+    if (e.value === null) { assert.strictEqual(e.confidence, 'missing', e.id + ' 空值必须标 missing'); }
+    else { assert.ok(e.source, e.id + ' 缺来源'); }
+  });
+  assert.ok(P.listByConfidence('missing').length >= 10);
+});
+
+test('参数库：2026 版反推均衡因子与账户一致', () => {
+  const w = A.world['2023'].eqf_derived;
+  near(P.eqf('nfa-2026-derived', 'crop'), w.crop, 1e-9);
+  near(P.eqf('nfa-2026-derived', 'forest'), w.forest, 1e-9);
+  near(P.eqf('nfa-2026-derived', 'grazing'), w.grazing, 1e-9);
+  near(P.eqf('nfa-2026-derived', 'fishing'), w.fishing, 1e-9);
+  near(P.eqf('nfa-2026-derived', 'built'), w.crop, 1e-9);
+  near(P.eqf('nfa-2026-derived', 'carbon'), w.forest, 1e-9);
+  const c = A.china['2023'].eqf_times_yf;
+  near(P.yf('china-2026-derived', 'crop'), c.crop / w.crop, 1e-9);
+  near(P.yf('account-gha-per-ha', 'forest'), c.forest, 1e-9);
+});
+
+test('碳换算：K 的中心值、区间与两种海洋口径', () => {
+  const k = C.carbonK({ eqfSet: 'nfa-2026-derived' });
+  near(k.K, 0.32104, 1e-4, '账户口径中心值');
+  assert.ok(k.K_low < k.K && k.K < k.K_high);
+  near(k.K_low, (12 / 44) * (1 - k.f_ocean) * k.eqf_forest / 1.10, 1e-9);
+  near(k.K_high, (12 / 44) * (1 - k.f_ocean) * k.eqf_forest / 0.36, 1e-9);
+  const k2 = C.carbonK({ eqfSet: 'nfa-2026-derived', oceanMode: 'anthro' });
+  near(k2.K, 0.33877, 1e-4, '人为排放口径中心值');
+  assert.ok(k2.K > k.K);
+  const cf = C.carbonFootprint(1, { eqfSet: 'nfa-2026-derived' });
+  near(cf.gha, k.K, 1e-12);
+  near(cf.forest_ha * cf.eqf_forest, cf.gha, 1e-9);
+});
+
+test('燃料排放：指南系数', () => {
+  near(C.fuelCO2('gasoline', 1).co2_t, 43.124 * 18.9 * 44 / 12 / 1000, 1e-9);
+  near(C.fuelCO2('naturalgas', 1).co2_t, 38.978 * 15.3 * 44 / 12 / 1000, 1e-9);
+  near(C.fuelCO2('rawcoal', 1).co2_t, 20.934 * 26.7 * 44 / 12 / 1000, 1e-9, '通用原煤采用其他行业缺省氧化率 100%');
+  near(C.fuelCO2('coke', 1).co2_t, 28.47 * 29.2 * 44 / 12 / 1000, 1e-9);
+  near(C.fuelCO2('washedcoal', 1).co2_t, 20.934 * 25.2 * 44 / 12 / 1000, 1e-9, '表 2.2 洗精煤');
+  near(C.fuelCO2('othercoal', 1).co2_t, 20.934 * 25.4 * 44 / 12 / 1000, 1e-9, '表 2.2 其他洗煤');
+  assert.strictEqual(P.value('fuel.rawcoal.ox'), 1.0, '通用原煤默认氧化率对应其他行业');
+  near(C.fuelCO2('rawcoal', 1, { ox: 0.99 }).co2_t / C.fuelCO2('rawcoal', 1).co2_t, 0.99, 1e-12, '电站锅炉可覆盖为 99%');
+  const miss = C.fuelCO2('gangue', 1);
+  assert.strictEqual(miss.co2_t, null);
+  assert.strictEqual(miss.missing, 'ncv');
+  const fixed = C.fuelCO2('gangue', 1, { ncv: 8.374 });
+  assert.ok(fixed.co2_t > 0);
+});
+
+test('能源足迹：两种口径互斥与重复计算警告', () => {
+  const primary = C.energyFootprint({ fuels: { rawcoal: 1000 }, electricity_kWh: 50000, gridFactor: 0.5306, boundary: 'primary' }, {});
+  assert.strictEqual(primary.electricity, null);
+  assert.ok(primary.warnings.some((w) => w.indexOf('忽略') >= 0));
+  const terminal = C.energyFootprint({ fuels: { rawcoal: 1000 }, electricity_kWh: 50000, gridFactor: 0.5306, boundary: 'terminal' }, {});
+  assert.ok(terminal.electricity && terminal.electricity.co2_t > 0);
+  assert.ok(terminal.warnings.some((w) => w.indexOf('重复') >= 0));
+  const chain = C.energyFootprint({ fuels: { rawcoal: 1, washedcoal: 1, coke: 1 }, boundary: 'terminal', electricity_kWh: 1 }, {});
+  assert.ok(chain.warnings.some((w) => w.indexOf('洗精煤') >= 0));
+  const noElec = C.energyFootprint({ fuels: {}, boundary: 'terminal' }, {});
+  assert.ok(noElec.missing.indexOf('electricity') >= 0);
+});
+
+test('生物资源足迹：旧单产复现与新单产回退标注', () => {
+  const b = C.bioFootprint([{ product: 'grain', amount: 477934000 }], { eqfSet: 'legacy-1999', yieldSet: 'legacy-1990s' });
+  near(b.items[0].ha, 477934000 / 2744, 1e-6, '三明粮食面积（原文表 2 记为 174,174.183，差 0.015 hm2）');
+  near(b.gha_by_land.crop, 174174.183 * 2.8, 1);
+  const m = C.bioFootprint([{ product: 'meat', amount: 1000 }], { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024' });
+  assert.strictEqual(m.items[0].yieldFallback, true);
+  assert.ok(m.warnings.length > 0);
+  const miss = C.bioFootprint([{ product: 'grain', amount: null }], {});
+  assert.ok(miss.missing.indexOf('grain') >= 0);
+  assert.strictEqual(miss.gha, 0);
+});
+
+test('生物承载力：账户系数不再乘均衡因子', () => {
+  const a = C.biocapacity({ crop: 100, forest: 100 }, { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', population: 100 });
+  const b = C.biocapacity({ crop: 100, forest: 100 }, { eqfSet: 'nfa-2026-derived', yfSet: 'account-gha-per-ha', population: 100 });
+  near(a.gha_by_land.crop, 100 * P.yf('china-2026-derived', 'crop') * P.eqf('nfa-2026-derived', 'crop'), 1e-9);
+  near(b.gha_by_land.crop, 100 * P.yf('account-gha-per-ha', 'crop'), 1e-9);
+  near(a.gha_per_capita_deducted, a.gha_per_capita * 0.88, 1e-12);
+});
+
+test('缺失参数：保留 missing，不静默归零', () => {
+  const ids = ['yield.fao-2024.meat', 'fuel.gangue.ncv', 'base.housing_floor_area'];
+  const snap = P.snapshot(ids);
+  assert.deepStrictEqual(snap.map((x) => x.id), ids);
+  snap.forEach((x) => {
+    assert.strictEqual(x.value, null);
+    assert.strictEqual(x.confidence, 'missing');
+  });
+  assert.strictEqual(C.fuelCO2('gangue', 1).co2_t, null);
+  const personal = C.personalFootprint({ area: 'national', householdSize: 2.52, food: { mode: 'detailed', amounts: { grain: 100, meat: 20 } }, housing: { electricity_kWh: 2780 } }, {});
+  assert.ok(personal.missing.includes('食物碳系数：sugar'));
+  assert.ok(personal.warnings.some((w) => w.includes('人均住房建筑面积基线未核到')));
+});
+
+test('邱寿丰式本地产量因子', () => {
+  const yf = C.localYieldFactor([{ p_t: 100, y_world: 4, y_local: 5 }, { p_t: 50, y_world: 2, y_local: 2 }]);
+  near(yf.yf, (100 / 4 + 50 / 2) / (100 / 5 + 50 / 2), 1e-12);
+  assert.strictEqual(C.localYieldFactor([]).yf, null);
+});
+
+test('区域足迹：合成算例与缺项处理', () => {
+  const res = C.regionalFootprint({
+    name: '测试区', year: 2024, population: 100000,
+    bio: [{ product: 'grain', amount: 10000000 }],
+    energy: { fuels: { rawcoal: 10000 }, boundary: 'terminal', electricity_kWh: 5000000, gridFactor: 0.5306 },
+    builtUp_ha: 1000,
+    areas: { crop: 5000, forest: 20000, built: 1000 }
+  }, { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024' });
+  assert.ok(res.ef_production.gha > 0 && res.bc.gha > 0);
+  assert.ok(res.coverage.missing.indexOf('builtUp_ha') < 0);
+  assert.strictEqual(res.ef_consumption, null);
+  const emptyTrade = C.regionalFootprint({ population: 1000, bio: [], bioImports: [], bioExports: [], energy: {}, areas: {}, builtUp_ha: 10 }, {});
+  assert.strictEqual(emptyTrade.ef_consumption, null, '空调入调出数组不能触发消费口径');
+  const zeroTrade = C.regionalFootprint({ population: 1000, bio: [], bioImports: [{ product: 'grain', amount: 0 }], bioExports: [], energy: {}, areas: {}, builtUp_ha: 10 }, {});
+  assert.ok(zeroTrade.ef_consumption, '显式零贸易应生成消费口径');
+  assert.strictEqual(zeroTrade.ef_consumption.per_capita, zeroTrade.ef_production.per_capita, '显式零贸易不改变总量');
+  assert.ok(res.carbon_share > 0 && res.carbon_share < 1);
+  assert.throws(() => C.regionalFootprint({ population: 0 }, {}), /必须大于 0/);
+  const noBuilt = C.regionalFootprint({ population: 1000, bio: [], energy: {}, areas: {} }, {});
+  assert.ok(noBuilt.coverage.missing.indexOf('builtUp_ha') >= 0);
+});
+
+test('区域敏感性：均衡因子与固碳率区间', () => {
+  const s = C.regionalSensitivity({ population: 100000, bio: [{ product: 'grain', amount: 10000000 }], energy: { fuels: { rawcoal: 10000 }, boundary: 'primary' }, builtUp_ha: 1000, areas: { crop: 5000, forest: 20000, built: 1000 } }, {});
+  assert.strictEqual(s.rows.length, 10);
+  assert.ok(s.rows[1].ef_per_capita < s.rows[0].ef_per_capita, '均衡因子 −10% 应降低足迹');
+  assert.ok(s.rows[2].ef_per_capita > s.rows[0].ef_per_capita, '均衡因子 +10% 应提高足迹');
+  assert.ok(s.rows[3].ef_per_capita < s.rows[0].ef_per_capita, '固碳率上界应降低碳足迹');
+  assert.ok(s.rows[4].ef_per_capita > s.rows[0].ef_per_capita, '固碳率下界应提高碳足迹');
+});
+
+test('个人足迹：全国平均输入还原国家人均消费足迹', () => {
+  const hh = P.value('base.household_size');
+  const housing = {
+    electricity_kWh: P.value('base.residential_electricity_percapita') * hh,
+    naturalGas_m3: P.value('base.residential_naturalgas_percapita') * hh,
+    lpg_kg: P.value('base.residential_lpg_percapita') * hh,
+    coal_kg: P.value('base.residential_coal_percapita') * hh
+  };
+  const p = C.personalFootprint({ area: 'national', householdSize: hh, housing }, {});
+  near(p.total_gha, P.value('acct.china.2023.efc_percapita'), 0.01, '全国平均应还原账户人均');
+  assert.ok(p.planets > 1);
+  assert.ok(p.overshoot_day_of_year > 0 && p.overshoot_day_of_year <= 365);
+  assert.ok(p.coverage > 0 && p.coverage < 1);
+});
+
+test('个人足迹：高消费与低碳情形', () => {
+  const high = C.personalFootprint({ area: 'urban', householdSize: 2, food: { mode: 'quick', answers: { meat: 1.8, animal: 1.8, plant: 1.2 } }, housing: { electricity_kWh: 6000 }, transport: { car_km: 20000, car_type: 'gasoline', car_l_per100km: 10, air_pkm: 10000 } }, {});
+  const low = C.personalFootprint({ area: 'urban', householdSize: 2, food: { mode: 'quick', answers: { meat: 0, animal: 0.4, plant: 0.8 } }, housing: { electricity_kWh: 1500 }, transport: { bus_pkm: 3000 } }, {});
+  assert.ok(high.total_gha > low.total_gha);
+  assert.ok(high.co2.transport_tCO2 > low.co2.transport_tCO2);
+  assert.ok(high.by_module.food.gha > low.by_module.food.gha);
+  const detailed = C.personalFootprint({ area: 'urban', householdSize: 2, food: { mode: 'detailed', amounts: { grain: 100, meat: 20 } } }, {});
+  assert.ok(detailed.by_module.food.items.length > 0);
+  assert.ok(detailed.missing.length >= 0);
+});
+
+test('算例：三明 2020 原文复现与逐步修正', () => {
+  const s = K.reproduce('sanming2020').steps;
+  assert.strictEqual(s[0].ef_per_capita, 2.534);
+  assert.strictEqual(s[0].bc_deducted, 1.0943);
+  near(s[1].ef_per_capita, 2.5324, 0.0005, '由总量复算');
+  near(s[2].ef_per_capita, 2.9318, 0.0005, '统一人口');
+  near(s[3].bc_deducted, 1.5557, 0.001, '补乘均衡因子');
+  assert.ok(s[4].bc_deducted > s[3].bc_deducted, '园地计入应提高承载力');
+  near(s[5].ef_per_capita - s[4].ef_per_capita, 0.1105, 0.001, '电力改正');
+  assert.ok(s[6].ef_per_capita > s[5].ef_per_capita, '原煤改现行口径应提高足迹');
+  assert.ok(s[7].notes.join('').indexOf('重复') >= 0, '上限情景必须提示重复计算');
+});
+
+test('算例：福建 2006—2010 表 1/2/3 复现与修正', () => {
+  const fj = K.reproduce('fujian2006_2010', { year: 2010 });
+  const row = fj.series[4];
+  near(row.ef_paper, 5.0102, 0.0002, '表 1 合计');
+  near(row.bc_paper, 0.47695, 0.00002, '表 2 合计');
+  near(row.deficit_from_unadjusted, 4.53321, 0.0002, '表 3 总赤字用未扣 12% 的承载力');
+  near(row.deficit_from_available, 4.59049, 0.0002, '改用可利用承载力');
+  near(row.ef_fossil_fix, 3.4583, 0.0002, '单项修正');
+  assert.ok(row.ef_full_fix > row.ef_fossil_fix, '完整对调修正应高于单项修正');
+  const y2006 = fj.series[0];
+  near(y2006.ef_fossil_fix, 3.1790, 0.0002, '2006 年单项修正');
+  near(y2006.water_consumption_15_1kg, 0.1146, 0.0002);
+  const steps = fj.steps;
+  assert.ok(steps[5].notes.join('').indexOf('4.18') >= 0, '复合增长率');
+});
+
+test('算例：长汀 2000—2005 复现与内部矛盾', () => {
+  const ct = K.reproduce('changting2000_2005', { year: 2003 });
+  near(ct.steps[0].ef_per_capita, 1.320, 0.001, '2003 分项和');
+  assert.strictEqual(ct.steps[0].bc_deducted, 0.688);
+  const notes = ct.steps[1].notes.join(' ');
+  assert.ok(notes.indexOf('1.502') >= 0 && notes.indexOf('1.467') >= 0, '2005 年分项和与合计');
+  assert.ok(ct.steps[2].bc_per_capita < ct.steps[0].bc_per_capita, '牧草地均衡因子改正应降低承载力');
+  assert.ok(ct.steps[4].notes.join('').indexOf('49.3') >= 0 || ct.steps[4].notes.join('').indexOf('49.2') >= 0, '反推人口');
+});
+
+test('算例：三明 2023 土地底表只算承载力', () => {
+  const s = K.reproduce('sanming2023_landbase');
+  assert.ok(s.biocapacity.per_capita > 1);
+  assert.strictEqual(s.steps.length, 0);
+  assert.ok(s.note.indexOf('只能算承载力') >= 0);
+});
