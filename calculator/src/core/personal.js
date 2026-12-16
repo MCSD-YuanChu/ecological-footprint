@@ -66,6 +66,7 @@
     ['bus_pkm', '公交', P.CO2E.busDiesel], ['rail_pkm', '轨道交通（按高铁系数）', P.CO2E.hsr],
     ['hsr_pkm', '高铁', P.CO2E.hsr], ['air_pkm', '民航', P.CO2E.air]
   ];
+  const TRANSPORT_FIELDS = ['car_km', ...PASSENGER_MODES.map(([key]) => key)];
   const carDensity = (type) => type === 'diesel' ? 0.845 : 0.775;
   const carFuelTonnes = (km, liters, type) => km * liters / 100 * carDensity(type) / 1000;
   const passengerCO2 = (pkm, factor) => pkm * factor / 1e6;
@@ -156,13 +157,18 @@
         transportCO2 += co2; transportItems.push({ estimated: !L.isNum(transport.car_l_per100km) || !['gasoline', 'diesel'].includes(transport.car_type), mode: diesel ? '柴油小汽车' : '汽油小汽车', activity: transport.car_km + ' km', co2_t: co2, factor: `${liters} L/100km × 密度 ${density} kg/L` });
       }
     }
+    const missingTransport = input.food?.mode === 'detailed' ? TRANSPORT_FIELDS
+      .filter(key => Object.hasOwn(transport, key) && transport[key] == null)
+      .map(key => 'transport.' + key) : [];
     for (const [key, label, { value: factor }] of PASSENGER_MODES) {
       if (L.isNum(transport[key]) && transport[key] > 0) { const co2 = passengerCO2(transport[key], factor); transportCO2 += co2; transportItems.push({ mode: label, activity: transport[key] + ' 人公里', co2_t: co2, factor: factor + ' gCO2/人公里' }); }
     }
     const transportFp = Carbon.carbonFootprint(transportCO2, opts);
     for (const item of foodItems) if (item.gha === null) foodGhaLand[item.land] = null;
     const completeFood = !missingFood.length;
-    const variableUser = completeFood ? foodGha + housingPerCapita + transportFp.gha : null;
+    const missingElectricity = input.electricityMode === 'actual' && electricityKWh === null;
+    const completeCarbon = !missingElectricity && !missingTransport.length;
+    const variableUser = completeFood && completeCarbon ? foodGha + housingPerCapita + transportFp.gha : null;
     const measuredFood = foodItems.reduce((sum, item) => item.source === 'detailed' ? sum + item.gha : sum, 0);
     const measuredEnergy = input.householdConfirmed === false || !L.isNum(input.householdSize) || input.householdSize <= 0 ? 0 :
       (housingEnergy.byFuel.reduce((sum, item) => assumedFuels.includes(item.name) ? sum : sum + item.co2_t, 0) +
@@ -175,8 +181,8 @@
     if (NAT_ELEC !== null) warnings.push('生活用电、天然气、液化石油气和煤炭的全国基线来自《中国统计年鉴2025》表 9-13（2023）；全国基线未单列交通，交通及其他未覆盖项仍进入校准分摊。');
     const missing = FOOD_CO2E_MISSING.length ? ['食物碳系数：' + FOOD_CO2E_MISSING.join('、')] : [];
     for (const item of housingEnergy.missing) if (!missing.includes(item)) missing.push(item);
-    missing.push(...missingFood);
-    return { area, householdSize, gridFactor, scalableShare, goodsLevel, foodGhaLand, foodItems, measured, knownFoodGha: missingFood.length === foodItems.length ? null : foodGha, foodGha: completeFood ? foodGha : null, foodCO2: completeFood ? foodCO2 : null, housingEnergy, housingPerCapita, housingCO2, electricityKWh, assumedFuels, transportItems, transportCO2, transportFp, variableUser, plan, warnings, missing, eqfSet, yieldSet, opts };
+    missing.push(...missingFood, ...missingTransport);
+    return { area, householdSize, gridFactor, scalableShare, goodsLevel, foodGhaLand, foodItems, measured, knownFoodGha: missingFood.length === foodItems.length ? null : foodGha, foodGha: completeFood ? foodGha : null, foodCO2: completeFood ? foodCO2 : null, housingEnergy, housingPerCapita, housingCO2, electricityKWh, assumedFuels, missingTransport, missingPassengers: missingTransport.filter(id => id !== 'transport.car_km'), missingElectricity, completeCarbon, transportItems, transportCO2, transportFp, variableUser, plan, warnings, missing, eqfSet, yieldSet, opts };
   }
   function personalFootprint(input = {}, opts = {}) {
     const inventory = personalInventory(input, opts);
@@ -188,10 +194,12 @@
     const { ratio = null, scaled = null, fixedAllocation = null } = model || {};
     const modules = {
       food: { gha: L.round(foodGha), known_gha: L.round(inventory.knownFoodGha), gha_by_land: L.roundLands(foodGhaLand), items: foodItems },
-      housing: { assumed_fuels: assumedFuels, gha: L.round(housingPerCapita), co2_t: L.round(housingCO2), electricity_kWh: electricityKWh, gridFactor, detail: housingEnergy },
-      transport: { gha: L.round(transportFp.gha), co2_t: L.round(transportCO2), items: transportItems }
+      housing: { assumed_fuels: assumedFuels, known_gha: L.round(housingPerCapita), gha: inventory.missingElectricity ? null : L.round(housingPerCapita),
+        co2_t: inventory.missingElectricity ? null : L.round(housingCO2), electricity_kWh: electricityKWh, gridFactor, detail: housingEnergy },
+      transport: { known_gha: L.round(transportFp.gha), gha: inventory.missingTransport.length ? null : L.round(transportFp.gha),
+        co2_t: inventory.missingTransport.length ? null : L.round(transportCO2), items: transportItems }
     };
-    const directLand = { ...foodGhaLand, carbon: housingPerCapita + transportFp.gha };
+    const directLand = { ...foodGhaLand, carbon: inventory.completeCarbon ? housingPerCapita + transportFp.gha : null };
     let fixed = 0, physical = 0;
     for (const [land, baseline] of [['forest', FOREST_FIXED], ['built', BUILT_FIXED]]) {
       const item = materials[land];
@@ -228,11 +236,15 @@
     const extraParams = unsupported.map(row => row.entry.id);
     if (materials.forest) extraParams.push(P.yieldOf(yieldSet, 'timber').entry.id);
     if (materials.built) extraParams.push(P.YF_SETS[inventory.opts.yfSet || 'china-2026-derived'].entries.built.id);
+    const { oceanMode, S } = Carbon.carbonK(inventory.opts);
+    const options = { eqfSet, yieldSet, gridFactor, scalableShare, oceanMode, S, eqfScale: F.scaleOf(inventory.opts), yfSet: inventory.opts.yfSet || 'china-2026-derived' };
+    if (L.isNum(inventory.opts.yieldOverrides?.timber)) options.yieldOverrides = { timber: inventory.opts.yieldOverrides.timber };
+    const knownDirect = (inventory.knownFoodGha ?? 0) + housingPerCapita + transportFp.gha + fixed + physical;
     return {
-      area, householdSize, eqfSet, yieldSet,
-      direct: { gha_by_land: L.roundLands(directLand), gha: L.round(direct), variable_gha: L.round(variableUser), fixed_gha: L.round(fixed), physical_gha: L.round(physical, 8) },
+      area, householdSize, eqfSet, yieldSet, options,
+      direct: { known_gha: L.round(knownDirect), gha_by_land: L.roundLands(directLand), gha: L.round(direct), variable_gha: L.round(variableUser), fixed_gha: L.round(fixed), physical_gha: L.round(physical, 8) },
       by_module: modules,
-      co2: { food_tCO2e: L.round(foodCO2), energy_tCO2: L.round(housingCO2), transport_tCO2: L.round(transportCO2), mixed_total: foodCO2 === null ? null : L.round(foodCO2 + housingCO2 + transportCO2), note: '食物为消费端生命周期 CO2e，能源与交通为直接 CO2；口径不同，分列展示，不折算成 gha。' },
+      co2: { food_tCO2e: L.round(foodCO2), energy_tCO2: modules.housing.co2_t, transport_tCO2: modules.transport.co2_t, mixed_total: variableUser === null ? null : L.round(foodCO2 + housingCO2 + transportCO2), note: '食物为消费端生命周期 CO2e，能源与交通为直接 CO2；口径不同，分列展示，不折算成 gha。' },
       baseline: { national_direct_gha: L.round(national.variableNat + BUILT_FIXED + FOREST_FIXED), national_per_capita_efc: NAT_EFC, variable_national: L.round(national.variableNat), gap: L.round(national.gap) },
       allocation: { scalable_share: scalableShare, goods_level: goodsLevel, ratio: L.round(ratio), scaled_gha: L.round(scaled), fixed_gha: L.round(fixedAllocation), raw_gap_gha: L.round(national.gap), applied_gha: L.round(allocationTotal), excluded_lands: replaced, status: !model ? 'missing-inventory' : national.gap < 0 ? 'negative-gap-clamped-with-warning' : 'ok', method: '按中国 2023 年消费账户六类构成分摊；本项目模型，不是官方个人分解。', note: '社会分摊与未覆盖项：账户人均消费足迹减去清单法覆盖的国家人均值；其中一部分按个人消费比例缩放，其余按国家人均固定。GFN 未公开政府与军队的分摊公式，此处为可调假设。' },
       by_land: byLand,
