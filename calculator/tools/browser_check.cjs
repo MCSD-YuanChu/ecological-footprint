@@ -7,14 +7,18 @@ const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const PARAMS_VERSION = '2026.12.15.1';
-const APP_VERSION = '2026.12.16.7';
+const APP_VERSION = '2026.12.16.8';
+const DEVTOOLS = process.env.EF_DEVTOOLS || 'http://127.0.0.1:9222';
+const FD_NAMES = ['建设用地', '碳足迹', '林地', '草地', '耕地', '渔业用地'];
+const FD_SCOPE = '完整生态足迹的六类组成示意，不是你的可核算足迹；图中区域大小只作示意，不代表比例。';
+const FD_FILM_FILE = nodePath.join(__dirname, '..', 'assets', 'ecological-footprint-diagram-animation.webp');
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function connect() {
   let targets;
   for (let i = 0; i < 30; i++) {
-    try { targets = await (await fetch('http://127.0.0.1:9222/json')).json(); break; }
+    try { targets = await (await fetch(DEVTOOLS + '/json')).json(); break; }
     catch (e) { await sleep(100); }
   }
   assert.ok(targets, 'Chromium DevTools 未启动');
@@ -137,6 +141,7 @@ async function main() {
     const intro = await evaluate(`({ text: __efTest.text('#tab-classroom'), metrics: document.querySelectorAll('#tab-classroom [data-metric]').length })`);
     assert.ok(intro.text.includes('我的一天，需要多少生态空间？'));
     assert.strictEqual(intro.metrics, 0, '开场页不应出现结果数值');
+    assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '开场页不应出现生态足迹示意图');
     const earlyExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => ({ d, toast: document.querySelector('.toast') ? document.querySelector('.toast').innerText : '' }))`);
     assert.strictEqual(earlyExport.d, null, '揭晓前不应导出课堂结果');
     assert.ok(earlyExport.toast.includes('完成学生向导'));
@@ -181,9 +186,11 @@ async function main() {
     const beforeReveal = await evaluate(`({ metrics: document.querySelectorAll('#tab-classroom [data-metric]').length, exportTitle: document.getElementById('btn-export').title })`);
     assert.strictEqual(beforeReveal.metrics, 0, '四步答完前不应渲染结果');
     assert.ok(beforeReveal.exportTitle.includes('完成向导'));
+    assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '揭晓前的向导步骤不应出现生态足迹示意图');
     await evaluate(`__efTest.role('wizard-skip').click(); true`); await sleep(1900);
     const reveal = await evaluate(`({ planets: __efTest.metric('planets'), direct: __efTest.metric('direct'), earths: document.querySelectorAll('.reveal .earth').length })`);
     assert.deepStrictEqual(reveal, { planets: 0.55, direct: 0.82, earths: 1 });
+    assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '揭晓页不应出现生态足迹示意图');
     await shot('00c-classroom-reveal');
     await evaluate(`__efTest.role('reveal-continue').click(); true`); await sleep(400);
     const results = await evaluate(`({ direct: __efTest.metric('direct'), planets: __efTest.metric('planets'), reference: __efTest.metric('reference-total'), chips: document.querySelectorAll('.answer-chips .chip').length, sources: document.querySelectorAll('#classroom-result .source-card').length, actions: [...document.querySelectorAll('#classroom-result .action-card')].map((x) => x.dataset.card) })`);
@@ -193,6 +200,83 @@ async function main() {
     assert.ok(lowPlanets < 1, '全选最低应低于 1 个地球当量，实际 ' + lowPlanets);
     assert.ok((await evaluate(`__efTest.text('#classroom-result')`)).includes('没有算的部分（不估算）'));
     pass('学生向导：开场、校验、揭晓与结果（揭晓前不泄露数值）', { reveal, results, lowPlanets });
+
+    // 2b. 结果页生态足迹示意图：位置、冻结图片、六类图解、播放与暂停、计时器清理、减少动态效果与 390px 布局
+    const fdQ = `const card = document.querySelector('[data-footprint-diagram]'); const q = (r) => card.querySelector('[data-role="' + r + '"]');`;
+    const fd = await evaluate(`(async () => {
+      ${fdQ}
+      const cards = [...document.querySelectorAll('#classroom-result > section.card')], at = cards.indexOf(card);
+      card.scrollIntoView({ block: 'start' });
+      const img = card.querySelector('.fd-stage img');
+      for (let i = 0; i < 60 && !(img.complete && img.naturalWidth); i++) await new Promise((r) => setTimeout(r, 100));
+      const film = card.querySelector('[data-footprint-film]'), filmBox = film.closest('details');
+      return { total: document.querySelectorAll('[data-footprint-diagram]').length, before: !!cards[at - 1] && cards[at - 1].classList.contains('composition'), after: !!cards[at + 1] && cards[at + 1].classList.contains('estimation'),
+        img: { src: img.getAttribute('src'), natural: [img.naturalWidth, img.naturalHeight], attrs: [img.getAttribute('width'), img.getAttribute('height'), img.getAttribute('loading')], alt: img.alt },
+        caption: q('fd-caption').textContent.trim(), steps: [0, 1, 2, 3, 4, 5].map((i) => q('fd-step-' + i).querySelector('.fd-step-name').textContent),
+        text: q('fd-step-text').textContent, live: q('fd-step-text').getAttribute('aria-live'), count: q('fd-count').textContent, play: q('fd-play').textContent.trim(),
+        playing: card.classList.contains('is-playing'), prevDisabled: q('fd-prev').disabled, noValues: !/%|gha/.test(card.innerText),
+        film: { src: film.getAttribute('src'), alt: film.alt, inDetails: !!filmBox, open: !!(filmBox && filmBox.open), summary: filmBox ? filmBox.querySelector('summary').textContent.trim() : '' } };
+    })()`);
+    assert.strictEqual(fd.total, 1, '结果页应只有一张生态足迹示意图');
+    assert.ok(fd.before && fd.after, '图解卡应位于“自己算的足迹由哪些部分构成？”之后、“没有算的部分（不估算）”之前');
+    assert.deepStrictEqual(fd.img.natural, [1536, 1024], '示意图应加载冻结的 1536×1024 原图');
+    assert.deepStrictEqual(fd.img.attrs, ['1536', '1024', 'lazy']);
+    assert.strictEqual(fd.img.src, 'assets/ecological-footprint-diagram.png');
+    assert.ok(fd.img.alt.includes('生态足迹示意图：六类组成，面积不按比例'));
+    assert.strictEqual(fd.caption, FD_SCOPE);
+    assert.deepStrictEqual(fd.steps, FD_NAMES);
+    assert.strictEqual(fd.text, '建设用地：表示交通设施、住房、工业建筑物、水电库区等人类基础设施所占用的土地面积。');
+    assert.deepStrictEqual({ live: fd.live, count: fd.count, play: fd.play, playing: fd.playing, prevDisabled: fd.prevDisabled }, { live: 'polite', count: '1 / 6', play: '播放六类图解', playing: false, prevDisabled: true }, '图解默认停在第 1 类且不自动播放');
+    assert.ok(fd.noValues, '图解卡不应出现百分比或 gha 数值');
+    assert.deepStrictEqual({ src: fd.film.src, inDetails: fd.film.inDetails, open: fd.film.open }, { src: 'assets/ecological-footprint-diagram-animation.webp', inDetails: true, open: false });
+    assert.ok(fd.film.alt.includes('面积不按比例') && fd.film.summary.includes('动画短片'));
+    const fdThird = await evaluate(`(async () => { ${fdQ} q('fd-step-2').click(); await new Promise((r) => setTimeout(r, 150)); return { text: q('fd-step-text').textContent, count: q('fd-count').textContent, current: q('fd-step-2').getAttribute('aria-current'), others: [0, 1, 3, 4, 5].filter((i) => q('fd-step-' + i).hasAttribute('aria-current')).length, spot: q('fd-spot-2').classList.contains('is-current'), spots: card.querySelectorAll('.fd-spot.is-current').length, land: card.dataset.current }; })()`);
+    assert.deepStrictEqual(fdThird, { text: '林地：表示生产木材、纸浆、薪柴等林木产品所需的林地面积。', count: '3 / 6', current: 'step', others: 0, spot: true, spots: 1, land: 'forest' }, '点第 3 类后文案、计数与高亮应同步');
+    await evaluate(`window.scrollBy(0, -90); true`);
+    await shot('00e-classroom-footprint-diagram');
+    const fdNav = await evaluate(`(() => { ${fdQ} q('fd-next').click(); const a = q('fd-count').textContent; q('fd-prev').click(); q('fd-prev').click(); const b = q('fd-count').textContent; for (let i = 0; i < 8; i++) q('fd-next').click(); return { a, b, end: q('fd-count').textContent, nextDisabled: q('fd-next').disabled, text: q('fd-step-text').textContent }; })()`);
+    assert.deepStrictEqual(fdNav, { a: '4 / 6', b: '2 / 6', end: '6 / 6', nextDisabled: true, text: '渔业用地：表示支持水产品生产所需的水域面积。' });
+    const fdStepMs = await evaluate(`EF.footprintDiagram.STEP_MS`);
+    const fdState = `({ count: q('fd-count').textContent, play: q('fd-play').textContent.trim(), playing: card.classList.contains('is-playing'), running: EF.footprintDiagram.running() })`;
+    const fdStart = await evaluate(`(() => { ${fdQ} q('fd-replay').click(); return ${fdState}; })()`);
+    assert.deepStrictEqual(fdStart, { count: '1 / 6', play: '暂停', playing: true, running: 1 }, '重播应从第 1 类开始播放');
+    await sleep(fdStepMs + 600);
+    const fdAdvanced = await evaluate(`(() => { ${fdQ} return ${fdState}; })()`);
+    assert.deepStrictEqual(fdAdvanced, { count: '2 / 6', play: '暂停', playing: true, running: 1 }, '播放时应按顺序前进到第 2 类');
+    const fdPaused = await evaluate(`(() => { ${fdQ} q('fd-play').click(); return ${fdState}; })()`);
+    assert.deepStrictEqual(fdPaused, { count: '2 / 6', play: '播放六类图解', playing: false, running: 0 }, '暂停后停止计时器');
+    await evaluate(`(() => { ${fdQ} q('fd-play').click(); return true; })()`);
+    assert.strictEqual(await evaluate(`EF.footprintDiagram.running()`), 1);
+    await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); true`); await sleep(300);
+    assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '教师面板不应出现生态足迹示意图');
+    await sleep(fdStepMs + 600);
+    assert.strictEqual(await evaluate(`EF.footprintDiagram.running()`), 0, '图解节点移除后计时器应停止');
+    await evaluate(`document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
+    const fdBack = await evaluate(`(() => { ${fdQ} return { phase: document.getElementById('classroom-body').dataset.phase, total: document.querySelectorAll('[data-footprint-diagram]').length, ...${fdState} }; })()`);
+    assert.deepStrictEqual(fdBack, { phase: 'results', total: 1, count: '1 / 6', play: '播放六类图解', playing: false, running: 0 }, '重新渲染后图解回到第 1 类且不自动播放');
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
+    const fdCalm = await evaluate(`(async () => { ${fdQ} const s = { playDisabled: q('fd-play').disabled, note: !q('fd-motion-note').hidden }; q('fd-replay').click(); s.afterReplay = ${fdState}; q('fd-step-4').click(); s.text = q('fd-step-text').textContent; s.count = q('fd-count').textContent; await new Promise((r) => setTimeout(r, 300)); s.running = EF.footprintDiagram.running(); return s; })()`);
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    assert.deepStrictEqual(fdCalm, { playDisabled: true, note: true, afterReplay: { count: '1 / 6', play: '播放六类图解', playing: false, running: 0 }, text: '耕地：表示用来种植人类消费的作物、油料、橡胶以及生产牲畜饲料等农产品所需的农田面积。', count: '5 / 6', running: 0 }, '减少动态效果时不自动播放，但仍可手动逐类查看');
+    let fdFilm = 'pending: ' + nodePath.basename(FD_FILM_FILE) + ' 尚未生成';
+    if (fs.existsSync(FD_FILM_FILE)) {
+      const film = await evaluate(`(async () => { const f = document.querySelector('[data-footprint-film]'), box = f.closest('details'); box.open = true; f.scrollIntoView({ block: 'center' }); for (let i = 0; i < 80 && !(f.complete && f.naturalWidth); i++) await new Promise((r) => setTimeout(r, 100)); const out = { natural: [f.naturalWidth, f.naturalHeight], hidden: f.hidden }; box.open = false; return out; })()`);
+      assert.ok(film.natural[0] > 0 && !film.hidden, '动画短片应能加载：' + JSON.stringify(film));
+      fdFilm = film.natural;
+    }
+    const fdLayout = {};
+    const theme0 = await evaluate(`document.documentElement.dataset.theme`), projection0 = await evaluate(`document.documentElement.dataset.projection`);
+    await viewport(390, 844, true);
+    for (const [name, theme, projection] of [['mobile', theme0, 'off'], ['mobile_dark', 'dark', 'off'], ['mobile_projection', theme0, 'on']]) {
+      await evaluate(`document.documentElement.dataset.theme = '${theme}'; document.documentElement.dataset.projection = '${projection}'; true`); await sleep(200);
+      fdLayout[name] = await evaluate(`(() => { ${fdQ} card.scrollIntoView({ block: 'start' }); const vw = window.innerWidth; return { ...__efTest.overflow(), cardFits: card.scrollWidth <= card.clientWidth + 1, outside: [...card.querySelectorAll('*')].filter((n) => { const b = n.getBoundingClientRect(); return b.width > 0 && (b.right > vw + 1 || b.left < -1); }).length }; })()`);
+      assert.ok(fdLayout[name].sw <= fdLayout[name].vw && fdLayout[name].cardFits && fdLayout[name].outside === 0, '图解卡 390px 不应横向溢出：' + name + ' ' + JSON.stringify(fdLayout[name]));
+      if (name === 'mobile') await shot('00f-classroom-footprint-diagram-mobile');
+    }
+    await evaluate(`document.documentElement.dataset.theme = '${theme0}'; document.documentElement.dataset.projection = '${projection0}'; window.scrollTo(0, 0); true`);
+    await viewport(1440, 1000);
+    pass('结果页生态足迹示意图：冻结原图、六类图解、播放暂停与计时器清理、揭晓前与教师面板不出现、390px 不溢出', { image: fd.img.natural, steps: fd.steps.length, third: fdThird.count, autoplay: [fdStart.count, fdAdvanced.count], paused_running: fdPaused.running, after_rerender_running: 0, reduced_motion: fdCalm.playDisabled, film: fdFilm, layout: fdLayout });
 
     // 3. 向导结果里应用有限行动并撤销，切换到教师面板后输入保持
     await evaluate(`document.querySelector('.action-card [data-action="meat"]').click(); true`); await sleep(400);
@@ -270,6 +354,7 @@ async function main() {
     await evaluate(`document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
     const leakCheck = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => { window.__printed = 0; window.print = () => { window.__printed += 1; }; document.getElementById('print-area').textContent = ''; document.getElementById('btn-print').click(); return { phase: document.getElementById('classroom-body').dataset.phase, metrics: document.querySelectorAll('#tab-classroom [data-metric]').length, exported: d, printed: window.__printed, printText: document.getElementById('print-area').innerText }; })`);
     assert.deepStrictEqual(leakCheck, { phase: 'intro', metrics: 0, exported: null, printed: 0, printText: '' }, '未揭晓的向导不应泄露教师面板结果');
+    assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '未揭晓的向导不应出现生态足迹示意图');
     await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); true`); await sleep(300);
     pass('切回未揭晓的学生向导时不泄露、不导出、不打印课堂结果', leakCheck);
 
