@@ -127,7 +127,7 @@ calculator/
 │   ├── footprint_diagram.js   课堂生态足迹示意图与动画
 │   ├── classroom_ui.js        高中课堂版双模式界面
 │   └── app.js                 唯一依赖装配与启动组合根
-├── tests/                     174 项 node:test 测试（核心、属性、经济、课堂、个人、区域、贡献、实测日、环境、产业、现金流、样式与架构合同）
+├── tests/                     175 项 node:test 测试（核心、属性、经济、课堂、个人、区域、贡献、实测日、环境、产业、现金流、Pages、样式与架构合同）
 ├── tools/
 │   ├── build_accounts.js      baselines JSON → accounts_2026.js
 │   ├── build_economic.js      经济审核 JSON → economic_accounts.js
