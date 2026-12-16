@@ -58,6 +58,36 @@ test('不从默认样本、错误单位、排放量或浓度补齐缺测', () =>
   assert.equal(calculate({ air: { ...air, validDays: 366 } }).air.ratio, null);
 });
 
+test('必要元数据的 missing 标记按缺项处理，合法文字保留', () => {
+  const sample = shenzhen2023();
+  for (const key of ['water', 'air']) {
+    for (const field of ['region', 'source', 'method']) {
+      for (const value of ['missing', ' MiSsInG ']) {
+        const result = calculate({ [key]: { ...sample[key], [field]: value } })[key];
+        assert.equal(result.ratio, null);
+        assert.deepEqual(result.missing, [field]);
+      }
+    }
+  }
+  const water = { ...sample.water, source: 'https://example.org/missing-data' };
+  assert.equal(calculate({ water }).water.ratio, sample.water.use / sample.water.totalResources);
+});
+
+test('监测口径为 missing 时保留单年值并阻止跨年比较', () => {
+  const { air } = shenzhen2023();
+  const pair = (a, b) => compare(
+    { air: { ...air, monitoringBasis: a } },
+    { air: { ...air, year: 2024, source: '模拟空气', monitoringBasis: b } }
+  ).air;
+  for (const result of [pair('missing', 'missing'), pair('站网 A', ' MISSING '), pair('Missing', '站网 A')]) {
+    assert.deepEqual(result.missing, ['unknown-monitoring']);
+    assert.equal(result.delta, null);
+    assert.equal(result.before.ratio, 357 / 365);
+    assert.equal(result.after.ratio, 357 / 365);
+  }
+  assert.equal(pair('missing-day rule', 'missing-day rule').delta, 0);
+});
+
 test('跨年分别检查监测方法、地域和年序，保留单年值及其他可比指标', () => {
   const sample = shenzhen2023();
   const next = {

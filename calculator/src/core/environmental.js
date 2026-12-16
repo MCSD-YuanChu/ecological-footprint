@@ -23,7 +23,10 @@
     };
   }
 
-  const hasText = value => typeof value === 'string' && value.trim().length > 0;
+  function hasText(value) {
+    const text = typeof value === 'string' ? value.trim() : '';
+    return text.length > 0 && text.toLowerCase() !== 'missing';
+  }
 
   function indicator(row, numerator, denominator, unit, direction) {
     const missing = [];
