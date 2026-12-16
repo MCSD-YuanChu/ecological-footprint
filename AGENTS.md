@@ -13,7 +13,7 @@
 
 ```bash
 cd calculator
-node --test                        # 单元与属性测试，当前 66 项
+node --test                        # 单元、属性与架构合同测试，当前 75 项
 node tools/build_accounts.js       # 由基线 JSON 重新生成 accounts_2026.js
 node tools/browser_check.cjs       # 需本地服务与 Chromium，见 README
 ```
@@ -24,7 +24,7 @@ node tools/browser_check.cjs       # 需本地服务与 Chromium，见 README
 
 - 不引入构建工具、npm 依赖、CDN 或运行时网络请求。
 - 保持 `window.EF` + UMD/传统 `<script>` 的加载方式，保持 `file://` 可打开。
-- 计算逻辑留在 `calc.js` / `classroom.js`，不要在页面里复制公式；这两个模块必须保持无 DOM、可在 Node 中测试。
+- 计算逻辑留在 `src/core/` 纯服务及 `calc.js` / `classroom.js` 兼容/适配层，不要在页面里复制公式；这些计算模块必须保持无 DOM、可在 Node 中测试。
 - 缺失值返回 `null` 并进入缺项/覆盖率，不用 0 或旧值静默补缺。
 - 不要手工编辑 `calculator/src/accounts_2026.js`；用 `tools/build_accounts.js` 生成。
 - 修改参数时提供来源、数据年、可信度与链接；查不到时标 `missing`。

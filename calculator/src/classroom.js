@@ -81,11 +81,12 @@
     return `${base}（${n} 倍，约 ${(Number(foodReferenceValue(k, area)) * n).toFixed(1)} 千克/年）`;
   }
 
-  const M = C._classroomModel();
-  const WORLD_BC = M.worldBc, NAT_EFC = P.value('acct.china.2023.efc_percapita'), NAT_REF_PLANETS = r4(NAT_EFC / WORLD_BC);
+  const CLASSROOM_OPTS = { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' };
+  const DEFAULT_MODEL = C.personalFootprint(toPersonalInput(DEFAULTS), CLASSROOM_OPTS);
+  const WORLD_BC = DEFAULT_MODEL.world_biocapacity_per_capita, NAT_EFC = P.value('acct.china.2023.efc_percapita'), NAT_REF_PLANETS = r4(NAT_EFC / WORLD_BC);
   const SCOPE_WARN = '本页是“可核算足迹”：只汇总你自己填写的食物、家庭能源和出行，不含日常消费、公共服务、木材纸品和住房道路用地，不是完整生态足迹。';
   const REF_WARN = `全国人均消费足迹 ${NAT_EFC.toFixed(3)} gha 是全体居民平均的账户结果，只作背景参照，不参与你的结果，也不拿来补齐。`;
-  const FOOD_WARN = M.baseWarnings.filter((w) => w.includes('单产'));
+  const FOOD_WARN = DEFAULT_MODEL.warnings.filter((w) => w.includes('单产'));
   const WARN_BASE = [SCOPE_WARN, ...FOOD_WARN, '食物按全国平均消费量和组倍数估算，不是你的实测食谱；家庭能源按同住人数和每周在家晚数分摊，学校宿舍能耗未计入。'];
   const WARN_LONG = [...WARN_BASE, '假期长途出行按人公里乘交通排放系数计算，只含直接 CO₂。'];
   const COAL_WARNING = '终端口径下化石燃料不应含发电供热用煤；若已含，会与外购电重复计算。';
@@ -110,18 +111,15 @@
     const m0 = { id: 'food', name: '食物', gha: fG, share: dir > 0 ? fG / dir : 0 }, m1 = { id: 'housing', name: '家庭能源', gha: hG, share: dir > 0 ? hG / dir : 0 }, m2 = { id: 'transport', name: '出行', gha: tG, share: dir > 0 ? tG / dir : 0 };
     this.modules = [m0, m1, m2]; this.largest = m1.gha > m0.gha ? (m2.gha > m1.gha ? m2 : m1) : (m2.gha > m0.gha ? m2 : m0);
     this.activity = { annualRoundTripKm: km, allocatedCarKm: s.commute === 'gasoline' || s.commute === 'ev' ? km / s.occupants : null, annualHouseholdKWh: s.monthlyKWh * 12, personalKWh: eP, annualGasM3: s.monthlyGasM3 * 12, longPkm: lP, homeNights: s.homeNights };
-    this.sources = sourceEntries(s); this.params = clone(M.params.filter((p) => p.id !== 'service.scalable_share')); this.warnings = classroomWarnings(s, lP); this.missing = M.baseMissing.slice(); this.note = NOTE;
+    this.sources = sourceEntries(s); this.params = clone(DEFAULT_MODEL.params.filter((p) => p.id !== 'service.scalable_share')); this.warnings = classroomWarnings(s, lP); this.missing = DEFAULT_MODEL.missing.slice(); this.note = NOTE;
   }
   ClassroomResult.prototype.toJSON = function () { return { kind: this.kind, input: this.input, direct_gha: this.direct_gha, accounted_gha: this.accounted_gha, other_gha: this.other_gha, total_gha: this.total_gha, planets: this.planets, world_biocapacity_per_capita: this.world_biocapacity_per_capita, national_reference: this.national_reference, unaccounted: this.unaccounted, modules: this.modules, largest: this.largest, activity: this.activity, sources: this.sources, params: this.params, warnings: this.warnings, missing: this.missing, note: this.note }; };
 
   function calcNorm(s) {
-    const f = M.foodByArea[s.area], fR = f.meat * s.meat + f.animal * s.animal + f.plant * s.plant;
+    const inventory = C.personalInventory(toPersonalInput(s, true), CLASSROOM_OPTS);
     const hS = (s.homeNights / 7) / s.householdSize, eP = s.monthlyKWh * 12 * hS;
-    const hR = (eP * M.gf / 1000 + s.monthlyGasM3 * 12 * hS * M.gasCO2 + s.annualLpgKg * hS * M.lpgCO2 + s.annualCoalKg * hS * M.coalCO2) * M.K;
     const km = s.distanceKm * 2 * s.schoolDays, lP = s.longTrips * s.longRoundTripKm;
-    let tC = s.commute === 'bus' ? km * M.busCO2 : s.commute === 'rail' ? km * M.railCO2 : s.commute === 'gasoline' ? (km / s.occupants) * M.carGasCO2 : s.commute === 'ev' ? (km / s.occupants) * M.carEvCO2 : 0;
-    if (lP > 0) tC += lP * (s.longMode === 'air' ? M.airCO2 : s.longMode === 'hsr' ? M.hsrCO2 : M.busCO2);
-    const tR = tC * M.K, fG = r4(fR), hG = r4(hR), tG = r4(tR), dir = r4(fG + hG + tG), pl = r4(dir / WORLD_BC);
+    const fG = r4(inventory.foodGha), hG = r4(inventory.housingPerCapita), tG = r4(inventory.transportFp.gha), dir = r4(fG + hG + tG), pl = r4(dir / WORLD_BC);
     return new ClassroomResult(s, fG, hG, tG, dir, pl, km, eP, lP);
   }
   const calculate = (input) => calcNorm(normalize(input));

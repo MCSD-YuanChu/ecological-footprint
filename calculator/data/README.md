@@ -13,6 +13,10 @@
 
 ## NEFBA 2026
 
+本轮架构与国家视图核验了 [York EFI 数据页](https://footprint.info.yorku.ca/data) 和 [2026 版 Release Notes](https://footprint.info.yorku.ca/files/2026/04/NEFBA_ReleaseNotes.pdf)：需求六类为耕地、草地、建设用地、渔场、林产品和森林碳吸收；承载力不把碳吸收地另列为供给。国家结果保留公布总量与完整分项和的舍入差异，不用 0 或旧值填充分项。
+
+这些官方文档只通过链接引用，不复制全文入库；当前基线 JSON 与工作簿数值未因本轮重构改变。
+
 来源：York University & University of Iceland for Footprint Data Foundation (2026). *National Ecological Footprint and Biocapacity Accounts, Edition 2026 (1961-2025)*. Results and metadata version 1.0.
 
 - 官方工作簿：[NEFBA 2026](https://footprint.info.yorku.ca/files/2026/04/NEFBA_Data_global_national_ecological_footprint_biocapacity.xlsx)

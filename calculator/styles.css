@@ -366,3 +366,15 @@ a { color: var(--brand); text-underline-offset: 2px; } a:hover { color: var(--br
 @media (max-width: 68rem) { .split, .about-layout { grid-template-columns: minmax(0, 1fr); } .split-result { position: static; max-height: none; overflow: visible; padding-right: 0; } .toc { position: static; display: flex; flex-wrap: wrap; gap: .25rem; } .toc strong { flex-basis: 100%; } .intro-steps { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); } }
 @media (max-width: 47.5rem) {
   .app-header { position: static; padding: var(--sp-2) var(--sp-3); gap: .5rem; } .brand p, .toolbar .btn-text, .hero-art { display: none; } .brand-mark { width: 2.25rem; height: 2.25rem; }
+}
+
+@media (max-width: 47.5rem) {
+  .table.six-land-table, .six-land-table tbody { display: block; width: 100%; }
+  .six-land-table thead { display: none; }
+  .six-land-table tbody tr { display: block; padding: .55rem .7rem; border-bottom: 1px solid var(--line); }
+  .six-land-table tbody tr:last-child { border-bottom: 0; }
+  .six-land-table tbody td { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: baseline; padding: .16rem 0; border: 0; text-align: right; white-space: normal; }
+  .six-land-table tbody td::before { content: attr(data-label); color: var(--muted); font-size: var(--fs-xs); font-weight: 400; text-align: left; }
+  .six-land-table tbody td:first-child { display: block; padding-bottom: .35rem; color: var(--ink); font-weight: 700; text-align: left; border-bottom: 1px dashed var(--line); }
+  .six-land-table tbody td:first-child::before { content: none; }
+}

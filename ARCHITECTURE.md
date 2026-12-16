@@ -1,91 +1,109 @@
 # 架构
 
-本文说明计算器的模块边界、脚本加载顺序、数据流、状态与版本约定。面向日常使用和交互细节见 [calculator/README.md](calculator/README.md)。
+本文说明计算器的模块边界、脚本加载顺序、数据流、状态与版本约定。日常使用见 [计算器手册](calculator/README.md)，计算口径见 [算法、数据来源与原理说明](calculator/算法_数据来源与原理说明.md)。
 
-## 1. 设计目标与约束
+## 1. 设计目标与不可破坏约束
 
-- **零构建**：不使用打包器、转译器或包管理器；`calculator/` 目录可直接打开。
-- **零第三方依赖**：浏览器端没有第三方脚本、样式或 CDN；Node 端只使用内置模块。
-- **`file://` 可用**：所有脚本都是传统 `<script>`，不依赖 ES module、`fetch` 或本地 HTTP。
-- **运行时离线**：参数和基线数据随页面加载，不发起网络请求。
-- **单一计算核心**：`calc.js` 与 `classroom.js` 为纯函数模块，浏览器和 Node 测试共用，不读写 DOM。
-- **缺失数据显式化**：缺少输入或参数时返回 `null` 并记录缺项，不用 0 或旧值冒充。
+- **零构建、零第三方依赖**：不使用打包器、转译器、包管理器、CDN 或运行时网络请求。
+- **传统脚本与 `file://`**：所有浏览器文件使用 UMD 或传统 `<script>`；不依赖 ES module、`fetch` 或本地 HTTP。
+- **纯计算层**：`src/core/`、`calc.js`、`classroom.js`、`cases.js` 可在 Node 中运行，不读写 DOM、路由或 `localStorage`。
+- **显式缺失**：缺少输入、账户分项或参数时返回 `null` 并进入缺项/覆盖率，不以 0 或旧值静默补缺。
+- **单一活动量计算链**：课堂和个人研究版共享 `personalInventory`，但各自统计边界显式不同，页面不复制公式。
 
-## 2. 入口与脚本加载顺序
+## 2. 入口与脚本加载
 
-[calculator/index.html](calculator/index.html) 先设置主题与投屏偏好，再加载 [styles.css](calculator/styles.css) 和以下脚本：
+`calculator/index.html` 先应用主题/投屏偏好，再按以下顺序加载：
 
-| 顺序 | 文件 | 模块形式 | 职责 |
-|---|---|---|---|
-| 1 | [accounts_2026.js](calculator/src/accounts_2026.js) | UMD | 2026 版世界与中国基线；由 `tools/build_accounts.js` 生成 |
-| 2 | [params.js](calculator/src/params.js) | UMD | 参数注册表、版本、查询与结构校验；依赖 accounts |
-| 3 | [calc.js](calculator/src/calc.js) | UMD | 碳、能源、生物资源、承载力、个人与区域核算；依赖 params |
-| 4 | [cases.js](calculator/src/cases.js) | UMD | 三篇论文算例与逐步修正；依赖 params 和 calc |
-| 5 | [classroom.js](calculator/src/classroom.js) | UMD | 课堂输入归一化、可核算足迹、行动与方案；依赖 params 和 calc，无 DOM |
-| 6 | [store.js](calculator/src/store.js) | UMD | `localStorage` 分区读写、过滤、降级与清除；可在 Node 中测试 |
-| 7 | [ui.js](calculator/src/ui.js) | 浏览器全局 | 共用 DOM 组件、图标、通知与动画；挂到 `EF.ui` |
-| 8 | [footprint_diagram.js](calculator/src/footprint_diagram.js) | 浏览器全局 | 高中课堂版结果页的生态足迹示意图、六类图解与当前结果动画；动画把结果直接叠加在示意图画面内；依赖 `EF.ui`，挂到 `EF.footprintDiagram` |
-| 9 | [classroom_ui.js](calculator/src/classroom_ui.js) | 浏览器全局 | 课堂学生向导与教师面板；依赖 `EF.classroom`、`EF.ui` 与 `EF.footprintDiagram`，挂到 `EF.classroomUI` |
-| 10 | [app.js](calculator/src/app.js) | 浏览器全局 | 外壳、路由、主题/投屏、导出打印、本地保存，以及其余五个页面 |
+| 顺序 | 文件/目录 | 职责 |
+|---|---|---|
+| 1 | `accounts_2026.js` | 生成的 NEFBA 2026 基线；由 `tools/build_accounts.js` 生成 |
+| 2 | `params_registry.js` → `params.js` | 参数注册实现与旧 `EF.params` facade |
+| 3 | `version.js` | 浏览器界面版本；与 `package.json` 由测试校验 |
+| 4 | `core/land.js`、`factors.js` | 六类常量、数值/地类代数、注入式因子访问 |
+| 5 | `core/carbon.js`、`energy.js`、`bio.js`、`biocapacity.js` | 碳、能源、生物资源和五类承载力服务 |
+| 6 | `core/personal.js`、`regional.js`、`legacy.js` | 个人清单/校准、城市核算、历史能源方法 |
+| 7 | `core/national.js`、`scale.js`、`pressure.js` | 国家账户适配、年/日展示转换、压力指标 |
+| 8 | `calc.js`、`cases.js`、`classroom.js` | 旧计算 facade、论文算例和课堂纯函数适配器 |
+| 9 | `store.js`、`result_center.js` | 存档降级与不可变结果快照 |
+| 10 | `ui.js`、`pages/helpers.js`、`pages/*_page.js` | 共用 DOM 组件与独立页面 |
+| 11 | `export_service.js`、`print_service.js`、`app_shell.js` | 导出、打印、路由和工具栏 |
+| 12 | `footprint_diagram.js`、`classroom_ui.js`、`app.js` | 课堂示意图、课堂 UI 和唯一组合根 |
 
-浏览器端共用 `window.EF` 命名空间。`app.js` 在 `tab-classroom` 中调用 `EF.classroomUI.mount(...)`；其余页面由 `app.js` 渲染。
+浏览器共用 `window.EF` 命名空间。旧调用方仍可使用 `EF.params`、`EF.calc`、`EF.classroom`、`EF.cases`、`EF.store`、`EF.classroomUI` 和 `EF.app`；新服务位于 `EF.core`、`EF.resultCenter`、`EF.exportService`、`EF.printService`、`EF.appShell`。
 
 ## 3. 依赖方向
 
 ```text
-index.html
-  └─ accounts_2026 → params → calc → cases
-                         ├──────────→ classroom → classroom_ui
-                         └─────────────────────→ app
-  store, ui ────────────────────────────────────→ classroom_ui, app
-  ui ─────────→ footprint_diagram ─────────────→ classroom_ui
+accounts_2026 → params_registry → params facade
+                         ↓
+       land → factors → carbon → energy → personal ─┐
+                         ↘ bio → biocapacity → regional
+                         ↘ legacy（历史算例专用）
+       national（账户适配，不调用城市公式）
+       scale / pressure（纯展示与指标服务）
+
+       calc facade → cases / classroom
+       store / result_center（独立副作用与快照边界）
+       ui → page helpers → pages / classroom_ui
+       export / print / app_shell → app 组合根
 ```
 
-`ui.js`、`footprint_diagram.js`、`classroom_ui.js` 和 `app.js` 只在浏览器运行；`calc.js`、`classroom.js`、`store.js`、`cases.js`、`params.js` 可在 Node 中 `require`。修改依赖顺序前先检查这条链，避免初始化时读取未定义的全局。
+核心服务只能依赖下层服务或注入的参数接口，不能反向读取页面、DOM、路由、存档或其他页面的状态。`app.js` 不保存页面公式；页面通过明确的 `store`、`publish`、`prefs`、`savePrefs` hooks 协作。
 
-## 4. 数据流
+## 4. 数据流与结果快照
 
 ```text
-用户输入 → 页面归一化/校验 → calc / classroom 纯函数 → 结果模型 → 渲染
-                                            ├─ 导出 JSON / 打印
-                                            └─ store 自动保存（防抖）
+输入 → 页面校验/归一化 → 核心纯函数 → 年度 canonical 结果
+                                      ├─ 六类/国家/压力视图
+                                      ├─ result_center 不可变快照 → 导出 / 打印
+                                      └─ store 防抖保存
 ```
 
-- 课堂版先经过字段范围与逐字段校验；无效草稿不进入计算。结果始终对应最后一次有效输入，界面提示“结果未更新”。
-- 个人与区域页面由 `app.js` 组织输入、调用 `calc.js`，再渲染结果与缺项覆盖率。
-- 导出使用同一次有效计算的输入和结果；课堂版在“揭晓”前不渲染结果、也不能导出或打印。
-- 图表、数字递增、通知等纯展示逻辑放在 `ui.js`；生态足迹示意图的图文数据与交互放在 `footprint_diagram.js`；页面不重复实现核心公式。
+- `personalInventory(input, opts)` 计算食物、家庭能源、交通的活动量、排放和清单结果；`personalFootprint` 再加入固定国家基线和校准分摊。课堂只取自己可核算的三项，不包含个人研究版的固定基线或校准差额。
+- 个人 `by_land[land]` 含 `direct_gha`、`allocation_gha`、`total_gha`、`share` 和 `method`。校准差额按中国 2023 年消费六类构成分摊；这是本项目估算，不是官方个人分解。负差额有显式状态和警告，不静默生成负地类。
+- `nationalAccount` 直接适配账户分项。国家分项同时提供总量 `gha_by_land` 和人均 `percapita_by_land`，人口只乘一次；国家压力默认消费口径，城市压力默认生产口径。
+- `bc.gha_by_land.carbon` 为 `null`/`not_applicable`，因为承载力没有独立碳吸收地供给；森林承载力只计一次。
+- `result_center` 用单调序号保存 `{result,input,sequence}` 的深拷贝。无效输入不会覆盖最后有效快照；导出和打印读取同一快照，不能从另一份表单状态重算。旧区域结果的 `_raw` 仅作非枚举兼容出口，新内部计算不读取它。
 
-## 5. 路由、页面与状态
+## 5. 年值、年平均日与压力
 
-六个 hash 路由：`#/classroom`、`#/personal`、`#/regional`、`#/cases`、`#/params`、`#/about`。标签支持方向键、Home、End，路由变化会切换页面并保存当前页偏好。
+`core/scale.js` 从年度 canonical 结果生成展示副本：年平均日 = 年值 ÷ 365。流量值同步转换，人口、实际面积、比例、计数和地球当量不除；重复切换幂等，导出/打印不二次除算。
 
-本地保存使用 `localStorage` 键 `ef-calculator/v1`，存档带 `schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`。`prefs` 存主题与投屏；主题/投屏还会在首屏绘制前读取，避免闪烁。
+`core/pressure.js` 只输出可追溯指标：压力倍数 `EF/BC`、赤字 `EF−BC`、碳占比和口径/参照来源。BC 缺失或为 0 时倍数为 `null`；不合成主观压力分数。
 
-- 浏览器禁用或写满 `localStorage` 时退回内存保存，页面继续工作并提示。
-- 存档损坏、未知版本或字段不合法时用默认值或按已知键过滤，不把非法值送入计算。
-- `file://` 与 `http://` 属于不同来源，本地存档互相独立。
-- “本地数据”清除需要二次确认；清除后页面以默认值重新载入。
+区域页尺度：`person` 是当前城市生产结果的人均归一化，参照世界人均承载力；`city` 使用当前表单；`country` 使用内置中国 2023 账户。三者的口径和参照在界面分别标注。
 
-## 6. 版本与生成文件
+## 6. 路由、存档与版本
 
-- 界面版本：`calculator/package.json` 的 `version`、`src/app.js` 的 `APP_VERSION`、`tools/browser_check.cjs` 的 `APP_VERSION`。
-- 参数版本：`src/params.js` 的 `VERSION`、`tools/browser_check.cjs` 的 `PARAMS_VERSION`、README 与算法说明。
-- [src/accounts_2026.js](calculator/src/accounts_2026.js) 由 [tools/build_accounts.js](calculator/tools/build_accounts.js) 从 [data/baselines_2026.json](calculator/data/baselines_2026.json) 生成，不要手改。
-- 更改参数或界面版本时，同步更新本节列出的所有位置，并运行单元测试和浏览器检查。
+六个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/cases`、`#/params`、`#/about`。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`。新增 `regionalScale` 和 `period` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
 
-## 7. 验证
+- 界面版本：`calculator/package.json`、`src/version.js`；`src/app.js` 使用版本模块，`tools/browser_check.cjs` 读取 `package.json`，测试防止漂移。
+- 参数版本：`src/params_registry.js` 的 `VERSION`、浏览器检查与文档同步。
+- `accounts_2026.js` 只能由 `tools/build_accounts.js` 从 `data/baselines_2026.json` 生成，不手改。
 
-- 单元测试：`cd calculator && node --test`，覆盖 `calc.js`、`classroom.js`、`store.js`、参数结构及属性与不变量测试；当前 66 项。
-- 浏览器检查：[calculator/tools/browser_check.cjs](calculator/tools/browser_check.cjs) 通过 Chromium DevTools 协议运行，当前 20 条路径，并记录脚本异常与 `console.error`。
-- 浏览器检查默认把截图写到 `calculator/screenshots/`，JSON 报告写到 `calculator/screenshots/browser-report.json`；可用 `EF_BASE`、`EF_OUT`、`EF_REPORT` 覆盖。
-- HTTP 与 `file://` 两种方式都要保持可用；`file://` 下不要依赖 `history.replaceState` 一定成功。
+## 7. 权威来源与数据边界
 
-## 8. 不可破坏的边界
+- [York EFI 数据页](https://footprint.info.yorku.ca/data)：六类定义、国家/世界账户和分项范围。
+- [NEFBA 2026 Release Notes](https://footprint.info.yorku.ca/files/2026/04/NEFBA_ReleaseNotes.pdf)：消费=生产+进口−出口、六类需求、五类承载力、版本和 CC BY-SA 4.0。
+- [FoDaFo 数据主页](https://fodafo.org/data/) 与 [GFN 方法说明](https://footprintnetwork.org/our-work/ecological-footprint)：版本和生态足迹/承载力解释。
+
+教材链接只作分类教学对照，不作为数值系数来源。NEFBA 工作簿、基线 JSON 和派生数据保留 CC BY-SA 4.0 与署名；生态环境部限制转载的 PDF/全文不入库。国家账户公布总量与完整分项和的舍入差异并列展示，不强行改平。
+
+## 8. 验证
+
+- 单元/属性/架构合同测试：`cd calculator && node --test`，当前 **75 项**。
+- 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **22 条路径**，覆盖旧交互、六类、三尺度、日值、导出/打印、缺项和移动布局；HTTP 与 `file://` 均验证。
+- 浏览器检查支持 `EF_BASE`、`EF_OUT`、`EF_REPORT`、`EF_DEVTOOLS`；输出截图和报告时不要提交本地临时报告。UI 变化保留 Before/After 截图。
+
+## 9. 本轮不做的扩展
+
+GDP、万元 GDP 足迹、产业利用率、产业结构优化、经济—环境综合评分和实时抓取不在本轮计算范围内。后续通过独立账户/经济指标服务添加有来源的数据和纯函数，再接入区域页面，不改课堂和既有核心公式。
+
+## 10. 不可破坏的边界
 
 1. 不引入构建步骤、npm 依赖、CDN 或运行时网络请求。
-2. 不把计算逻辑散落到页面渲染代码中；公共公式留在 `calc.js`，课堂专属公式留在 `classroom.js`。
-3. 缺失分支保持 `null` 与缺项/覆盖率语义，不填 0，不用旧值静默补缺。
-4. 不破坏 `window.EF` 的加载顺序与 UMD/全局兼容方式。
-5. 不在源码中写死本机路径；测试产物与截图路径通过 `__dirname` 或环境变量确定。
-6. 不把仅本地的第三方文件、备份或测试产物加入仓库；边界见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [数据说明](calculator/data/README.md)。
+2. 不把公式散落到页面；核心服务保持无 DOM、可 Node 测试。
+3. 不用 0 或旧值替代缺失；不把碳吸收地供给当成实测 0。
+4. 不破坏 `window.EF`、传统脚本、HTTP/`file://`、存档和导出兼容边界。
+5. 不写死本机路径，不提交凭据、备份、失败截图或浏览器 JSON 报告。
+6. 后续经济指标必须有独立来源、年份、单位和可信度，不从生态足迹直接推断产业结论。
