@@ -16,7 +16,7 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 
 - **Calculator**: decoupled pure calculation services behind six pages: high-school classroom, personal, regional, case reproduction, parameter library, and method notes.
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
-- **Data and verification**: 257 sourced parameters, 174 unit, property, style & architecture contract tests (including 6 diagram contract tests), and 33 Chromium interaction paths.
+- **Data and verification**: 257 sourced parameters, 182 unit, property, style & architecture contract tests (including 6 diagram contract tests), and 33 Chromium interaction paths.
 
 Current versions: interface `2026.12.17.6`, parameters `2026.12.17.1`.
 
@@ -94,8 +94,8 @@ See [docs/README.md](docs/README.md) for the reading order. The calculator's own
 
 ## Development and verification
 
-- Unit, property, economic-data, style & architecture tests: `cd calculator && node --test` (currently 174).
-- Browser verification: `calculator/tools/browser_check.cjs` (currently 26 paths). It covers the classroom wizard, footprint diagram, teacher dashboard, local saving, themes, projection mode, 390 px layouts, six-category personal results, country and city economic intensity, decoupling, national scenarios with a user-defined footprint cap, average-day views, parameter search, and export.
+- Unit, property, economic-data, style & architecture tests: `cd calculator && node --test` (currently 182).
+- Browser verification: `calculator/tools/browser_check.cjs` (currently 33 paths). It covers the classroom wizard, footprint diagram, teacher dashboard, local saving, themes, projection mode, 390 px layouts, six-category personal results, country and city economic intensity, decoupling, national scenarios with a user-defined footprint cap, average-day views, parameter search, and export.
 - Pushes to `main` deploy `calculator/` to GitHub Pages after all tests pass: <https://bin-bash-dev.github.io/ecological-footprint/>.
 - Module boundaries, script order, and state conventions: [ARCHITECTURE.md](ARCHITECTURE.md).
 - Change process, test requirements, and data rules: [CONTRIBUTING.md](CONTRIBUTING.md).

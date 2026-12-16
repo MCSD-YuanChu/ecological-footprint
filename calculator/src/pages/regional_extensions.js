@@ -126,7 +126,7 @@
   }
 
   const pending = (value, digits) => (L.isNum(value) ? U.fmt(value, digits) : '待补');
-  const amount = (value) => (L.isNum(value) ? value.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) : '—');
+  const amount = (value) => (L.isNum(value) ? value.toLocaleString('zh-CN', { maximumFractionDigits: 8 }) : '—');
   const signedAmount = (value) => (!L.isNum(value) ? '—' : (value > 0 ? '+' : value < 0 ? '−' : '±') + amount(Math.abs(value)));
   const ratioText = (indicator) => (L.isNum(indicator.ratio) ? (indicator.ratio * 100).toFixed(indicator.digits) + '%' : '缺测');
   const metaList = (items) => U.el('dl', { class: 'econ-meta' }, items.flatMap(([term, value]) => [U.el('dt', { text: term }), U.el('dd', null, [value])]));

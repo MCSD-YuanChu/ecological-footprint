@@ -35,12 +35,13 @@
       const cmp = r.comparison; if (!cmp) return;
       const value = (x) => scale.valueForPeriod(x, period), { person, city, country } = cmp.columns, none = person.status === 'missing';
       const per = (column, x) => column.status === 'missing' ? '未填写' : fmt(value(x), digits);
+      const labelled = (text, column) => column.status === 'partial' ? text + '（待补）' : text;
       const snap = person.snapshot;
       area.append(el('h2', { text: '跨尺度对照（人均，' + unit + '）' }),
         el('p', { class: 'mini', text: none ? '本人列：尚无个人研究版有效问卷。' : `本人列：${snap && snap.source === 'saved-draft' ? '本机保存的最近有效问卷' : '个人研究版最近有效快照 #' + (snap ? snap.sequence : '')}${snap && snap.published_at ? '（' + snap.published_at + '）' : ''}；城市与国家列来自本次区域快照。` }),
         table([{ label: '项目' }, { label: '本人问卷', num: true }, { label: '城市人均', num: true }, { label: `${country.name} ${country.year}`, num: true }], [
-          ...C.LANDS.map((land) => [landName(land), per(person, person.percapita_by_land[land]), fmt(value(city.percapita_by_land[land]), digits), fmt(value(country.percapita_by_land[land]), digits)]),
-          ['合计', per(person, person.per_capita), fmt(value(city.per_capita), digits), fmt(value(country.per_capita), digits)],
+          ...C.LANDS.map((land) => [landName(land), per(person, person.percapita_by_land[land]), labelled(fmt(value(city.percapita_by_land[land]), digits), city), fmt(value(country.percapita_by_land[land]), digits)]),
+          ['合计', labelled(per(person, person.per_capita), person), labelled(fmt(value(city.per_capita), digits), city), fmt(value(country.per_capita), digits)],
           ['压力倍数 EF/BC', none ? '未填写' : fmt(person.pressure_ratio, 2), `${fmt(city.pressure_ratio, 2)}（扣 12%：${fmt(city.pressure_ratio_deducted, 2)}）`, fmt(country.pressure_ratio, 2)]
         ]),
         table([{ label: '项目' }, { label: '本人问卷' }, { label: '城市人均' }, { label: `${country.name} ${country.year}` }], [
@@ -57,7 +58,7 @@
     function printPersonal(area, r, period) {
       const view = scale.present(r, period), display = view.display || {}, unit = period === 'day' ? 'gha/人·日' : 'gha/人·年', digits = period === 'day' ? 8 : 4;
       const total = display.total_gha === undefined ? r.total_gha : display.total_gha;
-      area.append(U.kpiGrid([{ k: period === 'day' ? '人均生态足迹（年平均日）' : '人均生态足迹', v: fmt(total, period === 'day' ? 8 : 2), u: unit }, { k: '几个地球', v: fmt(r.planets, 2), u: '' }, { k: '覆盖率', v: pct(r.coverage), u: '' }]), table([{ label: '模块' }, { label: unit, num: true }], [['食物', fmt(scale.valueForPeriod(r.by_module.food.gha, period), digits)], ['居住能源', fmt(scale.valueForPeriod(r.by_module.housing.gha, period), digits)], ['交通', fmt(scale.valueForPeriod(r.by_module.transport.gha, period), digits)], ['建设用地', fmt(scale.valueForPeriod(r.by_module.built.gha, period), digits)], ['林产品', fmt(scale.valueForPeriod(r.by_module.forest.gha, period), digits)], ['校准分摊（缩放）', fmt(scale.valueForPeriod(r.allocation.scaled_gha, period), digits)], ['校准分摊（固定）', fmt(scale.valueForPeriod(r.allocation.fixed_gha, period), digits)], ['合计', fmt(total, period === 'day' ? 8 : 2)]]));
+      area.append(U.kpiGrid([{ k: period === 'day' ? '人均生态足迹（年平均日）' : '人均生态足迹', v: fmt(total, period === 'day' ? 8 : 2), u: unit }, { k: '几个地球', v: fmt(r.planets, 2), u: '' }, { k: '清单法覆盖率', v: pct(r.coverage), u: '含固定基线和估算用量' }, { k: '本人可追溯覆盖率', v: pct(r.traceable_coverage), u: '仅实填贡献 ÷ 研究估计' }]), table([{ label: '模块' }, { label: unit, num: true }], [['食物', fmt(scale.valueForPeriod(r.by_module.food.gha, period), digits)], ['居住能源', fmt(scale.valueForPeriod(r.by_module.housing.gha, period), digits)], ['交通', fmt(scale.valueForPeriod(r.by_module.transport.gha, period), digits)], ['建设用地', fmt(scale.valueForPeriod(r.by_module.built.gha, period), digits)], ['林产品', fmt(scale.valueForPeriod(r.by_module.forest.gha, period), digits)], ['校准分摊（缩放）', fmt(scale.valueForPeriod(r.allocation.scaled_gha, period), digits)], ['校准分摊（固定）', fmt(scale.valueForPeriod(r.allocation.fixed_gha, period), digits)], ['合计', fmt(total, period === 'day' ? 8 : 2)]]));
       if (r.by_land) {
         const rows = display.by_land || r.by_land;
         area.append(el('h2', { text: '六类地类（含显式校准分摊）' }), table([{ label: '地类' }, { label: '清单/固定基线（' + unit + '）', num: true }, { label: '估算分摊（' + unit + '）', num: true }, { label: '合计（' + unit + '）', num: true }], C.LANDS.map((land) => [landName(land), fmt(rows[land].direct_gha, digits), fmt(rows[land].allocation_gha, digits), fmt(rows[land].total_gha, digits)])));
@@ -135,7 +136,7 @@
         return r.bc.gha_by_land[land] === null ? null : value(r.bc.gha_by_land[land] / r.population);
       };
       const pressure = r.pressure, deficit = country && pressure ? value(pressure.deficit_per_capita) : (display.deficit_per_capita_deducted === undefined ? value(r.deficit_per_capita_deducted) : display.deficit_per_capita_deducted), carbonShare = country && pressure ? pressure.carbon_share : r.carbon_share;
-      area.append(el('h2', { text: `区域：${r.name || ''} ${r.year || ''}` }), U.kpiGrid([...(country ? [{ k: '人均消费足迹', v: fmt(consumption && consumption.per_capita, digits), u: unit }] : []), { k: r.ef_production.missing.length ? '人均足迹（已知项小计）' : '人均生产足迹', v: fmt(production.per_capita, digits), u: unit }, { k: '承载力扣 12%', v: fmt(display.bc ? display.bc.per_capita_deducted : value(r.bc.per_capita_deducted), digits), u: unit }, { k: country ? '消费口径赤字/盈余' : '赤字', v: fmt(deficit, digits), u: unit }, { k: country ? '消费口径碳占比' : '碳占比', v: pct(carbonShare), u: '' }]));
+      area.append(el('h2', { text: `区域：${r.name || ''} ${r.year || ''}` }), U.kpiGrid([...(country ? [{ k: '人均消费足迹', v: fmt(consumption && consumption.per_capita, digits), u: unit }, { k: '人均承载力（不扣 12%）', v: fmt(display.bc ? display.bc.per_capita : value(r.bc.per_capita), digits), u: unit }] : []), { k: r.ef_production.missing.length ? '人均足迹（已知项小计）' : '人均生产足迹', v: fmt(production.per_capita, digits), u: unit }, { k: '承载力扣 12%', v: fmt(display.bc ? display.bc.per_capita_deducted : value(r.bc.per_capita_deducted), digits), u: unit }, { k: country ? '消费口径赤字/盈余（未扣 12%）' : '赤字', v: fmt(deficit, digits), u: unit }, { k: country ? '消费口径碳占比' : '碳占比', v: pct(carbonShare), u: '' }]));
       if (country) {
         area.append(el('h2', { text: '六类供需（人均，生产 / 消费 / 承载力）' }), table([{ label: '地类' }, { label: '生产足迹（' + unit + '）', num: true }, { label: '消费足迹（' + unit + '）', num: true }, { label: '承载力（' + unit + '）', num: true }], C.LANDS.map((land) => [landName(land), fmt(perLand(production, r.ef_production, land), digits), consumption ? fmt(perLand(consumption, r.ef_consumption, land), digits) : '—', land === 'carbon' ? '不适用' : fmt(bcPerPerson(land), digits)])));
       } else {

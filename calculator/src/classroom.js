@@ -172,7 +172,7 @@
   function activityCO2(rec) {
     const v = rec.value;
     if (rec.id === 'housing.electricity_kWh') return `${fx(v, 1)} kWh × ${factorOf(rec, 'elec.').value} kgCO₂/kWh ÷ 1000`;
-    if (rec.id.startsWith('housing.')) return `${rec.question} ${fx(v, 1)} ${UNIT_ZH[rec.unit] || rec.unit} × 低位热值 × 含碳量 × 氧化率 × 44/12`;
+    if (rec.id.startsWith('housing.')) return `${rec.question} ${fx(v, 1)} ${UNIT_ZH[rec.unit] || rec.unit} ÷ 1000 × 低位热值 ÷ 1000 × 含碳量 × 氧化率 × 44/12`;
     if (rec.id === 'transport.car_km') return factorOf(rec, 'ev_kWh').value !== null ? `${fx(v, 1)} 公里 × ${EV_KWH_PER_KM} kWh/公里 × 电力因子 ÷ 1000` : `${fx(v, 1)} 公里 × ${factorOf(rec, 'car_l_per100km').value} L/100km ÷ 100 × ${factorOf(rec, 'density.').value} kg/L × 汽油排放系数`;
     return `${fx(v, 0)} 人公里 × ${rec.factors[0].value} gCO₂/人公里 ÷ 1000000`;
   }
@@ -186,8 +186,8 @@
     const qty = rec.multiplierBase ? `${fx(rec.value, 2)} 倍 × ${fx(rec.multiplierBase.value, 1)} ${unit}` : `${fx(rec.amount, 3)} ${unit}`;
     return `${qty} ÷ 世界单产 ${fx(factorOf(rec, 'yield.').value, 2)} ${unit}/公顷 × 均衡因子 ${fx(factorOf(rec, 'eqf.').value, 4)} = ${g}`;
   }
-  function itemOf(rec, s) {
-    const place = recordPlace(rec.id, s), reason = reasonOf(rec), field = place.keys[0];
+  function itemOf(rec, s, fieldOverride) {
+    const place = fieldOverride ? { module: 'transport', keys: [fieldOverride], label: FIELD_LABELS[fieldOverride] } : recordPlace(rec.id, s), reason = reasonOf(rec), field = fieldOverride || place.keys[0];
     return { id: rec.id, land: rec.land, module: place.module, label: place.label, fields: place.keys, field, step: stepOfField(field), value: rec.value, unit: rec.unit, amount: isNum(rec.amount) ? rec.amount : null, method: rec.method, status: rec.status, gha: rec.gha,
       reason, note: reason ? reasonNote(reason, place.label, rec) : null, formula: reason ? reasonNote(reason, place.label, rec) : formulaOf(rec, place), yieldFallback: !!rec.yieldFallback,
       factors: rec.factors.map((f) => ({ id: f.id, value: f.value, unit: f.unit, dataYear: f.dataYear, source: f.source, confidence: f.confidence })) };
@@ -263,8 +263,16 @@
   }
   ClassroomResult.prototype.toJSON = function () { return { kind: this.kind, input: this.input, direct_gha: this.direct_gha, accounted_gha: this.accounted_gha, other_gha: this.other_gha, total_gha: this.total_gha, comparable_gha: this.comparable_gha, coverage_note: this.coverage_note, planets: this.planets, world_biocapacity_per_capita: this.world_biocapacity_per_capita, national_reference: this.national_reference, unaccounted: this.unaccounted, modules: this.modules, largest: this.largest, six: this.six, activity: this.activity, sources: this.sources, params: this.params, warnings: this.warnings, missing: this.missing, note: this.note }; };
 
+  function splitBus(records, s) {
+    const lp = s.longTrips * s.longRoundTripKm, km = s.distanceKm * 2 * s.schoolDays;
+    if (s.commute !== 'bus' || s.longMode !== 'bus' || !(lp > 0) || !(km > 0)) return records;
+    const i = records.findIndex((rec) => rec.id === 'transport.bus_pkm'), rec = records[i];
+    if (i < 0 || rec.status !== 'known' || Math.abs(rec.value - km - lp) > 1e-6) return records;
+    const part = (value, id, field) => ({ ...rec, id: rec.id + id, value, amount: value, co2_t: rec.co2_t * value / rec.value, gha: rec.gha * value / rec.value, _classroomField: field });
+    return [...records.slice(0, i), part(km, '', 'commute'), part(lp, '.long', 'longTrips'), ...records.slice(i + 1)];
+  }
   function calcNorm(s) {
-    const records = Contrib.personalContributions(contributionInput(s, true), CLASSROOM_OPTS).activity.records, items = records.map((rec) => itemOf(rec, s));
+    const records = splitBus(Contrib.personalContributions(contributionInput(s, true), CLASSROOM_OPTS).activity.records, s), items = records.map((rec) => itemOf(rec, s, rec._classroomField));
     const modules = MODULE_DEFS.map(([id, name]) => { const own = items.filter((i) => i.module === id); return { id, name, ...tally(own), lands: L.LANDS.filter((land) => own.some((i) => i.land === land)) }; });
     // 先把各活动组修约到 4 位再相加，与旧版“三项相加”的末位保持一致。
     const sum = (list) => r4(list.reduce((acc, m) => acc + (m.gha === null ? 0 : m.gha), 0)), dir = sum(modules);

@@ -72,7 +72,7 @@
       const net = next - base;
       const factor = discountRate === null ? 1 : (1 + discountRate) ** period;
       const present = net / factor;
-      const tolerance = Number.EPSILON * Math.max(Math.abs(cumulative), Math.abs(present));
+      const tolerance = Number.EPSILON * 64 * Math.max(1, Math.abs(cumulative), Math.abs(present), Math.abs(next), Math.abs(base));
       cumulative += present;
       if (Number.isFinite(tolerance) && Math.abs(cumulative) <= tolerance) cumulative = 0;
       if (!Number.isFinite(factor) || !Number.isFinite(cumulative)) {
