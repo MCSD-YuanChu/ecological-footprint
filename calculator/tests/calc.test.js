@@ -90,8 +90,8 @@ test('生物资源足迹：旧单产复现与新单产回退标注', () => {
 });
 
 test('生物承载力：账户系数不再乘均衡因子', () => {
-  const a = C.biocapacity({ crop: 100, forest: 100 }, { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', population: 100 });
-  const b = C.biocapacity({ crop: 100, forest: 100 }, { eqfSet: 'nfa-2026-derived', yfSet: 'account-gha-per-ha', population: 100 });
+  const a = C.biocapacity({ crop: 100, forest: 100, built: 0, fishing: 0, grazing: 0 }, { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', population: 100 });
+  const b = C.biocapacity({ crop: 100, forest: 100, built: 0, fishing: 0, grazing: 0 }, { eqfSet: 'nfa-2026-derived', yfSet: 'account-gha-per-ha', population: 100 });
   near(a.gha_by_land.crop, 100 * P.yf('china-2026-derived', 'crop') * P.eqf('nfa-2026-derived', 'crop'), 1e-9);
   near(b.gha_by_land.crop, 100 * P.yf('account-gha-per-ha', 'crop'), 1e-9);
   near(a.gha_per_capita_deducted, a.gha_per_capita * 0.88, 1e-12);
@@ -123,7 +123,7 @@ test('区域足迹：合成算例与缺项处理', () => {
     bio: [{ product: 'grain', amount: 10000000 }],
     energy: { fuels: { rawcoal: 10000 }, boundary: 'terminal', electricity_kWh: 5000000, gridFactor: 0.5306 },
     builtUp_ha: 1000,
-    areas: { crop: 5000, forest: 20000, built: 1000 }
+    areas: { crop: 5000, forest: 20000, built: 1000, grazing: 0, fishing: 0 }
   }, { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024' });
   assert.ok(res.ef_production.gha > 0 && res.bc.gha > 0);
   assert.ok(res.coverage.missing.indexOf('builtUp_ha') < 0);
@@ -185,12 +185,16 @@ test('个人足迹：高消费与低碳情形', () => {
 test('算例：三明 2020 原文复现与逐步修正', () => {
   const s = K.reproduce('sanming2020').steps;
   assert.strictEqual(s[0].ef_per_capita, 2.534);
+  assert.strictEqual(K.SANMING.paperNcv.fueloil, 50.2);
+  assert.strictEqual(K.SANMING.bio.find(item => item.product === 'poultry').amount, 34514410);
+  assert.strictEqual(s[0].deficit, 1.2905);
+  assert.ok(s[5].why.includes('若将'));
   assert.strictEqual(s[0].bc_deducted, 1.0943);
-  near(s[1].ef_per_capita, 2.5324, 0.0005, '由总量复算');
-  near(s[2].ef_per_capita, 2.9318, 0.0005, '统一人口');
+  assert.strictEqual(s[1].ef_per_capita, 2.5325, '采用表 3 所列燃料油 50.2 复算');
+  assert.strictEqual(s[2].ef_per_capita, 2.9319, '统一人口');
   near(s[3].bc_deducted, 1.5557, 0.001, '补乘均衡因子');
   assert.ok(s[4].bc_deducted > s[3].bc_deducted, '园地计入应提高承载力');
-  near(s[5].ef_per_capita - s[4].ef_per_capita, 0.1105, 0.001, '电力改正');
+  near(s[5].ef_per_capita - s[4].ef_per_capita, 0.1105, 0.001, '电力单位对照');
   assert.ok(s[6].ef_per_capita > s[5].ef_per_capita, '原煤改现行口径应提高足迹');
   assert.ok(s[7].notes.join('').indexOf('重复') >= 0, '上限情景必须提示重复计算');
 });
@@ -198,10 +202,10 @@ test('算例：三明 2020 原文复现与逐步修正', () => {
 test('算例：福建 2006—2010 表 1/2/3 复现与修正', () => {
   const fj = K.reproduce('fujian2006_2010', { year: 2010 });
   const row = fj.series[4];
-  near(row.ef_paper, 5.0102, 0.0002, '表 1 合计');
-  near(row.bc_paper, 0.47695, 0.00002, '表 2 合计');
-  near(row.deficit_from_unadjusted, 4.53321, 0.0002, '表 3 总赤字用未扣 12% 的承载力');
-  near(row.deficit_from_available, 4.59049, 0.0002, '改用可利用承载力');
+  assert.deepStrictEqual([row.ef_paper_table, row.ef_paper], [5.0102, 5.0103]);
+  assert.deepStrictEqual([row.bc_paper_table, row.bc_paper], [0.47695, 0.47696]);
+  assert.strictEqual(row.deficit_from_unadjusted, 4.53325);
+  assert.strictEqual(row.deficit_from_available, 4.59049);
   near(row.ef_fossil_fix, 3.4583, 0.0002, '单项修正');
   assert.ok(row.ef_full_fix > row.ef_fossil_fix, '完整对调修正应高于单项修正');
   const y2006 = fj.series[0];
@@ -217,13 +221,136 @@ test('算例：长汀 2000—2005 复现与内部矛盾', () => {
   assert.strictEqual(ct.steps[0].bc_deducted, 0.688);
   const notes = ct.steps[1].notes.join(' ');
   assert.ok(notes.indexOf('1.502') >= 0 && notes.indexOf('1.467') >= 0, '2005 年分项和与合计');
+  assert.ok(ct.steps[3].notes.join('').includes('正文 30.5%'));
+  const late = K.reproduce('changting2000_2005', { year: 2005 });
+  assert.strictEqual(late.steps[0].published_ef, 1.467);
+  assert.strictEqual(late.steps[0].ef_per_capita, 1.502);
+  assert.strictEqual(late.steps[0].bc_per_capita, null);
+  assert.deepStrictEqual(late.steps[2], ct.steps[2]);
   assert.ok(ct.steps[2].bc_per_capita < ct.steps[0].bc_per_capita, '牧草地均衡因子改正应降低承载力');
   assert.ok(ct.steps[4].notes.join('').indexOf('49.3') >= 0 || ct.steps[4].notes.join('').indexOf('49.2') >= 0, '反推人口');
 });
 
 test('算例：三明 2023 土地底表只算承载力', () => {
   const s = K.reproduce('sanming2023_landbase');
-  assert.ok(s.biocapacity.per_capita > 1);
+  assert.strictEqual(s.biocapacity.per_capita, null);
+  assert.ok(s.biocapacity.known_gha > 0);
+  assert.ok(s.biocapacity.missing.includes("areas.fishing"));
   assert.strictEqual(s.steps.length, 0);
-  assert.ok(s.note.indexOf('只能算承载力') >= 0);
+});
+
+test('成品糖用甘蔗、甜菜产量与精炼系数折算，手动和旧单产不重复折算', () => {
+  const kg = (1939782021.25 * 0.12 + 293624598.05 * 0.11) * 0.92 * 1000 / (26743910 + 4654093);
+  const sugar = [{ product: 'sugar', amount: 1 }];
+  const param = P.get('yield.fao-2024.sugar');
+  near(param.value, kg, 1e-8); assert.strictEqual(param.confidence, 'medium');
+  assert.ok(param.url.includes('faostat.fao.org') && param.note.includes('92%'));
+  near(C.bioFootprint(sugar).gha, 2.504584 / kg, 1e-10);
+  near(C.bioFootprint(sugar, { yieldSet: 'legacy-1990s' }).gha, 2.504584 / 4997, 1e-10);
+  near(C.bioFootprint(sugar, { yieldOverrides: { sugar: 1000 } }).gha, 2.504584 / 1000, 1e-10);
+  const p = C.personalFootprint({ food: { mode: 'detailed', amounts: { sugar: 1 } } });
+  near(p.by_module.food.items.find(x => x.product === 'sugar').gha, 2.504584 / kg, 1e-10);
+  assert.ok(p.params.some(x => x.id === 'yield.fao-2024.sugar'));
+  for (const yieldSet of ['legacy-1990s', 'fao-2024', 'legacy-1990s']) {
+    const region = C.regionalFootprint({ population: 100, bio: sugar }, { yieldSet });
+    const snapshot = region.params.find(item => item.id === `yield.${yieldSet}.sugar`);
+    assert.strictEqual(snapshot.value, region.bio_items[0].yield);
+  }
+});
+
+test('个人快速输入按人数补齐留空燃料，显式零和实际用量优先', () => {
+  for (const householdSize of [1, 2.52, 5]) {
+    const x = { householdSize, quick: { electricity: 1, goods: 1 }, housing: { naturalGas_m3: null, lpg_kg: null, coal_kg: null } };
+    const a = C.personalFootprint(x);
+    assert.strictEqual(a.total_gha, 3.57);
+    assert.strictEqual(a.by_module.housing.assumed_fuels.length, 3);
+    const z = C.personalFootprint({ ...x, housing: { naturalGas_m3: 0, lpg_kg: 0, coal_kg: 0 } });
+    assert.deepStrictEqual(z.by_module.housing.assumed_fuels, []);
+    near(z.by_module.housing.co2_t, 997 * 0.5306 / 1000, 0.00005);
+    assert.ok(z.total_gha < a.total_gha);
+  }
+});
+
+test('区域留空与明确零分开处理，面积缺项时所有情景不报总承载力和赤字', () => {
+  const zero = { crop: 0, grazing: 0, forest: 0, built: 0, fishing: 0 };
+  const calc = areas => C.regionalSensitivity({ population: 100, builtUp_ha: 0, energy: { electricity_kWh: 0, boundary: "terminal" }, areas });
+  for (const areas of [{}, { crop: 10 }, { ...zero, fishing: null }, { ...zero, orchard: null }, { ...zero, crop: null, orchard: 10 }]) {
+    const { base, rows } = calc(areas);
+    assert.strictEqual(base.bc.gha, null);
+    assert.strictEqual(base.deficit_per_capita, null);
+    assert.ok(base.coverage.missing.some(k => k.startsWith("areas.")));
+    assert.ok(rows.every(r => r.bc_per_capita === null && r.bc_deducted === null && r.deficit === null));
+  }
+  assert.strictEqual(calc({}).base.bc.known_gha, null);
+  assert.strictEqual(calc({ crop: 10 }).base.bc.gha_by_land.forest, null);
+  assert.strictEqual(calc(zero).base.bc.gha, 0);
+  assert.strictEqual(calc({ crop: 10 }).base.bc.known_gha, calc({ ...zero, orchard: 10 }).base.bc.gha);
+});
+
+test('三明统计年鉴禽蛋对照保留项目转录，规上工业能源单列', () => {
+  const comparison = K.reproduce("sanming2020").comparison;
+  near(comparison.original_bio, 0.79221982, 1e-7);
+  near(comparison.adjusted_bio, 0.71378883, 1e-7);
+  assert.strictEqual(K.SANMING.bio.find(x => x.product === "eggs").amount, 70093910);
+  assert.strictEqual(comparison.industrial_kWh, 10445390000);
+});
+
+test('个人实际用电与快速问卷的燃料估算一致，混合用量逐项处理', () => {
+  const housing = { electricity_kWh: 1994, naturalGas_m3: 0, lpg_kg: 50, coal_kg: null };
+  const actual = C.personalFootprint({ householdSize: 2, housing });
+  const quick = C.personalFootprint({ householdSize: 2, housing, quick: { goods: 1 } });
+  assert.deepStrictEqual(actual.by_module.housing, quick.by_module.housing);
+  assert.deepStrictEqual(actual.by_module.housing.assumed_fuels, [P.fuel('rawcoal').name]);
+  const fuels = actual.by_module.housing.detail.byFuel;
+  assert.deepStrictEqual(fuels.map(f => [f.fuelId, f.amount]), [['lpg', 0.05], ['rawcoal', 0.062]]);
+  for (const coal_kg of [-1, NaN, Infinity, '0']) {
+    assert.throws(() => C.personalFootprint({ housing: { ...housing, coal_kg }, quick: {} }), /coal_kg/);
+  }
+});
+
+test('区域食糖调入调出保留估算依据，手动单产快照不污染默认参数', () => {
+  const sugar = [{ product: 'sugar', amount: 10 }];
+  const input = { population: 100, bioImports: sugar, bioExports: sugar };
+  const regional = opts => C.regionalFootprint(input, opts);
+  const estimate = P.get('yield.fao-2024.sugar');
+  assert.strictEqual(regional().warnings.filter(w => w === estimate.note).length, 1);
+  const manual = regional({ yieldOverrides: { sugar: 1000 } });
+  const snapshot = manual.params.filter(p => p.id.endsWith('.sugar'));
+  assert.deepStrictEqual(snapshot.map(p => p.value), [1000]);
+  assert.match(snapshot[0].source, /手动|用户/);
+  assert.ok(!manual.warnings.includes(estimate.note));
+  assert.ok(regional().params.some(p => p.id === estimate.id && p.value === estimate.value));
+  const legacy = regional({ yieldSet: 'legacy-1990s' });
+  assert.ok(legacy.params.some(p => p.id === 'yield.legacy-1990s.sugar' && p.value === 4997));
+  const incomplete = C.regionalFootprint({ ...input, bioImports: [{ product: 'sugar', amount: null }] });
+  assert.strictEqual(incomplete.ef_consumption, null);
+  assert.ok(incomplete.coverage.missing.some(m => m.includes('bioImports') && m.includes('sugar')));
+});
+
+test('土地齐全时可单列承载力，需求缺项时所有情景暂停赤字，补零后恢复', () => {
+  const input = { population: 100, areas: { ...K.SANMING2023.areas, fishing: 0 }, builtUp_ha: 0,
+    bio: [{ product: 'grain', amount: 0 }], energy: { boundary: 'terminal', electricity_kWh: 0 } };
+  for (const partial of [{ energy: { boundary: 'terminal' } }, { energy: { boundary: 'primary' } },
+    { bio: [] }, { bio: [{ product: 'grain', amount: null }] }, { builtUp_ha: null }]) {
+    const { base, rows } = C.regionalSensitivity({ ...input, ...partial });
+    assert.ok(base.bc.gha > 0 && base.coverage.missing.length > 0);
+    assert.strictEqual(base.deficit_per_capita, null);
+    assert.strictEqual(base.deficit_per_capita_deducted, null);
+    assert.ok(rows.every(r => r.bc_deducted > 0 && r.deficit === null));
+  }
+  const full = C.regionalSensitivity(input);
+  assert.deepStrictEqual(full.base.coverage.missing, []);
+  assert.ok(full.rows.every(r => r.deficit === -r.bc_deducted));
+});
+
+test('长汀的年份输入和缓存保持一致，分项说明随年份更新', () => {
+  const id = 'changting2000_2005';
+  for (const [i, year] of K.CHANGTING.years.entries()) {
+    const { steps } = K.reproduce(id, { year: String(year) });
+    assert.deepStrictEqual(steps, K.reproduce(id, { year }).steps);
+    assert.strictEqual(steps[0].published_ef, K.CHANGTING.ef.total[i]);
+    assert.strictEqual(steps[0].bc_deducted, K.CHANGTING.bc[i]);
+    assert.ok(steps[0].notes.join('').includes(String(K.CHANGTING.bc[i])));
+    assert.strictEqual(steps[0].bc_by_land === null, year !== 2003);
+  }
 });

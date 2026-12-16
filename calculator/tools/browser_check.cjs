@@ -6,9 +6,9 @@ const nodePath = require('node:path');
 const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
-const PARAMS_VERSION = '2026.12.15.1';
-const APP_VERSION = '2026.12.16.9';
-const DEVTOOLS = process.env.EF_DEVTOOLS || 'http://127.0.0.1:9222';
+const PARAMS_VERSION = '2026.12.15.2';
+const APP_VERSION = '2026.12.16.10';
+const DEVTOOLS = process.env.EF_DEVTOOLS || `http://127.0.0.1:${process.env.EF_DEBUG_PORT || 9222}`;
 const FD_NAMES = ['建设用地', '碳足迹', '林地', '草地', '耕地', '渔业用地'];
 const FD_SCOPE = '完整生态足迹的六类组成示意，不是你的可核算足迹；图中区域大小只作示意，不代表比例。';
 const FD_FILM_FILE = nodePath.join(__dirname, '..', 'assets', 'ecological-footprint-diagram-animation.webp');
@@ -253,7 +253,7 @@ async function main() {
     assert.deepStrictEqual({ live: fd.live, count: fd.count, play: fd.play, playing: fd.playing, prevDisabled: fd.prevDisabled }, { live: 'polite', count: '1 / 6', play: '播放六类图解', playing: false, prevDisabled: true }, '图解默认停在第 1 类且不自动播放');
     assert.ok(fd.conceptNoValues, '六类图解、图片说明与短片说明不应出现百分比或 gha 数值；数值只出现在“你的计算结果”');
     const fdData = await evaluate(`(() => { ${fdQ} return ${fdResult}; })()`);
-    checkFdResult(fdData, { direct: '0.820', planets: '0.55', largest: '食物', modules: [['食物', '0.581 gha', '70.9%'], ['家庭能源', '0.238 gha', '29.1%'], ['出行', '0.000 gha', '0.0%']] }, '默认输入');
+    checkFdResult(fdData, { direct: '0.820', planets: '0.55', largest: '食物', modules: [['食物', '0.582 gha', '70.9%'], ['家庭能源', '0.238 gha', '29.1%'], ['出行', '0.000 gha', '0.0%']] }, '默认输入');
     assert.deepStrictEqual({ src: fd.film.src, inDetails: fd.film.inDetails, open: fd.film.open }, { src: 'assets/ecological-footprint-diagram-animation.webp', inDetails: true, open: false });
     assert.ok(fd.film.alt.includes('面积不按比例') && fd.film.summary.includes('动画短片'));
     const fdThird = await evaluate(`(async () => { ${fdQ} q('fd-step-2').click(); await new Promise((r) => setTimeout(r, 150)); return { text: q('fd-step-text').textContent, count: q('fd-count').textContent, current: q('fd-step-2').getAttribute('aria-current'), others: [0, 1, 3, 4, 5].filter((i) => q('fd-step-' + i).hasAttribute('aria-current')).length, spot: q('fd-spot-2').classList.contains('is-current'), spots: card.querySelectorAll('.fd-spot.is-current').length, land: card.dataset.current }; })()`);
@@ -315,7 +315,7 @@ async function main() {
     await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(400);
     assert.strictEqual(await evaluate(`__efTest.metric('direct')`), 0.82, '撤销后回到原值');
     const fdUndo = await evaluate(`(() => { ${fdQ} return ${fdResult}; })()`);
-    checkFdResult(fdUndo, { direct: '0.820', planets: '0.55', largest: '食物', modules: [['食物', '0.581 gha', '70.9%'], ['家庭能源', '0.238 gha', '29.1%'], ['出行', '0.000 gha', '0.0%']] }, '撤销后');
+    checkFdResult(fdUndo, { direct: '0.820', planets: '0.55', largest: '食物', modules: [['食物', '0.582 gha', '70.9%'], ['家庭能源', '0.238 gha', '29.1%'], ['出行', '0.000 gha', '0.0%']] }, '撤销后');
     await evaluate(`document.querySelector('.action-card [data-action="meat"]').click(); true`); await sleep(500);
     await load('#/classroom');
     const reloaded = await evaluate(`({ phase: document.getElementById('classroom-body').dataset.phase, direct: __efTest.metric('direct') })`);
@@ -479,7 +479,13 @@ async function main() {
     assert.ok(pFormText.includes('42.47 gCO₂/人公里') && pFormText.includes('30.48 gCO₂/人公里'), '个人研究版交通提示应给出具体系数');
     assert.ok(pFormText.includes('约 12718 元/人·年') && pFormText.includes('约 6359 元/人·年'), '商品与私人服务档位应给出具体消费支出金额');
     const pTotal = await evaluate(`__efTest.kpi('#personal-result')`);
-    assert.ok(pTotal > 3 && pTotal < 4, '全国平均个人结果应接近 2023 年账户人均值，实际 ' + pTotal);
+    assert.strictEqual(pTotal, 3.57, '全国平均应还原账户人均值');
+    assert.ok((await evaluate(`__efTest.text('#personal-result')`)).includes('按全国人均用量估算'));
+    await evaluate(`['管道天然气','液化石油气','生活用煤'].forEach(k => __efTest.set(k, 0)); true`); await sleep(300);
+    assert.ok((await evaluate(`__efTest.kpi('#personal-result')`)) < pTotal, '填零不回填燃料');
+    await evaluate(`__efTest.click('恢复默认输入'); true`); await sleep(300);
+    assert.strictEqual(await evaluate(`__efTest.kpi('#personal-result')`), 3.57);
+    await evaluate('__efTest.closeToasts()');
     await shot('01-personal-default');
     pass('个人默认快速问卷', { total_gha: pTotal });
     await evaluate(`__efTest.set('共同居住人数', '-1'); true`); await sleep(250);
@@ -489,7 +495,10 @@ async function main() {
     await evaluate(`__efTest.set('畜肉（猪牛羊）食用频率', 1.8); true`); await sleep(200);
     const pHigh = await evaluate(`__efTest.kpi('#personal-result')`);
     assert.ok(pHigh > pTotal, '提高肉类消费应提高足迹');
-    await evaluate(`__efTest.choose('家庭用电口径', 'actual'); __efTest.set('家庭年用电量', 6000); __efTest.choose('食物数据来源', 'detailed'); true`); await sleep(200);
+    await evaluate(`__efTest.choose('家庭用电口径', 'actual'); true`); await sleep(200);
+    const emptyMeter = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.by_module.housing.electricity_kWh, r.missing.includes('electricity'), r.by_module.housing.assumed_fuels.length])`);
+    assert.deepStrictEqual(emptyMeter, [null, true, 3]);
+    await evaluate(`__efTest.set('家庭年用电量', 6000); __efTest.choose('食物数据来源', 'detailed'); true`); await sleep(200);
     await evaluate(`(() => { ['粮食（原粮）', '肉类'].forEach((name, i) => { const row = document.querySelector('#personal-form tr[data-product="' + name + '"]'); if (!row) throw new Error('找不到食品：' + name); const el = row.querySelector('input'); el.value = String([100, 20][i]); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('blur')); }); return true; })()`); await sleep(300);
     const pDetailed = await evaluate(`({ text: __efTest.text('#personal-result'), total: __efTest.kpi('#personal-result') })`);
     assert.ok(pDetailed.text.includes('食物（清单法）') && pDetailed.text.includes('参数快照'));
@@ -501,11 +510,31 @@ async function main() {
     const printed = await evaluate(`window.__printed = 0; window.print = () => { window.__printed += 1; }; document.getElementById('btn-print').click(); ({ printed: window.__printed, length: document.getElementById('print-area').innerText.length })`);
     assert.strictEqual(printed.printed, 1);
     assert.ok(printed.length > 100);
+    for (const set of ['legacy-1990s', 'fao-2024']) {
+      await evaluate(`__efTest.set('世界单产集', '${set}', '#personal-form'); true`);
+      const sugar = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.yieldSet, r.params.find(p => p.id === 'yield.' + r.yieldSet + '.sugar').value, r.by_module.food.items.find(i => i.product === 'sugar').yield])`);
+      assert.strictEqual(sugar[0], set);
+      assert.strictEqual(sugar[1], sugar[2]);
+    }
     pass('个人 JSON 导出与打印', { exported: pExport, printed });
 
     // 10. 区域（原第 7—8 条路径）+ 预置撤销
     await go('regional');
-    await evaluate(`__efTest.click('载入三明 2020 原文数据'); true`); await sleep(500);
+    const blank = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.bc.gha, r.deficit_per_capita_deducted, r.coverage.missing.includes('areas.forest')])`);
+    assert.deepStrictEqual(blank, [null, null, true]);
+    assert.ok(!(await evaluate(`__efTest.text('#regional-result')`)).includes('生态赤字'));
+    await evaluate(`__efTest.click('载入三明 2023 土地底表'); true`); await sleep(300);
+    assert.ok((await evaluate(`__efTest.text('#regional-result')`)).includes('缺少渔场/内陆水域面积'));
+    const landPrint = await evaluate(`(() => { document.getElementById('btn-print').click(); return document.getElementById('print-area').innerText; })()`);
+    assert.ok(landPrint.includes('已知地类小计') && landPrint.includes('暂不计算总承载力和赤字'));
+    await evaluate(`__efTest.set('水域（渔场/内陆水域）', '0'); true`); await sleep(300);
+    const supplied = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.bc.per_capita, r.bc.missing, r.deficit_per_capita_deducted, r.ef_production.missing])`);
+    assert.deepStrictEqual(supplied, [1.6386, [], null, ['electricity', 'bio']]);
+    assert.ok((await evaluate(`__efTest.text('#regional-result')`)).includes('需求待补'));
+    await evaluate('__efTest.closeToasts(); __efTest.click("清空"); true'); await sleep(300);
+    await evaluate('__efTest.closeToasts(); __efTest.click("载入三明 2023 土地底表"); true'); await sleep(300);
+    await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(300);
+    await evaluate(`__efTest.click('载入三明 2020 转录数据'); true`); await sleep(500);
     let rText = await evaluate(`__efTest.text('#regional-result')`);
     assert.ok(rText.includes('三明市') && rText.includes('2020 年'));
     assert.ok(rText.includes('未提供调入调出数据'));
@@ -513,11 +542,14 @@ async function main() {
     assert.ok(rText.includes('原煤、洗精煤、焦炭同时列入'));
     await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(400);
     assert.strictEqual(await evaluate(`__efTest.field('区域名称').value`), '', '撤销预置后恢复原输入');
-    await evaluate(`__efTest.click('载入三明 2020 原文数据'); true`); await sleep(500);
+    await evaluate(`__efTest.click('载入三明 2020 转录数据'); true`); await sleep(500);
     await shot('03-regional-production');
     pass('区域生产口径（三明 2020 预置）与撤销', { has_sensitivity: true, has_duplicate_warning: true, undo: true });
     await evaluate(`document.querySelector('#regional-form [data-section=trade]').open = true; __efTest.click('添加调入行'); true`); await sleep(200);
-    await evaluate(`(() => { const el = document.querySelector('#regional-form [data-list=imports] input'); el.value = '100000000'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('blur')); return true; })()`); await sleep(400);
+    await evaluate(`__efTest.set('数量（kg 或 m³）', 0, '#regional-form [data-list=imports]'); true`); await sleep(300);
+    const zeroTrade = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => r.ef_consumption?.gha === r.ef_production.gha)`);
+    assert.ok(zeroTrade, '显式填 0 应保留消费口径');
+    await evaluate(`__efTest.set('数量（kg 或 m³）', 100000000, '#regional-form [data-list=imports]'); true`); await sleep(300);
     rText = await evaluate(`__efTest.text('#regional-result')`);
     assert.ok(rText.includes('消费口径人均足迹'));
     assert.ok(rText.includes('只调整了生物资源项'));
@@ -529,16 +561,22 @@ async function main() {
     // 11. 算例（原第 9—10 条路径）
     await go('cases');
     let caseText = await evaluate(`__efTest.text('#tab-cases')`);
-    assert.ok(caseText.includes('三明市 2020 年') && caseText.includes('供给侧补乘均衡因子'));
+    assert.ok(caseText.includes('三明市 2020 年') && caseText.includes('0.7138') && caseText.includes('已核对期刊原表') && caseText.includes('供给侧补乘均衡因子'));
     await evaluate(`document.querySelector('[data-case=fujian2006_2010]').click(); true`); await sleep(250);
     await evaluate(`__efTest.choose('年份', '2010'); true`); await sleep(250);
     caseText = await evaluate(`__efTest.text('#tab-cases')`);
     assert.ok(caseText.includes('完整对调修正') && caseText.includes('4.18%'));
+    assert.ok(['足迹分项和', '5.0102', '5.0103', '0.47695', '0.47696', '4.59049'].every(s => caseText.includes(s)));
     pass('福建算例逐步修正与五年序列', { has_cagr: true, has_full_fix: true });
     await shot('05-cases-fujian');
     await evaluate(`document.querySelector('[data-case=changting2000_2005]').click(); true`); await sleep(250);
     caseText = await evaluate(`__efTest.text('#tab-cases')`);
     assert.ok(caseText.includes('2005 年差 0.035') && caseText.includes('残差自由度为零'));
+    await evaluate(`__efTest.choose('年份', '2005'); true`);
+    assert.ok((await evaluate(`__efTest.text('#case-result')`)).includes('2005 年可利用承载力为 0.693'));
+    await evaluate(`document.querySelector('[data-case=sanming2023_landbase]').click(); true`);
+    const casePrint = await evaluate(`(() => { document.getElementById('btn-print').click(); return document.getElementById('print-area').innerText; })()`);
+    assert.ok(casePrint.includes('已知地类承载力小计') && casePrint.includes('缺水域面积'));
     pass('长汀算例内部一致性检查', { has_2005_difference: true, has_regression_caveat: true });
 
     // 12. 参数库（原第 11 条路径）：检索时焦点不丢失

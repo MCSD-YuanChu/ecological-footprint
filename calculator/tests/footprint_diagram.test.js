@@ -58,8 +58,8 @@ test('生态足迹示意图：静态图为冻结版本 1536×1024，各类热点
 test('生态足迹示意图：在 Node 中只提供数据与结果摘要，摘要随 ClassroomResult 变化，构建 DOM 时明确报错', () => {
   const pick = (s) => ({ direct: s.direct, planets: s.planets, largest: s.largest, headline: s.headline, modules: s.modules.map((m) => [m.id, m.name, m.gha, m.share]) });
   const base = K.calculate(K.DEFAULTS);
-  assert.deepStrictEqual([base.direct_gha, base.planets], [0.8196, 0.5538]);
-  assert.deepStrictEqual(pick(D.summarize(base)), { direct: '0.820', planets: '0.55', largest: '食物', headline: '可核算足迹 0.820 gha/年 · 0.55 个地球当量', modules: [['food', '食物', '0.581', '70.9%'], ['housing', '家庭能源', '0.238', '29.1%'], ['transport', '出行', '0.000', '0.0%']] });
+  assert.deepStrictEqual([base.direct_gha, base.planets], [0.8199, 0.5540]);
+  assert.deepStrictEqual(pick(D.summarize(base)), { direct: '0.820', planets: '0.55', largest: '食物', headline: '可核算足迹 0.820 gha/年 · 0.55 个地球当量', modules: [['food', '食物', '0.582', '70.9%'], ['housing', '家庭能源', '0.238', '29.1%'], ['transport', '出行', '0.000', '0.0%']] });
   D.summarize(base).modules.forEach((m, i) => { assert.strictEqual(m.ratio, base.modules[i].share, '构成条宽度应直接来自 share：' + m.name); });
   const noMeat = K.calculate({ ...K.DEFAULTS, meat: 0 });
   assert.deepStrictEqual(pick(D.summarize(noMeat)), { direct: '0.662', planets: '0.45', largest: '食物', headline: '可核算足迹 0.662 gha/年 · 0.45 个地球当量', modules: [['food', '食物', '0.424', '64.0%'], ['housing', '家庭能源', '0.238', '36.0%'], ['transport', '出行', '0.000', '0.0%']] }, '摘要应随输入重新计算，而不是常量');

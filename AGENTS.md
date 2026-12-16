@@ -13,7 +13,7 @@
 
 ```bash
 cd calculator
-node --test                        # 单元与属性测试，当前 58 项
+node --test                        # 单元与属性测试，当前 66 项
 node tools/build_accounts.js       # 由基线 JSON 重新生成 accounts_2026.js
 python3 tools/build_footprint_animation.py  # 由示意图重建课堂动画（需 Pillow）
 node tools/browser_check.cjs       # 需本地服务与 Chromium，见 README

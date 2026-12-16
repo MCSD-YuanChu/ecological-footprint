@@ -6,7 +6,7 @@
 }(typeof self !== 'undefined' ? self : this, function (accounts) {
   'use strict';
 
-  const VERSION = '2026.12.15.1';
+  const VERSION = '2026.12.15.2';
   const registry = Object.create(null);
   const allList = [];
   const byConf = { high: [], medium: [], low: [], missing: [] };
@@ -35,7 +35,8 @@
     ['meeElecCf2024', '生态环境部等《关于发布2024年电力碳足迹因子数据的公告》官方解读', 'https://mee.gov.cn/ywdt/zbft/202510/t20251024_1130763.shtml'],
     ['ghgGuide2025', '生态环境部《省级温室气体清单编制指南（2025 年版）》表 2.2 与正文', 'https://www.mee.gov.cn/xxgk2018/xxgk/xxgk05/202601/W020260104720924663816.pdf'],
     ['gb2589', 'GB/T 2589 综合能耗计算通则参考热值（经戚晓芳文转引，未核原文）', ''],
-    ['faoOwid', 'FAO 2024 年世界平均单产（经 Our World in Data 发布）', 'https://ourworldindata.org/grapher/key-crop-yields.csv?country=~OWID_WRL'],
+    ['faoQcl', 'FAOSTAT 作物与畜产品（QCL），World，2024 年', 'https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip'],
+    ['faoConversion', 'FAO Technical Conversion Factors，中国大陆表，第 359 页', 'https://www.fao.org/fileadmin/templates/ess/documents/methodology/tcf.pdf#page=371'],
     ['wbCereal', 'World Bank 转引 FAO：世界谷物单产', 'https://api.worldbank.org/v2/country/WLD/indicator/AG.YLD.CREL.KG?format=json&date=2022:2025'],
     ['nbsFoodNational2024', '国家统计局《中国统计年鉴2025》表 6-4 全国居民人均主要食品消费量（2024 年）', 'https://www.stats.gov.cn/sj/ndsj/2025/html/C06-04.jpg'],
     ['nbsFoodUrban2024', '国家统计局《中国统计年鉴2025》表 6-9 城镇居民人均主要食品消费量（2024 年）', 'https://www.stats.gov.cn/sj/ndsj/2025/html/C06-09.jpg'],
@@ -98,12 +99,16 @@
       Object.fromEntries(LAND5.map((l) => [l, c23[l]])))
   };
 
+  // 世界两种糖料的产量（吨）和收获面积（公顷），配合 FAO 中国大陆技术系数估算精炼糖当量。
+  const sugarKgPerHa = (1939782021.25 * 0.12 + 293624598.05 * 0.11) * 0.92 * 1000 / (26743910 + 4654093);
+  const sugarNote = `食糖按精炼糖当量估算。FAOSTAT 2024 年世界甘蔗和甜菜（156、157）产量及收获面积，按甘蔗 12%、甜菜 11% 出糖率和 92% 精炼率折算。系数取自 ${SRC.faoConversion.name}，与世界实际加工结构可能不同。${SRC.faoConversion.url}`;
+
   const PRODUCTS = [
     ['grain', '粮食（原粮）', 'crop', 'kg', 2744, 4205.8, 'FAO 2024 年世界谷物单产；粮食含谷物、薯类、豆类，口径不完全一致。', [124.4, 106.7, 148.6], 0.9835, 'CFLCAD 谷物 1.016、豆类 0.832、薯类 0.291 按 2024 年消费构成加权', '谷物 110.6、薯类 2.9、豆类 10.8（全国，kg/人·年）'],
     ['oil', '食用油', 'crop', 'kg', 431, 747.7, 'FAO 2024 年油料作物“油当量”单产，不是油籽原重；与旧值口径不同。', [9.7, 9.2, 10.4], 1.822, 'CFLCAD 油脂'],
     ['vegetables', '蔬菜及食用菌', 'crop', 'kg', 18000, 19822.6, 'FAO 2024 年蔬菜单产；食用菌未单列。', [108.6, 108.5, 108.9], 0.266, 'CFLCAD 蔬菜（菌藻 0.930 未计入）'],
     ['fruit', '鲜瓜果', 'crop', 'kg', 18000, 13937.1, 'FAO 2024 年水果单产。', [61.6, 67.5, 53.5], 0.353, 'CFLCAD 水果'],
-    ['sugar', '食糖', 'crop', 'kg', 4997, 70901.2, 'FAO 2024 年糖料作物单产；折成食糖需除以提取率（约 0.1），直接使用会严重低估。', [1.1, 0.9, 1.3], null, '未查到食糖的消费端生命周期系数'],
+    ['sugar', '食糖', 'crop', 'kg', 4997, sugarKgPerHa, sugarNote, [1.1, 0.9, 1.3], null, '未查到食糖的消费端生命周期系数'],
     ['eggs', '蛋类', 'crop', 'kg', 400, null, '无公开统一单产；账户按饲料转化率与草地/耕地拆分计算。沿用文献旧值。', [14.1, 13.9, 14.4], 2.890, 'CFLCAD 蛋'],
     ['meat', '肉类', 'grazing', 'kg', 107, null, '无公开统一单产。文献把猪牛羊肉全部记为草地；账户把精饲料记入耕地、仅放牧部分记入草地，此处沿用文献口径会高估草地、低估耕地。', [38.1, 37.9, 38.6], 5.134, 'CFLCAD 畜肉类别均值（分猪牛羊系数未查到）', '猪肉 28.1、牛肉 3.9、羊肉 1.8、其他 4.3（全国，kg/人·年）'],
     ['poultry', '禽类', 'grazing', 'kg', 764, null, '无公开统一单产；禽类主要靠粮食饲料，记为草地属地类归属错误，沿用文献口径。', [12.5, 12.8, 12.2], 3.784, 'CFLCAD 禽肉'],
@@ -118,15 +123,15 @@
   });
 
   const YIELD_SETS = {
-    'legacy-1990s': { id: 'legacy-1990s', label: '1990 年代世界平均单产（三篇论文沿用）', dataYear: 1993, source: SRC.wack1999.name + '；数值取自三篇福建论文所列', url: SRC.wack1999.url, confidence: 'medium', note: '长汀文注明采用 FAO 1993 年世界平均产量；三明文列出同组数值。', yields: {} },
-    'fao-2024': { id: 'fao-2024', label: 'FAO 2024 年世界平均单产（经 Our World in Data）', dataYear: 2024, source: SRC.faoOwid.name, url: SRC.faoOwid.url, confidence: 'high', note: '畜产品、水产品、木材无公开统一单产，回退到旧值并在结果中标注。', yields: {} }
+    'legacy-1990s': { id: 'legacy-1990s', label: '1990 年代世界平均单产（项目历史算例）', dataYear: 1993, source: SRC.wack1999.name + '；数值取自三篇福建论文所列', url: SRC.wack1999.url, confidence: 'medium', note: '长汀文注明采用 FAO 1993 年世界平均产量；三明文列出同组数值。', yields: {} },
+    'fao-2024': { id: 'fao-2024', label: 'FAOSTAT 2024 世界单产与食糖折算值', dataYear: 2024, source: SRC.faoQcl.name, url: SRC.faoQcl.url, confidence: 'medium', note: '食糖按精炼糖当量估算。畜产品、水产品、木材无公开统一单产，回退到旧值并在结果中标注。', yields: {} }
   };
   const FOOD_META = [['national', SRC.nbsFoodNational2024, '6-4', '全国居民'], ['urban', SRC.nbsFoodUrban2024, '6-9', '城镇居民'], ['rural', SRC.nbsFoodRural2024, '6-14', '农村居民']];
   const PRODUCT_MAP = Object.create(null);
   for (const p of PRODUCTS) {
     PRODUCT_MAP[p.id] = p;
-    YIELD_SETS['legacy-1990s'].yields[p.id] = P(`yield.legacy-1990s.${p.id}`, p.legacy, p.unit + '/hm2', 1993, YIELD_SETS['legacy-1990s'].source, YIELD_SETS['legacy-1990s'].url, 'medium', p.faoNote);
-    YIELD_SETS['fao-2024'].yields[p.id] = P(`yield.fao-2024.${p.id}`, p.fao, p.unit + '/hm2', 2024, SRC.faoOwid.name, SRC.faoOwid.url, p.fao === null ? 'missing' : 'high', p.faoNote);
+    YIELD_SETS['legacy-1990s'].yields[p.id] = P(`yield.legacy-1990s.${p.id}`, p.legacy, p.unit + '/hm2', 1993, YIELD_SETS['legacy-1990s'].source, YIELD_SETS['legacy-1990s'].url, 'medium', '历史复算用单产，未作现代加工转换。');
+    YIELD_SETS['fao-2024'].yields[p.id] = P(`yield.fao-2024.${p.id}`, p.fao, p.unit + '/hm2', 2024, SRC.faoQcl.name, SRC.faoQcl.url, p.fao === null ? 'missing' : p.id === 'sugar' ? 'medium' : 'high', p.faoNote);
     if (p.baseline) {
       for (const [k, src, tab, grp] of FOOD_META) {
         P(`food.${p.id}.${k}`, p.baseline[k], 'kg/人·年', 2024, src.name, src.url, 'high', (p.parts ? p.parts + '；' : '') + '国家统计局住户收支与生活状况调查；不含居民在外饮食服务中消费的食品。',
