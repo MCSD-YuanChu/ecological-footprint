@@ -29,7 +29,7 @@ test('教材名称映射到历史 ID，实际供给仅五类', () => {
   assert.ok(L.LAND_META.carbon.aliases.includes('森林碳吸收'));
   assert.ok(L.LAND_META.fishing.aliases.includes('渔场'));
 });
-test('完整个人清单按来源独立复算六类，研究估计保留历史校准', () => {
+test('完整个人清单按来源独立复算六类，研究估计剔除同类重叠', () => {
   const input = complete(), result = personalContributions(input);
   const { activity, research, traceable_coverage } = result;
   const fuel = (id, amount) => amount * P.value(`fuel.${id}.ncv`) / 1000 * P.value(`fuel.${id}.cc`) * P.value(`fuel.${id}.ox`) * 44 / 12;
@@ -41,10 +41,12 @@ test('完整个人清单按来源独立复算六类，研究估计保留历史�
   for (const land of L.LANDS) near(activity.by_land[land].total_gha, expected[land]);
   conserved(activity); conserved(research);
   assert.equal(L.round(research.total_gha), Personal.personalFootprint(input).total_gha);
-  near(traceable_coverage, (activity.total_gha - expected.built - expected.forest) / research.total_gha);
+  near(traceable_coverage, activity.total_gha / research.total_gha);
+  near(Personal.personalFootprint(input).traceable_coverage, traceable_coverage);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), result);
-  assert.equal(research.records.filter(r => r.kind === 'baseline').length, 2);
-  assert.equal(research.records.filter(r => r.kind === 'allocation').length, 6);
+  assert.equal(research.records.filter(r => r.kind === 'baseline').length, 0);
+  assert.equal(research.records.filter(r => r.kind === 'allocation').length, 4);
+  for (const land of ['forest', 'built']) near(research.by_land[land].total_gha, expected[land]);
   for (const item of activity.records) {
     assert.ok(item.unit && item.question && item.period === 'year' && item.formula && item.method === 'measured');
     assert.ok(item.factors.length && item.factors.every(f => f.source && Object.hasOwn(f, 'dataYear')));
@@ -88,17 +90,25 @@ test('缺系数、共享分母或消费倍率时保留待补；档位、基线�
     const target = id === 'housing.floor_m2' ? sample.housing : sample;
     const key = id.split('.').at(-1);
     target[key] = 0;
-    const zero = personalContributions(sample).activity;
+    const { activity: zero, research: zeroResearch } = personalContributions(sample);
+    assert.ok(zeroResearch.total_gha > 0);
     assert.equal(row(zero, id).status, 'known');
     assert.equal(row(zero, id).gha, 0);
     assert.deepEqual(zero.missing, []);
     assert.equal(zero.total_gha, total);
     target[key] = 1;
-    const positive = personalContributions(sample).activity;
+    const { activity: positive, research, traceable_coverage } = personalContributions(sample);
     assert.equal(row(positive, id).status, 'missing');
     assert.equal(row(positive, id).gha, null);
     assert.deepEqual(positive.missing, [id]);
     assert.equal(positive.total_gha, null);
+    const land = row(positive, id).land;
+    assert.equal(positive.known_gha, total);
+    assert.equal(positive.by_land[land].known_gha, zero.by_land[land].known_gha);
+    assert.equal(research.by_land[land].total_gha, null);
+    assert.equal(research.total_gha, null);
+    assert.equal(research.known_gha, zeroResearch.total_gha);
+    assert.equal(traceable_coverage, null);
   }
   input.builtUsers = null; input.householdSize = 0;
   const { activity } = personalContributions(input);
@@ -112,7 +122,7 @@ test('缺系数、共享分母或消费倍率时保留待补；档位、基线�
   const fish = row(result.activity, 'food.fish');
   assert.equal(fish.method, 'band'); assert.equal(fish.amount, 2 * P.value('food.fish.national'));
   const variable = result.activity.by_land.carbon.total_gha - row(result.activity, 'housing.electricity_kWh').gha;
-  near(result.traceable_coverage, variable / result.research.total_gha);
+  near(result.traceable_coverage, (variable + result.activity.by_land.built.total_gha + result.activity.by_land.forest.total_gha) / result.research.total_gha);
   delete quick.goodsLevel;
   assert.equal(personalContributions(quick).research.total_gha, null);
   input.quick = { electricity: 1 }; input.householdSize = 3; input.housing.electricity_kWh = null;
@@ -153,4 +163,18 @@ test('区域生产六类、消费调入调出和供给五类可分别反算，�
   input.bio.push({ product: 'fish', amount: 0 }); input.areas.built = 0; input.energy.electricity_kWh = 0;
   conserved(regionalContributions(input).production);
   assert.equal(regionalContributions(input).supply.by_land.built.total_gha, 0);
+});
+
+test('详细清单全国参照、家庭人数默认值与本人实测覆盖分列', () => {
+  const input = complete();
+  input.area = 'urban'; input.food.amounts.fish = null; input.food.references = { fish: true };
+  const r = personalContributions(input), fish = row(r.activity, 'food.fish');
+  assert.equal(fish.amount, P.value('food.fish.national'));
+  assert.equal(fish.method, 'national');
+  assert.equal(fish.factors[0].id, 'food.fish.national');
+  near(r.traceable_coverage, (r.activity.total_gha - fish.gha) / r.research.total_gha);
+  near(Personal.personalFootprint(input).traceable_coverage, r.traceable_coverage);
+  input.householdConfirmed = false;
+  assert.equal(row(personalContributions(input).activity, 'housing.electricity_kWh').gha, null);
+  assert.ok(Personal.personalFootprint(input).traceable_coverage < r.traceable_coverage);
 });
