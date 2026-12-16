@@ -49,7 +49,7 @@
     ];
     return el('div', { class: 'stack-col' }, [
       U.dataTable([{ label: '地类' }, { label: '需求在哪里填' }, { label: '供给在哪里填' }], rows.map(([land, demand, supply]) => [C.LAND_DISPLAY_NAMES[land], demand, supply]), { class: 'guide-table', label: '六类录入指引' }),
-      el('p', { class: 'field-hint', text: '调入调出只调整生物资源的消费口径。某类确无产出请录入 0；没有该类数据行按缺项处理，不用 0 补缺。' })
+      el('p', { class: 'field-hint', text: '调入调出只调整生物资源的消费口径。某类确无产出请录入 0；没有该类数据行或数量留空都按缺项处理，不用 0 补缺；不需要的行请删除。' })
     ]);
   }
   function renderRegional(page) {
@@ -112,8 +112,8 @@
         el('div', { class: 'field' }, [el('span', { class: 'field-label', text: '预置数据' }), el('div', { class: 'page-actions' }, PRESETS.map(([lb, make]) => U.button({ text: lb, kind: 'ghost', size: 'sm', onClick: () => { const snap = Object.keys(rErrors).length && rCityValid ? clone(rCityValid.draft) : clone(regional); regional = make(); renderRegional(page); U.toast(`已${lb}。`, { action: { label: '撤销', run: () => restore(snap) } }); } }))), el('span', { class: 'field-hint', text: '载入或清空会覆盖当前输入，可在提示中撤销。' })])
       ]),
       U.section({ id: 'guide', title: '六类录入指引', sub: '需求六类、供给五类分别在哪里填', icon: 'layers' }, [sixClassGuide()]),
-      U.section({ id: 'bio', title: '生物资源产量（需求 · 生产）', sub: '每行标出产品地类；空白行不计，某类确无产量请填 0', icon: 'leaf', open: true }, [rowList(g.bio, 'bio', '添加一行')]),
-      U.section({ id: 'trade', title: '调入 / 调出（需求 · 消费）', sub: '只调整生物资源；提供后才给消费口径', icon: 'layers', open: g.imports.length > 0 || g.exports.length > 0 }, [el('h4', { class: 'subhead', text: '调入' }), rowList(g.imports, 'imports', '添加调入行'), el('h4', { class: 'subhead', text: '调出' }), rowList(g.exports, 'exports', '添加调出行')]),
+      U.section({ id: 'bio', title: '生物资源产量（需求 · 生产）', sub: '每行标出产品地类；数量留空的行列为缺项，确无产量填 0，不需要的行请删除', icon: 'leaf', open: true }, [rowList(g.bio, 'bio', '添加一行')]),
+      U.section({ id: 'trade', title: '调入 / 调出（需求 · 消费）', sub: '只调整生物资源；各行数量齐全后才给消费口径', icon: 'layers', open: g.imports.length > 0 || g.exports.length > 0 }, [el('h4', { class: 'subhead', text: '调入' }), rowList(g.imports, 'imports', '添加调入行'), el('h4', { class: 'subhead', text: '调出' }), rowList(g.exports, 'exports', '添加调出行')]),
       U.section({ id: 'energy', title: '能源（需求 · 碳足迹）', sub: '口径、电力与分品种燃料；碳吸收地没有供给', icon: 'bolt', open: true }, [U.segmented({ field: '能源口径', value: g.boundary, options: [['primary', '一次能源口径'], ['terminal', '终端口径']], hint: '一次能源口径含发电用燃料，电力不再单计；终端口径只计终端化石燃料，电力按排放因子计。两者同时给会重复计算。', onChange: (v) => { g.boundary = v; changed(); } }).node, U.selectField({ label: '电网因子（kgCO₂/kWh）', options: GRID_OPTS, value: String(g.gridFactor), onChange: (v) => { g.gridFactor = parseFloat(v); changed(); } }).node, num(g, 'electricity_kWh', { label: '用电量', unit: 'kWh', hint: '终端口径必填；一次能源口径下会被忽略并提示' }), U.disclosure(`分品种燃料（${P.FUELS.length} 种，含未查到热值的品种）`, 'flame', [U.dataTable([{ label: '燃料' }, { label: '数量' }, { label: '热值 · 含碳量 · 氧化率' }], fuelRows, { class: 'fuel-table', label: '分品种燃料' })], Object.keys(g.fuels).length > 0)]),
       U.section({ id: 'land', title: '土地面积（供给五类，hm²）', sub: '无该地类填 0，未知留空。耕地和园地分开填写。', icon: 'globe', open: true }, [el('div', { class: 'row3' }, [num(g.areas, 'crop', { label: '耕地', prefix: 'area.' }), num(g.areas, 'orchard', { label: '园地（并入耕地）', prefix: 'area.' }), num(g.areas, 'forest', { label: '林地', prefix: 'area.' })]), el('div', { class: 'row3' }, [num(g.areas, 'grazing', { label: '草地', prefix: 'area.' }), num(g.areas, 'fishing', { label: '水域（渔场/内陆水域）', prefix: 'area.' }), num(g.areas, 'built', { label: '建设用地（承载力）', prefix: 'area.' })]), num(g, 'builtUp_ha', { label: '建设用地（需求侧压占面积）', hint: '缺省时列为缺项，不填零' })]),
       economicSection,
@@ -138,13 +138,22 @@
     return U.notice('warn', '土地面积不完整', `缺少${names.join('、')}面积。${subtotal}暂不计算总承载力和赤字。无该地类请填 0。`);
   }
   const PRODUCTION_MISSING_LABELS = { bio: '生物资源数量', fuels: '一次能源用量', electricity: '终端用电量', builtUp_ha: '建设用地压占面积' };
-  const productionMissingLabel = (key) => PRODUCTION_MISSING_LABELS[key] || (key.startsWith('bio.') && LAND_META[key.slice(4)] ? LAND_META[key.slice(4)].name + '产品（没有数据行）' : key);
+  const productionMissingLabel = (key) => {
+    if (PRODUCTION_MISSING_LABELS[key]) return PRODUCTION_MISSING_LABELS[key];
+    if (key.startsWith('bio.') && LAND_META[key.slice(4)]) return LAND_META[key.slice(4)].name + '产品（没有数据行）';
+    if (key.startsWith('fuels.') && P.fuel(key.slice(6))) return P.fuel(key.slice(6)).name + '用量（未填）';
+    return P.product(key) ? P.product(key).name + '数量（该行未填）' : key;
+  };
+  const TRADE_FLOW_LABELS = { bioImports: '调入', bioExports: '调出' };
+  const tradeGaps = (res) => (res.coverage && res.coverage.missing ? res.coverage.missing : []).filter((key) => /^bio(Imports|Exports)\./.test(key));
+  const tradeGapLabel = (key) => { const dot = key.indexOf('.'), product = P.product(key.slice(dot + 1)); return TRADE_FLOW_LABELS[key.slice(0, dot)] + (product ? product.name : key.slice(dot + 1)); };
   function appendRegionalNotices(node, res, period) {
     if (res.bc.missing.length) node.appendChild(landNotice(res, period));
-    const keys = res.ef_production.missing, classGap = keys.some((key) => key.startsWith('bio.'));
-    if (keys.length) node.appendChild(U.notice('warn', '生产足迹仅为已知项小计', `缺少${keys.map(productionMissingLabel).join('、')}，暂不判断赤字或盈余，也不计算压力倍数和经济强度。${classGap ? '某类确无产量请添加该类产品行并填 0。' : ''}`));
+    const keys = res.ef_production.missing, classGap = keys.some((key) => key.startsWith('bio.')), blankRow = keys.some((key) => !!P.product(key)), trade = tradeGaps(res);
+    if (keys.length) node.appendChild(U.notice('warn', '生产足迹仅为已知项小计', `缺少${keys.map(productionMissingLabel).join('、')}，暂不判断赤字或盈余，也不计算压力倍数和经济强度。${classGap ? '某类确无产量请添加该类产品行并填 0。' : ''}${blankRow ? '数量留空的行列为缺项：确无产量填 0，不需要的行请删除。' : ''}`));
+    if (trade.length) node.appendChild(U.notice('warn', '消费口径暂不可用', `${trade.map(tradeGapLabel).join('、')}数量未填，暂不给消费口径足迹和消费口径强度；确无调入调出请填 0，不需要的行请删除。`));
   }
-  const regionalRows = rows => rows.filter(b => b.amount !== null).map(b => ({ ...b }));
+  const regionalRows = (rows) => rows.map((row) => ({ ...row }));
   const cityOpts = (opts) => ({ ...opts, requireLandClasses: true });
   const regionalInput = (g) => ({ name: g.name, year: g.year, population: g.population, popType: g.popType,
     bio: regionalRows(g.bio), bioImports: regionalRows(g.imports), bioExports: regionalRows(g.exports),
@@ -163,7 +172,7 @@
       const side = econ[key], metrics = side.metrics, unavailable = side.missing.includes('ef_' + key), own = side.missing.filter((item) => !shared.includes(item) && !(unavailable && item === 'ef'));
       return el('div', { class: 'econ-basis', 'data-econ-basis': key }, [
         el('h4', { class: 'subhead', text: title + (econ.defaultBasis === key ? '（默认口径）' : '') }),
-        unavailable ? U.notice('warn', null, key === 'consumption' ? (res.ef_consumption ? '消费口径足迹缺项，暂不可用；不回退生产口径。' : '未提供调入调出，消费口径不可用；不回退生产口径。') : '生产口径足迹不可用。') : null,
+        unavailable ? U.notice('warn', null, key === 'consumption' ? (res.ef_consumption || tradeGaps(res).length ? '消费口径足迹缺项，暂不可用；不回退生产口径。' : '未提供调入调出，消费口径不可用；不回退生产口径。') : '生产口径足迹不可用。') : null,
         U.kpiGrid([
           { k: '足迹强度 EF/GDP', v: fmt(metrics.footprintIntensity.value, 4), u: metrics.footprintIntensity.unit },
           { k: metrics.deficitIntensity.value === null ? '差额强度 (EF−BC)/GDP（待补）' : side.deficitLabel + '强度 (EF−BC)/GDP', v: fmt(metrics.deficitIntensity.value, 4), u: metrics.deficitIntensity.unit + (side.deficitStatus === 'deficit' ? ' · 需求超过供给' : side.deficitStatus === 'surplus' ? ' · 供给有余' : ''), tone: metrics.deficitIntensity.value === null ? '' : side.deficitStatus === 'deficit' ? 'bad' : 'ok' },
@@ -412,6 +421,7 @@
   }
   function publishCity(evaluation, input, opts, scale, period) {
     const base = evaluation.base; base.scale = scale;
+    base.options = { eqfSet: opts.eqfSet, yfSet: opts.yfSet, yieldSet: opts.yieldSet, oceanMode: opts.oceanMode };
     const result = scale === 'person' ? base : EF.core.footprintIntensity.attachEconomic(base, EF.economicAccounts, { cityInput: input });
     const demandMissing = result.ef_production.missing.length > 0;
     if (scale === 'person') {
@@ -458,7 +468,7 @@
       U.dataTable([{ label: '指标' }, { label: `全市总量（${flow}）`, num: true }, { label: `城市人均（${unit}）`, num: true }, { label: '说明' }], rows, { class: 'scale-table', label: '全市总量与城市人均' }),
       scopeMeta(res, input, period),
       scale === 'person' ? U.notice('info', '城市人均边界', res.scale_note) : null,
-      efc ? null : el('p', { class: 'compare-note', text: '未提供调入调出数据，仅给生产口径。' }),
+      efc ? null : el('p', { class: 'compare-note', text: tradeGaps(res).length ? '调入调出有未填数量的行，暂不给消费口径。' : '未提供调入调出数据，仅给生产口径。' }),
       el('p', { class: 'compare-note', text: (period === 'day' ? '年平均日（年值 ÷ 365）' : '年度') + '只改变展示单位，不改变年度结果。' })
     ]);
   }
@@ -486,6 +496,7 @@
       ['年份', person.year_note, city.year ? city.year + ' 年' : '未填', country.year + ' 年'],
       ['人口分母', person.denominator, city.denominator, country.denominator],
       ['核算范围', person.boundary, city.boundary, country.boundary],
+      ['参数选择', person.parameters || '未记录', city.parameters || '未记录', country.parameters || '—'],
       ['压力参照', person.pressure_reference, `${city.pressure_reference}（扣与不扣 12% 分列）`, country.pressure_reference],
       ['12% 扣除', person.deduction, city.deduction, country.deduction]
     ];
