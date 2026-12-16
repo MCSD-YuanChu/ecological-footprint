@@ -186,15 +186,29 @@ test('导出 payload 保持八个顶层键并携带同一结果快照', () => {
   assert.strictEqual(payload.result.total_gha, result.total_gha); assert.deepStrictEqual(payload.result.by_land, result.by_land);
 });
 
-test('Pages 上传与部署分离，部署重试不重复上传且保留页面 URL', () => {
+test('Pages 上传与部署分离，权限完整，重跑沿用实际产物名且部署重试不重复上传', () => {
   const workflow = fs.readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
   const occurrences = (pattern) => (workflow.match(pattern) || []).length;
   assert.ok(workflow.indexOf('  package:') < workflow.indexOf('  deploy:'));
   assert.ok(workflow.includes('  deploy:\n    needs: package'));
+  const packageJob = workflow.slice(workflow.indexOf('  package:'), workflow.indexOf('  deploy:'));
+  const deployJob = workflow.slice(workflow.indexOf('  deploy:'));
+  assert.ok(packageJob.includes('    permissions:\n      contents: read\n      pages: read\n'));
+  assert.ok(!packageJob.includes('pages: write'));
+  assert.ok(packageJob.includes('    outputs:\n      artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}\n'));
+  assert.ok(deployJob.includes('      PAGES_ARTIFACT_NAME: ${{ needs.package.outputs.artifact_name }}'));
+  assert.strictEqual(occurrences(/github\.run_attempt/g), 1);
+  for (const job of [packageJob, deployJob]) assert.ok(job.includes("if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}"));
+  assert.ok(deployJob.includes('    permissions:\n      contents: read\n      pages: write\n      id-token: write\n'));
+  assert.ok(deployJob.includes('    timeout-minutes: 45\n'));
   assert.strictEqual(occurrences(/actions\/upload-pages-artifact@v5/g), 1);
   assert.strictEqual(occurrences(/actions\/deploy-pages@v5/g), 4);
-  assert.strictEqual(occurrences(/artifact_name: \${\{ env\.PAGES_ARTIFACT_NAME \}\}/g), 4);
+  assert.strictEqual((deployJob.match(/artifact_name: \${\{ env\.PAGES_ARTIFACT_NAME \}\}/g) || []).length, 4);
   for (const seconds of [5, 20, 60]) assert.ok(workflow.includes(`run: sleep ${seconds}`));
+  assert.strictEqual(occurrences(/continue-on-error: true/g), 3);
+  assert.strictEqual(occurrences(/if: steps\.deployment\.outcome == 'failure'/g), 2);
+  assert.strictEqual(occurrences(/if: steps\.deployment_retry_1\.outcome == 'failure'/g), 2);
+  assert.strictEqual(occurrences(/if: steps\.deployment_retry_2\.outcome == 'failure'/g), 2);
   const finalAttempt = workflow.split('id: deployment_retry_3')[1];
   assert.ok(!finalAttempt.includes('continue-on-error'));
   const environmentUrl = workflow.match(/url: (.+)/)[1];
