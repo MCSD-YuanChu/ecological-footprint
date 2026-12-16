@@ -202,6 +202,7 @@ test('课堂界面元数据：四步向导覆盖全部输入字段与选项', ()
   assert.ok(K.optionLabel('meat', 1.8).includes('1.8 倍，约 68.6 千克/年'));
   assert.ok(K.optionLabel('animal', 0.4).includes('0.4 倍，约 21.7 千克/年'));
   assert.ok(K.optionLabel('plant', 1.5).includes('1.5 倍，约 458.1 千克/年'));
+  assert.deepStrictEqual(K.OPTIONS.plant.map((o) => K.optionLabel('plant', o[0], 'rural').split('（')[0]), ['明显偏少', '偏少', '接近农村居民平均', '偏多', '明显偏多']);
   assert.strictEqual(K.foodReference('animal', 'urban'), '2024 年城镇居民人均禽、鱼、蛋、奶合计 58.8 千克/年');
   assert.ok(K.foodReferenceAll('plant').includes('全国居民 305.4') && K.foodReferenceAll('plant').includes('农村居民 322.7'));
   assert.strictEqual(K.optionLabel('meat', 0.4, 'rural'), '每周 1—2 次（0.4 倍，约 15.4 千克/年）');

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const EF = window.EF, P = EF.params, C = EF.calc, K = EF.cases, U = EF.ui, ST = EF.store, { el, fmt, pct, icon } = U, clone = ST.clone;
-  const APP_VERSION = '2026.12.16.12';
+  const APP_VERSION = '2026.12.16.13';
   const TABS = [['classroom', '高中课堂版', 'school'], ['personal', '个人研究版', 'user'], ['regional', '区域', 'map'], ['cases', '算例复现', 'book'], ['params', '参数库', 'database'], ['about', '说明', 'info']].map(([id, label, ic]) => ({ id, label, icon: ic }));
   const TAB_IDS = TABS.map((t) => t.id), TAB_KIND = { classroom: 'classroom', personal: 'personal', regional: 'regional', cases: 'case' }, KIND_LABEL = { classroom: '高中课堂版', personal: '个人研究版', regional: '区域', case: '算例复现' }, THEMES = [['auto', '跟随系统', 'auto'], ['light', '浅色', 'sun'], ['dark', '深色', 'moon']];
   const oneOf = (v, list, fb) => (list.includes(v) ? v : fb);
@@ -81,7 +81,7 @@
 
   function renderPersonal(page) {
     U.clear(page); pErrors = {};
-    const p = personal, pane = el('div', { class: 'split-result', id: 'personal-result', 'aria-live': 'polite' }), changed = () => refreshPersonal(pane);
+    const p = personal, pane = el('div', { class: 'split-result', id: 'personal-result', tabindex: '-1', 'aria-live': 'polite' }), changed = () => refreshPersonal(pane);
     const num = (obj, k, o) => U.numberField({ key: k, value: obj[k], optional: true, min: 0, debounceMs: 150, onChange: errSet(pErrors, k + (o.errKey || ''), (res) => { if (res.ok) obj[k] = res.value; changed(); }), ...o }).node;
     const qSel = (st, k, hint) => { const q = C.QUICK[k]; return U.selectField({ key: k, label: q.label, hint, options: q.options.map((o) => [String(o[1]), o[0]]), value: String(st[k]), onChange: (v) => { st[k] = parseFloat(v); changed(); } }).node; };
     const grp = (kids, vis) => el('div', { class: 'stack-col', hidden: !vis }, kids), foodBody = el('tbody');
@@ -101,7 +101,7 @@
         U.numberField({ key: 'scalableShare', label: '社会分摊中随消费缩放的比例', value: p.opts.scalableShare, min: 0, max: 1, hint: '其余按国家人均固定；GFN 未公开政府与军队的分摊公式，这是可调假设。', debounceMs: 150, onChange: errSet(pErrors, 'scalableShare', (res) => { if (res.ok) p.opts.scalableShare = res.value; changed(); }) }).node
       ])
     ]);
-    page.append(pageHead('个人研究版', '个人生态足迹（研究口径）', '快速问卷或逐项清单；清单法直接部分与校准分摊分开显示，每个参数带来源与数据年。', [U.button({ text: '恢复默认输入', icon: 'reset', kind: 'ghost', onClick: () => { const snap = clone(personal); personal = clone(PERSONAL_DEF); renderPersonal(page); store.save('personal', personal); U.toast('已恢复个人研究版默认输入。', { action: { label: '撤销', run: () => { personal = snap; renderPersonal(page); store.save('personal', personal); } } }); } })]), el('div', { class: 'split' }, [form, pane]));
+    page.append(pageHead('个人研究版', '个人生态足迹（研究口径）', '快速问卷或逐项清单；清单法直接部分与校准分摊分开显示，每个参数带来源与数据年。', [U.jumpButton(() => pane), U.button({ text: '恢复默认输入', icon: 'reset', kind: 'ghost', onClick: () => { const snap = clone(personal); personal = clone(PERSONAL_DEF); renderPersonal(page); store.save('personal', personal); U.toast('已恢复个人研究版默认输入。', { action: { label: '撤销', run: () => { personal = snap; renderPersonal(page); store.save('personal', personal); } } }); } })]), el('div', { class: 'split' }, [form, pane]));
     refreshPersonal(pane);
   }
   function refreshPersonal(pane) {
@@ -156,7 +156,7 @@
 
   function renderRegional(page) {
     U.clear(page); rErrors = {};
-    const g = regional, pane = el('div', { class: 'split-result', id: 'regional-result', 'aria-live': 'polite' }), changed = () => refreshRegional(pane);
+    const g = regional, pane = el('div', { class: 'split-result', id: 'regional-result', tabindex: '-1', 'aria-live': 'polite' }), changed = () => refreshRegional(pane);
     const num = (obj, k, o) => U.numberField({ key: k, value: obj[k], optional: true, min: 0, debounceMs: 200, onChange: errSet(rErrors, (o.prefix || '') + k, (res) => { if (res.ok) obj[k] = res.value; changed(); }), ...o }).node;
     const prodOpts = P.PRODUCTS.map((x) => [x.id, `${x.name}（${x.unit}）`]);
     function rowList(list, key, addText) {
@@ -183,7 +183,7 @@
       U.section({ id: 'land', title: '土地面积（hm²）', sub: '无该地类填 0，未知留空。耕地和园地分开填写。', icon: 'globe', open: true }, [el('div', { class: 'row3' }, [num(g.areas, 'crop', { label: '耕地', prefix: 'area.' }), num(g.areas, 'orchard', { label: '园地（并入耕地）', prefix: 'area.' }), num(g.areas, 'forest', { label: '林地', prefix: 'area.' })]), el('div', { class: 'row3' }, [num(g.areas, 'grazing', { label: '草地', prefix: 'area.' }), num(g.areas, 'fishing', { label: '水域（渔场/内陆水域）', prefix: 'area.' }), num(g.areas, 'built', { label: '建设用地（承载力）', prefix: 'area.' })]), num(g, 'builtUp_ha', { label: '建设用地（需求侧压占面积）', hint: '缺省时列为缺项，不填零' })]),
       U.section({ id: 'assumptions', title: '参数与假设', sub: '均衡因子、产量因子、单产、海洋吸收', icon: 'sliders' }, [['均衡因子集', EQF_OPTS, 'eqfSet'], ['产量因子集', YF_OPTS, 'yfSet', '选“账户隐含全球公顷/公顷”时不再乘均衡因子'], ['世界单产集', YIELD_OPTS, 'yieldSet'], ['海洋吸收份额口径', OCEAN_OPTS, 'oceanMode']].map(([lb, opts, k, hint]) => U.selectField({ label: lb, options: opts, value: g.opts[k], hint, onChange: (v) => { g.opts[k] = v; changed(); } }).node))
     ]);
-    page.append(pageHead('区域', '区域生态足迹与承载力', '默认生产口径；提供调入调出才给消费口径。缺项不填零，并给出敏感性分析。'), el('div', { class: 'split' }, [form, pane]));
+    page.append(pageHead('区域', '区域生态足迹与承载力', '默认生产口径；提供调入调出才给消费口径。缺项不填零，并给出敏感性分析。', [U.jumpButton(() => pane)]), el('div', { class: 'split' }, [form, pane]));
     refreshRegional(pane);
   }
   const bcPerPerson = (res, land) => res.bc.gha_by_land[land] === null ? null : res.bc.gha_by_land[land] / res.population;
@@ -327,6 +327,7 @@
     tb.clear = U.button({ icon: 'trash', text: '清除本地数据并恢复默认', kind: 'danger', attrs: { id: 'btn-clear-data' }, onClick: () => { if (!armed) { tb.clear.querySelector('.btn-text').textContent = '再次点击确认清除'; tb.clear.setAttribute('data-armed', 'true'); armed = setTimeout(() => { armed = null; tb.clear.removeAttribute('data-armed'); tb.clear.querySelector('.btn-text').textContent = '清除本地数据并恢复默认'; }, 4000); return; } clearTimeout(armed); armed = null; store.clear(); window.location.reload(); } });
     tb.menu = el('details', { class: 'menu', id: 'data-menu' }, [el('summary', { class: 'btn btn-ghost tool-btn icon-only', 'aria-label': '本地数据', title: '本地数据' }, [icon('save'), el('span', { class: 'btn-text', text: '本地数据' })]), el('div', { class: 'menu-panel' }, [el('h4', { text: '本地自动保存' }), tb.status, el('p', { text: '输入、课堂进度、主题与投屏设置只保存在本机浏览器，不会上传。用 http:// 与直接打开文件（file://）属于不同来源，进度分别保存。' }), tb.clear])]);
     document.addEventListener('click', (e) => { if (tb.menu.open && !tb.menu.contains(e.target)) tb.menu.open = false; });
+    tb.menu.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tb.menu.open) { tb.menu.open = false; tb.menu.querySelector('summary').focus(); } });
     bar.append(tb.theme, tb.projection, tb.exp, tb.print, tb.menu); applyTheme(); renderSaveStatus();
     classroom = EF.classroomUI.mount(document.getElementById('tab-classroom'), { store, saved: saved.classroom, onResult: (res, inp) => publish('classroom', res, inp), notify: (msg, o) => U.toast(msg, o) });
     state.rendered.classroom = true;

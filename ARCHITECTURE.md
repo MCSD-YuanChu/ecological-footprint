@@ -24,7 +24,7 @@
 | 5 | [classroom.js](calculator/src/classroom.js) | UMD | 课堂输入归一化、可核算足迹、行动与方案；依赖 params 和 calc，无 DOM |
 | 6 | [store.js](calculator/src/store.js) | UMD | `localStorage` 分区读写、过滤、降级与清除；可在 Node 中测试 |
 | 7 | [ui.js](calculator/src/ui.js) | 浏览器全局 | 共用 DOM 组件、图标、通知与动画；挂到 `EF.ui` |
-| 8 | [footprint_diagram.js](calculator/src/footprint_diagram.js) | 浏览器全局 | 高中课堂版结果页的生态足迹示意图、六类图解与当前结果动画；动画把结果直接叠加在示意图画面内；依赖 `EF.ui`，挂到 `EF.footprintDiagram` |
+| 8 | [footprint_diagram.js](calculator/src/footprint_diagram.js) | 浏览器全局 | 高中课堂版结果页的生态足迹示意图动画：一张 SVG，总量常显，先逐类高亮六类组成，再把三项构成标到图上；依赖 `EF.ui`，挂到 `EF.footprintDiagram` |
 | 9 | [classroom_ui.js](calculator/src/classroom_ui.js) | 浏览器全局 | 课堂学生向导与教师面板；依赖 `EF.classroom`、`EF.ui` 与 `EF.footprintDiagram`，挂到 `EF.classroomUI` |
 | 10 | [app.js](calculator/src/app.js) | 浏览器全局 | 外壳、路由、主题/投屏、导出打印、本地保存，以及其余五个页面 |
 
@@ -54,7 +54,7 @@ index.html
 - 课堂版先经过字段范围与逐字段校验；无效草稿不进入计算。结果始终对应最后一次有效输入，界面提示“结果未更新”。
 - 个人与区域页面由 `app.js` 组织输入、调用 `calc.js`，再渲染结果与缺项覆盖率。
 - 导出使用同一次有效计算的输入和结果；课堂版在“揭晓”前不渲染结果、也不能导出或打印。
-- 图表、数字递增、通知等纯展示逻辑放在 `ui.js`；生态足迹示意图的图文数据与交互放在 `footprint_diagram.js`；页面不重复实现核心公式。
+- 图表、数字递增、通知等纯展示逻辑放在 `ui.js`；生态足迹示意图动画的图文数据、幕序与播放控制放在 `footprint_diagram.js`；页面不重复实现核心公式。
 
 ## 5. 路由、页面与状态
 
@@ -76,7 +76,7 @@ index.html
 
 ## 7. 验证
 
-- 单元测试：`cd calculator && node --test`，覆盖 `calc.js`、`classroom.js`、`store.js`、参数结构及属性与不变量测试；当前 66 项。
+- 单元测试：`cd calculator && node --test`，覆盖 `calc.js`、`classroom.js`、`store.js`、参数结构、样式表完整性及属性与不变量测试；当前 67 项。
 - 浏览器检查：[calculator/tools/browser_check.cjs](calculator/tools/browser_check.cjs) 通过 Chromium DevTools 协议运行，当前 20 条路径，并记录脚本异常与 `console.error`。
 - 浏览器检查默认把截图写到 `calculator/screenshots/`，JSON 报告写到 `calculator/screenshots/browser-report.json`；可用 `EF_BASE`、`EF_OUT`、`EF_REPORT` 覆盖。
 - HTTP 与 `file://` 两种方式都要保持可用；`file://` 下不要依赖 `history.replaceState` 一定成功。

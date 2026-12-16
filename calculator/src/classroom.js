@@ -75,7 +75,7 @@
   function foodOptionLabel(k, v, area = 'national') {
     const h = (OPTIONS[k] || []).find((o) => String(o[0]) === String(v));
     if (!h) return isNum(v) ? '×' + v : String(v);
-    const base = k === 'plant' ? `接近${FOOD_AREA_NAMES[area]}平均` : h[1].split('（')[0], n = Number(v);
+    const n = Number(v), base = k === 'plant' && n === 1 ? `接近${FOOD_AREA_NAMES[area]}平均` : h[1].split('（')[0];
     if (n === 0) return base + '（0 倍）';
     if (n === 1) return `${base}（1 倍，${foodReference(k, area)}）`;
     return `${base}（${n} 倍，约 ${(Number(foodReferenceValue(k, area)) * n).toFixed(1)} 千克/年）`;
@@ -173,9 +173,9 @@
     longMode: [['hsr', '高铁'], ['air', '飞机'], ['bus', '长途公交']]
   };
   const STEPS = [
-    { id: 'food', title: '食堂怎么吃？', lead: '先选畜肉频率；其余食物默认按 2024 年全国居民人均消费量，可展开细调。', fields: ['meat', 'animal', 'plant', 'area'], optional: false },
+    { id: 'food', title: '食堂怎么吃？', lead: '先选畜肉频率，再按需调整禽鱼蛋奶和主食蔬果；“1 倍”默认是 2024 年全国居民人均消费量。', fields: ['meat', 'animal', 'plant', 'area'], optional: false },
     { id: 'commute', title: '上学怎么去？', lead: '按一年上学通勤估算，不代表全年全部出行。', fields: ['commute', 'distanceKm', 'schoolDays', 'occupants'], optional: false },
-    { id: 'energy', title: '家里用多少能源？', lead: '从电费单或用电 App 找月电量；住校生填每周在家住几晚，燃气和取暖可展开填写。', fields: ['monthlyKWh', 'householdSize', 'homeNights', 'monthlyGasM3', 'annualLpgKg', 'annualCoalKg'], optional: false },
+    { id: 'energy', title: '家里用多少能源？', lead: '从电费单或用电 App 找月电量；住校生填每周在家住几晚。燃气、液化气和煤默认按全国人均量折算，不用就填 0。', fields: ['monthlyKWh', 'householdSize', 'homeNights', 'monthlyGasM3', 'annualLpgKg', 'annualCoalKg'], optional: false },
     { id: 'travel', title: '寒暑假会出远门吗？', lead: '没有长途出行就填 0 次，或直接跳过。', fields: ['longTrips', 'longMode', 'longRoundTripKm'], optional: true },
   ];
   function validateField(key, raw) {

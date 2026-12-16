@@ -156,7 +156,7 @@
     setValue(o.value); return { node: sh.node, input: inp, setValue };
   }
 
-  const section = (o, kids) => el('details', { class: 'section' + (o.class ? ' ' + o.class : ''), open: o.open || null, 'data-section': o.id || null }, [el('summary', { class: 'section-summary' }, [o.icon ? el('span', { class: 'section-icon' }, [icon(o.icon)]) : null, el('span', { class: 'section-title' }, [el('strong', { text: o.title }), o.sub ? el('small', { text: o.sub }) : null]), o.badge ? el('span', { class: 'section-badge', text: o.badge }) : null, el('span', { class: 'section-chevron' }, [icon('down')])]), el('div', { class: 'section-body' }, kids)]);
+  const section = (o, kids) => el('details', { class: 'section' + (o.class ? ' ' + o.class : ''), open: o.open || null, 'data-section': o.id || null }, [el('summary', { class: 'section-summary' }, [o.icon ? el('span', { class: 'section-icon' }, [icon(o.icon)]) : null, el('span', { class: 'section-title' }, [el('strong', { text: o.title }), o.sub ? el('small', { text: o.sub }) : null]), el('span', { class: 'section-chevron' }, [icon('down')])]), el('div', { class: 'section-body' }, kids)]);
   const disclosure = (title, ic, kids, open) => el('details', { class: 'disclosure', open: open || null }, [el('summary', null, [icon(ic || 'layers'), el('span', { text: title }), el('span', { class: 'section-chevron' }, [icon('down')])]), el('div', { class: 'disclosure-body' }, kids)]);
   const card = (o, kids) => el('section', { class: 'card' + (o && o.class ? ' ' + o.class : '') }, [o && o.title ? el('div', { class: 'card-head' }, [o.icon ? el('span', { class: 'card-icon' }, [icon(o.icon)]) : null, el('div', null, [el('h3', { text: o.title }), o.sub ? el('p', { class: 'card-sub', text: o.sub }) : null]), o.aside || null]) : null, ...(kids || [])]);
   const kpiGrid = (items) => el('div', { class: 'kpi-grid' }, items.map((it) => el('div', { class: 'kpi' + (it.tone ? ' tone-' + it.tone : '') }, [el('span', { class: 'kpi-k', text: it.k }), el('strong', { class: 'kpi-v', text: it.v }), it.u ? el('span', { class: 'kpi-u', text: it.u }) : null])));
@@ -170,6 +170,8 @@
     items.forEach((it) => { const sh = tot > 0 ? Math.max(0, it.value || 0) / tot : 0; bar.appendChild(el('span', { class: 'stack-seg ' + (it.cls || ''), style: `width:${(sh * 100).toFixed(2)}%`, title: `${it.label} ${fmt(it.value, 3)}（${pct(sh)}）` })); leg.appendChild(el('li', null, [el('span', { class: 'dot ' + (it.cls || '') }), el('span', { text: it.label }), el('strong', { text: pct(sh) })])); });
     return el('div', { class: 'stack-wrap' }, [bar, leg]);
   }
+  /** getTarget：返回结果区节点的函数；按钮只在窄屏（结果排在长表单之后）显示 */
+  const jumpButton = (getTarget) => button({ text: '查看结果', icon: 'down', kind: 'ghost', class: 'jump-result', attrs: { 'data-role': 'jump-result' }, onClick: () => { const t = getTarget(); if (!t) return; t.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); t.focus({ preventScroll: true }); } });
   const emptyState = (text, ic) => el('div', { class: 'empty' }, [icon(ic || 'info'), el('p', { text })]);
 
   const EARTH_LAND = '<path d="M14 9c3-2 7-2 9 1 1 2-1 3-3 3s-3 2-2 4-1 4-3 3-3-3-2-5-2-4 1-6z"/><path d="M26 22c2-1 5 0 5 2s-2 4-4 5-3-1-3-3 0-3 2-4z"/><path d="M9 21c1 0 3 1 3 3s-1 4-2 4-2-2-2-4 0-3 1-3z"/>';
@@ -206,5 +208,5 @@
     while (reg.children.length >= 3) reg.firstChild.remove();
     reg.appendChild(node); timer = setTimeout(close, o.timeout || (o.action ? 7000 : 4000)); return { close, node };
   }
-  EF.ui = { el, append, clear, isNum, fmt, pct, signed, debounce, reducedMotion, nextId, icon, ICONS, button, numberValidator, numberField, textField, selectField, segmented, choiceCards, stepper, levelPips, section, disclosure, card, kpiGrid, dataTable, badge, notice, bars, stackedBar, emptyState, planetsGraphic, countUp, flash, toast };
+  EF.ui = { el, append, clear, isNum, fmt, pct, signed, debounce, reducedMotion, nextId, icon, ICONS, button, numberValidator, numberField, textField, selectField, segmented, choiceCards, stepper, levelPips, section, disclosure, card, kpiGrid, dataTable, badge, notice, bars, stackedBar, jumpButton, emptyState, planetsGraphic, countUp, flash, toast };
 }(typeof window !== 'undefined' ? window : this));

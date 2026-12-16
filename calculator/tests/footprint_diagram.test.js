@@ -42,16 +42,16 @@ test('生态足迹示意图：六类释义保持概念性，结果边界明确�
   assert.ok(!/[0-9０-９%％]|3\.57|全国/.test(D.RESULT_SCOPE), '结果说明不应写死数值或引入全国参照');
 });
 
-test('生态足迹示意图：静态图为冻结版本 1536×1024，各类热点框都落在图内且互不重叠', () => {
+test('生态足迹示意图：原图为冻结版本 1536×1024，各类高亮框都落在图内且互不重叠', () => {
   const buf = fs.readFileSync(path.join(ROOT, D.IMAGE.src));
   assert.strictEqual(crypto.createHash('sha256').update(buf).digest('hex'), FROZEN_SHA256, '示意图必须是已验收的冻结版本');
   assert.strictEqual(buf.toString('ascii', 12, 16), 'IHDR');
   assert.deepStrictEqual([buf.readUInt32BE(16), buf.readUInt32BE(20)], [D.IMAGE.width, D.IMAGE.height]);
   assert.deepStrictEqual([D.IMAGE.width, D.IMAGE.height], [1536, 1024]);
   const boxes = D.ITEMS.map((it) => it.box);
-  boxes.forEach(([l, t, w, h], i) => { assert.ok(l >= 0 && t >= 0 && w > 0 && h > 0 && l + w <= 100 && t + h <= 100, '热点框越界：' + D.ITEMS[i].name); });
+  boxes.forEach(([l, t, w, h], i) => { assert.ok(l >= 0 && t >= 0 && w > 0 && h > 0 && l + w <= 100 && t + h <= 100, '高亮框越界：' + D.ITEMS[i].name); });
   const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
-  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(!overlap(boxes[i], boxes[j]), `热点框重叠：${D.ITEMS[i].name} / ${D.ITEMS[j].name}`);
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(!overlap(boxes[i], boxes[j]), `高亮框重叠：${D.ITEMS[i].name} / ${D.ITEMS[j].name}`);
 });
 
 test('生态足迹示意图：在 Node 中只提供数据与结果摘要，摘要随 ClassroomResult 变化，构建 DOM 时明确报错', () => {
@@ -76,4 +76,6 @@ test('生态足迹示意图：在 Node 中只提供数据与结果摘要，摘�
   assert.throws(() => D.make({ result: base }), /需要浏览器 DOM/);
   assert.strictEqual(D.running(), 0);
   assert.ok(D.STEP_MS >= 3000, '自动播放每类至少停留 3 秒，便于课堂讲解');
+  assert.deepStrictEqual(D.SCENES, [...D.ITEMS.map((it) => it.id), 'result'], '动画先依次高亮六类，最后一幕标出三项构成');
+  assert.ok(D.RESULT_MS >= 2000 && D.RESULT_MS < D.STEP_MS, '三项构成的出场应完整播完且不拖长');
 });
