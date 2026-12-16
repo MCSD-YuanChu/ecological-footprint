@@ -22,7 +22,24 @@
   const exporter = EF.exportService;
   const printer = EF.printService.create({ P, C: EF.calc, Cases: EF.cases, Classroom: EF.classroom, U, Scale: EF.core.scale });
   const publish = (kind, result, input) => { resultCenter.publish(kind, result, input); if (!result) printer.clear(); if (shell) shell.updateExportState(); };
-  const pageDeps = { saved, store, publish, prefs, savePrefs };
+  const savedPersonal = { key: null, snapshot: null };
+  /* 本次尚未打开个人页时，用本机保存的最近有效问卷（个人页只保存有效草稿）复算同一快照。 */
+  function savedPersonalSnapshot() {
+    const draft = store.get('personal');
+    if (!draft || typeof draft !== 'object') return null;
+    const key = JSON.stringify(draft);
+    if (savedPersonal.key !== key) {
+      savedPersonal.key = key; savedPersonal.snapshot = null;
+      try {
+        const values = EF.pages.personal.restorePersonal(draft), input = EF.pages.personal.personalInput(values), result = EF.calc.personalFootprint(input, values.opts);
+        result.pressure = EF.core.pressure.forPersonal(result);
+        savedPersonal.snapshot = { result, input, sequence: null, publishedAt: store.savedAt, source: 'saved-draft' };
+      } catch (error) { savedPersonal.snapshot = null; }
+    }
+    return savedPersonal.snapshot ? ST.clone(savedPersonal.snapshot) : null;
+  }
+  const personalSnapshot = () => { const entry = resultCenter.get('personal'); return entry ? { ...entry, source: 'personal-page' } : savedPersonalSnapshot(); };
+  const pageDeps = { saved, store, publish, prefs, savePrefs, personalSnapshot, goTo: (tab) => { if (shell) shell.go(tab); } };
   const pages = {
     personal: EF.pages.personal.create(pageDeps),
     regional: EF.pages.regional.create(pageDeps),
