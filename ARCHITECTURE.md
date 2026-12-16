@@ -25,7 +25,7 @@
 | 7 | `core/national.js`、`scale.js`、`pressure.js` | 国家账户适配、年/日展示转换、压力指标 |
 | 8 | `calc.js`、`cases.js`、`classroom.js` | 旧计算 facade、论文算例和课堂纯函数适配器 |
 | 9 | `store.js`、`result_center.js` | 存档降级与不可变结果快照 |
-| 10 | `ui.js`、`pages/helpers.js`、`pages/*_page.js` | 共用 DOM 组件与独立页面 |
+| 10 | `ui.js`、`pages/helpers.js`、`pages/*_page.js` | 共用 DOM 组件、结果跳转、独立页面与响应式表格 |
 | 11 | `export_service.js`、`print_service.js`、`app_shell.js` | 导出、打印、路由和工具栏 |
 | 12 | `footprint_diagram.js`、`classroom_ui.js`、`app.js` | 课堂示意图、课堂 UI 和唯一组合根 |
 
@@ -91,9 +91,10 @@ accounts_2026 → params_registry → params facade
 
 ## 8. 验证
 
-- 单元/属性/架构合同测试：`cd calculator && node --test`，当前 **75 项**。
+- 单元/属性/样式/架构合同测试：`cd calculator && node --test`，当前 **76 项**。
 - 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **22 条路径**，覆盖旧交互、六类、三尺度、日值、导出/打印、缺项和移动布局；HTTP 与 `file://` 均验证。
 - 浏览器检查支持 `EF_BASE`、`EF_OUT`、`EF_REPORT`、`EF_DEVTOOLS`；输出截图和报告时不要提交本地临时报告。UI 变化保留 Before/After 截图。
+- 课堂示意图保留单个 SVG 动画：总量常显、六类依次高亮、三项构成出场、暂停续播和减少动态效果；个人/区域支持窄屏“查看结果”跳转，数据菜单支持 Escape 关闭，打印媒体只输出打印区。
 
 ## 9. 本轮不做的扩展
 

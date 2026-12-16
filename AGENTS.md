@@ -13,7 +13,7 @@
 
 ```bash
 cd calculator
-node --test                        # 单元、属性与架构合同测试，当前 75 项
+node --test                        # 单元、属性、样式与架构合同测试，当前 76 项
 node tools/build_accounts.js       # 由基线 JSON 重新生成 accounts_2026.js
 node tools/browser_check.cjs       # 需本地服务与 Chromium，见 README
 ```

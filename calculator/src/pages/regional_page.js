@@ -27,7 +27,7 @@
 
   function renderRegional(page) {
     U.clear(page); rErrors = {};
-    const g = regional, pane = el('div', { class: 'split-result', id: 'regional-result', 'aria-live': 'polite' }), changed = () => refreshRegional(pane);
+    const g = regional, pane = el('div', { class: 'split-result', id: 'regional-result', tabindex: '-1', 'aria-live': 'polite' }), changed = () => refreshRegional(pane);
     const scaleControl = U.segmented({ field: '空间尺度', value: prefs.regionalScale || 'city', options: [['person', '个人（区域人均）'], ['city', '城市'], ['country', '国家（中国 2023）']], onChange: (value) => { prefs.regionalScale = value; savePrefs(); renderRegional(page); } }).node;
     const periodControl = U.segmented({ field: '时间尺度', value: prefs.period || 'year', options: [['year', '年度'], ['day', '年平均日']], onChange: (value) => { prefs.period = value; savePrefs(); refreshRegional(pane); } }).node;
     const num = (obj, k, o) => U.numberField({ key: k, value: obj[k], optional: true, min: 0, debounceMs: 200, onChange: errSet(rErrors, (o.prefix || '') + k, (res) => { if (res.ok) obj[k] = res.value; changed(); }), ...o }).node;
@@ -57,7 +57,7 @@
       U.section({ id: 'assumptions', title: '参数与假设', sub: '均衡因子、产量因子、单产、海洋吸收', icon: 'sliders' }, [['均衡因子集', EQF_OPTS, 'eqfSet'], ['产量因子集', YF_OPTS, 'yfSet', '选“账户隐含全球公顷/公顷”时不再乘均衡因子'], ['世界单产集', YIELD_OPTS, 'yieldSet'], ['海洋吸收份额口径', OCEAN_OPTS, 'oceanMode']].map(([lb, opts, k, hint]) => U.selectField({ label: lb, options: opts, value: g.opts[k], hint, onChange: (v) => { g.opts[k] = v; changed(); } }).node))
     ]);
     const scale = prefs.regionalScale || 'city';
-    page.append(pageHead('区域', '个人—城市—国家生态足迹', '城市使用当前输入；国家使用内置中国 2023 账户。年平均日 = 年值 ÷ 365，缺项不填零。', [scaleControl, periodControl]), scale === 'country' ? el('div', { class: 'stack-col' }, [pane]) : el('div', { class: 'split' }, [form, pane]));
+    page.append(pageHead('区域', '个人—城市—国家生态足迹', '城市使用当前输入；国家使用内置中国 2023 账户。年平均日 = 年值 ÷ 365，缺项不填零。', [U.jumpButton(() => pane), scaleControl, periodControl]), scale === 'country' ? el('div', { class: 'stack-col' }, [pane]) : el('div', { class: 'split' }, [form, pane]));
     refreshRegional(pane);
   }
   const bcPerPerson = (res, land) => res.bc.percapita_by_land ? res.bc.percapita_by_land[land] : res.bc.gha_by_land[land] === null ? null : res.bc.gha_by_land[land] / res.population;

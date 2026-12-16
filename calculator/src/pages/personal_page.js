@@ -27,7 +27,7 @@
 
   function renderPersonal(page) {
     U.clear(page); pErrors = {};
-    const p = personal, pane = el('div', { class: 'split-result', id: 'personal-result', 'aria-live': 'polite' }), changed = () => refreshPersonal(pane);
+    const p = personal, pane = el('div', { class: 'split-result', id: 'personal-result', tabindex: '-1', 'aria-live': 'polite' }), changed = () => refreshPersonal(pane);
     const periodControl = U.segmented({ field: '时间尺度', value: prefs.period || 'year', options: [['year', '年度'], ['day', '年平均日']], onChange: (value) => { prefs.period = value; savePrefs(); refreshPersonal(pane); } }).node;
     const num = (obj, k, o) => U.numberField({ key: k, value: obj[k], optional: true, min: 0, debounceMs: 150, onChange: errSet(pErrors, k + (o.errKey || ''), (res) => { if (res.ok) obj[k] = res.value; changed(); }), ...o }).node;
     const qSel = (st, k, hint) => { const q = C.QUICK[k]; return U.selectField({ key: k, label: q.label, hint, options: q.options.map((o) => [String(o[1]), o[0]]), value: String(st[k]), onChange: (v) => { st[k] = parseFloat(v); changed(); } }).node; };
@@ -48,7 +48,7 @@
         U.numberField({ key: 'scalableShare', label: '社会分摊中随消费缩放的比例', value: p.opts.scalableShare, min: 0, max: 1, hint: '其余按国家人均固定；GFN 未公开政府与军队的分摊公式，这是可调假设。', debounceMs: 150, onChange: errSet(pErrors, 'scalableShare', (res) => { if (res.ok) p.opts.scalableShare = res.value; changed(); }) }).node
       ])
     ]);
-    page.append(pageHead('个人研究版', '个人生态足迹（研究口径）', '快速问卷或逐项清单；清单法直接部分与校准分摊分开显示，每个参数带来源与数据年。', [periodControl, U.button({ text: '恢复默认输入', icon: 'reset', kind: 'ghost', onClick: () => { const snap = clone(personal); personal = clone(PERSONAL_DEF); renderPersonal(page); store.save('personal', personal); U.toast('已恢复个人研究版默认输入。', { action: { label: '撤销', run: () => { personal = snap; renderPersonal(page); store.save('personal', personal); } } }); } })]), el('div', { class: 'split' }, [form, pane]));
+    page.append(pageHead('个人研究版', '个人生态足迹（研究口径）', '快速问卷或逐项清单；清单法直接部分与校准分摊分开显示，每个参数带来源与数据年。', [U.jumpButton(() => pane), periodControl, U.button({ text: '恢复默认输入', icon: 'reset', kind: 'ghost', onClick: () => { const snap = clone(personal); personal = clone(PERSONAL_DEF); renderPersonal(page); store.save('personal', personal); U.toast('已恢复个人研究版默认输入。', { action: { label: '撤销', run: () => { personal = snap; renderPersonal(page); store.save('personal', personal); } } }); } })]), el('div', { class: 'split' }, [form, pane]));
     refreshPersonal(pane);
   }
   function refreshPersonal(pane) {

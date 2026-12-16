@@ -125,7 +125,7 @@ calculator/
 │   ├── footprint_diagram.js   课堂生态足迹示意图与动画
 │   ├── classroom_ui.js        高中课堂版双模式界面
 │   └── app.js                 唯一依赖装配与启动组合根
-├── tests/                     75 项 node:test 测试（原 66 项 + 9 项架构合同测试）
+├── tests/                     76 项 node:test 测试（原 66 项 + 9 项架构合同测试 + 1 项样式合同测试）
 ├── tools/
 │   ├── build_accounts.js      baselines JSON → accounts_2026.js
 │   └── browser_check.cjs      Chromium DevTools 二十二条路径验证
