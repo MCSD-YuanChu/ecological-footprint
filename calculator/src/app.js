@@ -20,7 +20,7 @@
   const savePrefs = () => store.save('prefs', prefs);
   const resultCenter = EF.resultCenter.createResultCenter();
   const exporter = EF.exportService;
-  const printer = EF.printService.create({ P, C: EF.calc, Cases: EF.cases, Classroom: EF.classroom, U, Scale: EF.core.scale, observationReport: EF.pages.personal.observationReport });
+  const printer = EF.printService.create({ P, C: EF.calc, Cases: EF.cases, Classroom: EF.classroom, U, Scale: EF.core.scale, observationReport: EF.pages.personal.observationReport, extensionsReport: EF.pages.regionalExtensions.report });
   const publish = (kind, result, input) => { resultCenter.publish(kind, result, input); if (!result) printer.clear(); if (shell) shell.updateExportState(); };
   const savedPersonal = { key: null, snapshot: null };
   /* 本次尚未打开个人页时，用本机保存的最近有效问卷（个人页只保存有效草稿）复算同一快照。 */

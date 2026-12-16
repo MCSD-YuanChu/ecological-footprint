@@ -1,8 +1,9 @@
 /* 打印服务：只消费结果中心提供的快照，并复用其展示周期。 */
 (function (root) {
   'use strict';
-  function create({ P, C, Cases, Classroom, U, Scale, observationReport }) {
+  function create({ P, C, Cases, Classroom, U, Scale, observationReport, extensionsReport }) {
     const { el, fmt, pct } = U, scale = Scale || root.EF.core.scale;
+    const extensionReport = extensionsReport || (root.EF && root.EF.pages && root.EF.pages.regionalExtensions ? root.EF.pages.regionalExtensions.report : null);
     const labels = { classroom: '高中课堂版', personal: '个人研究版', regional: '区域', case: '算例复现' };
     const table = (head, rows) => U.dataTable(head, rows, { focusable: false });
     const landName = (land) => (C.LAND_DISPLAY_NAMES || C.LAND_NAMES)[land];
@@ -147,6 +148,7 @@
       appendEconomic(area, display.economic || r.economic);
       appendDecoupling(area, (display.economic || r.economic || {}).decoupling);
       if (country && r.economic) appendScenario(area, r.economic.scenario);
+      if (r.extensions && extensionReport) area.appendChild(extensionReport(r.extensions, period));
       appendRegionalNotices(area, r, period);
     }
     function clear() { const area = document.getElementById('print-area'); if (area) U.clear(area); }

@@ -22,7 +22,7 @@
 | 4 | `core/land.js`、`factors.js` | 六类常量、数值/地类代数、注入式因子访问 |
 | 5 | `core/carbon.js`、`energy.js`、`bio.js`、`biocapacity.js` | 碳、能源、生物资源和五类承载力服务 |
 | 6 | `core/personal.js`、`regional.js`、`contributions.js`、`legacy.js` | 个人清单/校准、城市核算、六类贡献追溯、历史能源方法 |
-| 7 | `core/national.js`、`economic_account.js`、`observation.js`、`footprint_intensity.js`、`decoupling.js`、`scenario.js`、`scale.js`、`pressure.js` | 国家账户、经济账户、强度、脱钩、总量情景、年/日展示转换、压力指标 |
+| 7 | `core/national.js`、`economic_account.js`、`observation.js`、`footprint_intensity.js`、`decoupling.js`、`scenario.js`、`scale.js`、`pressure.js`、`environmental.js`、`sector.js`、`transition.js` | 国家账户、实测日、经济强度/脱钩/情景、年/日展示、压力、独立环境指标、产业归属与转型现金流 |
 | 8 | `calc.js`、`cases.js`、`classroom.js` | 旧计算 facade、论文算例和课堂纯函数适配器 |
 | 9 | `store.js`、`result_center.js` | 存档降级与不可变结果快照 |
 | 10 | `ui.js`、`pages/helpers.js`、`pages/*_page.js` | 共用 DOM 组件、结果跳转、独立页面与响应式表格 |
@@ -65,7 +65,7 @@ accounts_2026 → params_registry → params facade
 - 个人 `by_land[land]` 含 `direct_gha`、`allocation_gha`、`total_gha`、`share` 和 `method`。校准差额按中国 2023 年消费六类构成分摊；这是本项目估算，不是官方个人分解。负差额有显式状态和警告，不静默生成负地类。
 - `nationalAccount` 直接适配账户分项。国家分项同时提供总量 `gha_by_land` 和人均 `percapita_by_land`，人口只乘一次；国家压力默认消费口径，城市压力默认生产口径。
 - `bc.gha_by_land.carbon` 为 `null`/`not_applicable`，因为承载力没有独立碳吸收地供给；森林承载力只计一次。
-- `result_center` 用单调序号保存 `{result,input,sequence}` 的深拷贝；区域经济结果作为同一 `regional` 结果的可选 `economic` 属性，不建立第二份快照。无效输入不会覆盖最后有效快照；区域尺度从独立的最后有效城市输入生成，国家账户独立计算；周期只更新同一快照的展示元数据。导出和打印读取同一快照，不能从另一份表单状态重算；重置后的撤销只恢复最后成功提交的完整表单，计算异常不保存；快照撤销或无结果打印会清空打印区。旧区域结果的 `_raw` 仅作非枚举兼容出口，新内部计算不读取它。
+- `result_center` 用单调序号保存 `{result,input,sequence,publishedAt}` 的深拷贝；区域经济结果作为同一 `regional` 结果的可选 `economic` 属性，不建立第二份快照。无效输入不会覆盖最后有效快照；区域尺度从独立的最后有效城市输入生成，国家账户独立计算；周期只更新同一快照的展示元数据。导出和打印读取同一快照，不能从另一份表单状态重算；重置后的撤销只恢复最后成功提交的完整表单，计算异常不保存；快照撤销或无结果打印会清空打印区。旧区域结果的 `_raw` 仅作非枚举兼容出口，新内部计算不读取它。
 
 ## 5. 年值、年平均日与压力
 
@@ -93,10 +93,10 @@ accounts_2026 → params_registry → params facade
 
 ## 8. 验证
 
-- 单元/属性/数据/样式/架构合同测试：`cd calculator && node --test`，当前 **131 项**（含 7 项经济数据、9 项强度、8 项脱钩、8 项情景和 5 项贡献追溯测试）。
-- 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **30 条路径**，覆盖旧交互、六类、三尺度、经济强度、时间序列脱钩、国家总量情景、日值、导出/打印、缺项和移动布局；HTTP 与 `file://` 均验证。
+- 单元/属性/数据/样式/架构合同测试：`cd calculator && node --test`，当前 **167 项**（含经济、强度、脱钩、情景、六类贡献、实测日、环境、产业和现金流测试）。
+- 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **32 条路径**，覆盖旧交互、六类、三尺度、经济强度、时间序列脱钩、国家总量情景、日值、导出/打印、缺项和移动布局；HTTP 与 `file://` 均验证。
 - 浏览器检查支持 `EF_BASE`、`EF_OUT`、`EF_REPORT`、`EF_DEVTOOLS`；输出截图和报告时不要提交本地临时报告。UI 变化保留 Before/After 截图。
-- 课堂示意图保留单个 SVG 动画：总量常显、六类依次高亮、三项构成出场、暂停续播和减少动态效果；个人/区域支持窄屏“查看结果”跳转，数据菜单支持 Escape 关闭，打印媒体只输出打印区。
+- 课堂示意图保留单个 SVG 动画：总量常显、六类依次高亮、活动构成出场、暂停续播和减少动态效果；个人/区域支持窄屏“查看结果”跳转，数据菜单支持 Escape 关闭，打印媒体只输出打印区。
 
 ## 9. 本轮不做的扩展
 

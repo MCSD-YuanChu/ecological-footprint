@@ -1137,8 +1137,8 @@ async function main() {
     const t04Reload = await evaluate(t04Read);
     assert.strictEqual(t04Reload.scale, 'person'); assert.strictEqual(t04Reload.cmp.columns.person.snapshot.source, 'saved-draft'); assert.strictEqual(t04Reload.cmp.columns.person.per_capita, t04PersonB.total, '刷新后用本机最近有效问卷');
     assert.deepStrictEqual(t04Reload.cmp.columns.city, t04B.cmp.columns.city); assert.ok(t04Reload.text.includes('本机保存的最近有效问卷'));
-    const legacy = { schema: 1, savedAt: '2026-01-01T00:00:00.000Z', prefs: { tab: 'regional', regionalScale: 'person', period: 'year' }, personal: { householdSize: 2, answers: { meat: 1.5, animal: 1, plant: 1 }, quick: { electricity: 1, goods: 1 }, transport: { car_l_per100km: 7.5 } }, regional: { name: '旧存档市', year: 2019, population: 50000, popType: '年末常住人口', bio: [{ product: 'grain', amount: 1000 }, { product: 'unknown', amount: 5 }], imports: [], exports: [], fuels: { rawcoal: 10 }, electricity_kWh: 0, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: 10, areas: { crop: 10, forest: 10, grazing: 0, fishing: 0, built: 10 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }, legacyOnly: true } };
-    await evaluate(`localStorage.setItem('ef-calculator/v1', ${JSON.stringify(JSON.stringify(legacy))}); true`);
+    const t04LegacyStore = { schema: 1, savedAt: '2026-01-01T00:00:00.000Z', prefs: { tab: 'regional', regionalScale: 'person', period: 'year' }, personal: { householdSize: 2, answers: { meat: 1.5, animal: 1, plant: 1 }, quick: { electricity: 1, goods: 1 }, transport: { car_l_per100km: 7.5 } }, regional: { name: '旧存档市', year: 2019, population: 50000, popType: '年末常住人口', bio: [{ product: 'grain', amount: 1000 }, { product: 'unknown', amount: 5 }], imports: [], exports: [], fuels: { rawcoal: 10 }, electricity_kWh: 0, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: 10, areas: { crop: 10, forest: 10, grazing: 0, fishing: 0, built: 10 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }, legacyOnly: true } };
+    await evaluate(`localStorage.setItem('ef-calculator/v1', ${JSON.stringify(JSON.stringify(t04LegacyStore))}); true`);
     await load('#/regional');
     const t04Legacy = await evaluate(`(() => { const entry = window.EF.app.results().regional; return { chosen: __efTest.chosen('空间尺度'), label: __efTest.fieldNode('空间尺度').querySelector('[role=radio][aria-checked=true]').textContent.trim(), name: entry.result.name, missing: entry.result.ef_production.missing, person: entry.result.comparison.columns.person.status, source: entry.result.comparison.columns.person.snapshot && entry.result.comparison.columns.person.snapshot.source, rows: entry.input.bio.length, text: __efTest.text('#regional-result') }; })()`);
     assert.deepStrictEqual([t04Legacy.chosen, t04Legacy.label, t04Legacy.name, t04Legacy.rows], ['person', '城市人均', '旧存档市', 1], '旧存档应保留尺度偏好并过滤未知产品');
@@ -1147,6 +1147,128 @@ async function main() {
     const t04LegacyPrint = await evaluate(`(() => { const old = JSON.parse(JSON.stringify(window.EF.app.results().regional.result)); delete old.comparison; delete old.six_classes; delete old.deficit_gha; delete old.bc.gha_deducted; delete old.ef_production.percapita_by_land; delete old.bc.percapita_by_land; window.print = () => {}; const printer = window.EF.printService.create({ P: window.EF.params, C: window.EF.calc, Cases: window.EF.cases, Classroom: window.EF.classroom, U: window.EF.ui, Scale: window.EF.core.scale }); printer.print({ kind: 'regional', entry: { result: old, input: {} }, appVersion: '${APP_VERSION}' }); return __efTest.text('#print-area'); })()`);
     assert.ok(t04LegacyPrint.includes('全市总量与城市人均') && !t04LegacyPrint.includes('跨尺度对照') && t04LegacyPrint.includes('林地产品（没有数据行）'), '旧快照打印不应报错或伪造对照');
     pass('区域六类录入、全市总量与城市人均、跨尺度对照（同城两份个人答案、同一快照导出打印、无效输入、刷新、旧存档、键盘与 390px）', { person_a: t04PersonA.total, person_b: t04PersonB.total, city_per_capita: t04B.cmp.columns.city.per_capita, country: t04B.cmp.columns.country.per_capita, city_country: t04B.cmp.differences[0].value, mobile: t04Mobile });
+
+    // 10e. T08–T10 区域扩展：独立环境示例、产业缺证据、合成现金流回本/未回本/无效输入、同一快照导出打印、年平均日与实测日边界、键盘、390px、减少动态效果与旧存档
+    await load('#/regional', { clear: true });
+    const extTools = `window.__ext = {
+      root: () => document.querySelector('#regional-result .ext-card'),
+      input(key) { const n = document.querySelector('#regional-result [data-field="transition.' + key + '"] input'); if (!n) throw new Error('找不到扩展字段：' + key); return n; },
+      set(key, value) { const n = this.input(key); n.value = String(value); n.dispatchEvent(new Event('input', { bubbles: true })); return n.value; },
+      status() { return document.querySelector('#regional-result [data-ext=status]').getAttribute('data-state'); },
+      apply() { document.querySelector('#regional-result [data-ext=apply]').click(); return true; },
+      snap() { const entry = window.EF.app.results().regional; return entry ? { ext: entry.result.extensions || null, period: entry.result.presentation && entry.result.presentation.period, scale: entry.result.scale, kind: entry.result.kind || null, ef: entry.result.ef_production || null, input: entry.input } : null; },
+      visible() { return [...this.root().querySelectorAll('[data-ext-panel]')].filter((p) => !p.hidden).map((p) => p.getAttribute('data-ext-panel')); },
+      focusPanels() { __efTest.fieldNode('扩展指标', '#regional-result').querySelector('[role=radio][aria-checked=true]').focus(); return document.activeElement.textContent.trim(); }
+    }; true`;
+    await evaluate(extTools);
+    await evaluate(`__efTest.closeToasts(); __efTest.click('载入三明 2020 转录数据'); true`); await sleep(500);
+    await evaluate(`__efTest.set('其他石油制品', '0'); true`); await sleep(400);
+    const extCity = await evaluate('__ext.snap()');
+    const envSample = await evaluate('(() => { const e = EF.core.environmental; return e.calculate(e.shenzhen2023()); })()');
+    assert.strictEqual(extCity.scale, 'city'); assert.deepStrictEqual(extCity.ef.missing, []);
+    assert.strictEqual(extCity.ext.environmental.water.ratio, envSample.water.ratio); assert.strictEqual(extCity.ext.environmental.air.ratio, envSample.air.ratio);
+    assert.strictEqual(extCity.ext.environmental.water.ratio, 219396.14 / 209955.02); assert.strictEqual(extCity.ext.environmental.air.ratio, 357 / 365);
+    assert.strictEqual(extCity.ext.environmental.addableToGha, false); assert.ok(!JSON.stringify(extCity.ef).includes('219396') && !('extensions' in extCity.input), '独立指标不进入 gha 或城市输入');
+    const envView = await evaluate(`({ text: __efTest.text('#regional-result .ext-card [data-ext-panel=environmental]'), links: [...document.querySelectorAll('#regional-result .ext-card [data-ext-panel=environmental] a')].map((a) => a.href), visible: __ext.visible() })`);
+    assert.deepStrictEqual(envView.visible, ['environmental']); assert.deepStrictEqual(envView.links, [envSample.water.source, envSample.air.source]);
+    for (const text of ['104.50%', '97.8%', '用水量 219,396.14 万立方米', '本地水资源总量 209,955.02 万立方米', 'AQI 优良天数 357 天', '有效监测天数 365 天', '2023 年 · 深圳市（未含深汕）', '不是三明市或个人的值', '不与 gha 相加', '比值可以超过 100%', '跨年比较留缺']) assert.ok(envView.text.includes(text), '环境示例缺少：' + text);
+    await evaluate(`document.querySelector('#regional-result .ext-card').scrollIntoView({ block: 'start' }); true`);
+    await shot('19-regional-extensions-environment');
+    assert.strictEqual(await evaluate('__ext.focusPanels()'), '水与空气');
+    await press('ArrowRight', 'ArrowRight', 39);
+    const extSectorCity = await evaluate(`(() => { const panel = __ext.root().querySelector('[data-ext-panel=sector]'); return { chosen: __efTest.chosen('扩展指标', '#regional-result'), focused: document.activeElement.textContent.trim(), controls: document.activeElement.getAttribute('aria-controls') === panel.id, visible: __ext.visible(), text: panel.innerText, sector: __ext.snap().ext.sector }; })()`);
+    assert.deepStrictEqual([extSectorCity.chosen, extSectorCity.focused, extSectorCity.controls, extSectorCity.visible], ['sector', '产业归属', true, ['sector']], '方向键应切换到产业归属面板');
+    assert.deepStrictEqual([extSectorCity.sector.status, extSectorCity.sector.accountSource, extSectorCity.sector.sectors], ['missing-sectors', 'city-input', []]);
+    assert.ok(extSectorCity.text.includes('当前账户没有分产业增加值') && extSectorCity.text.includes('三明市 2020（本页城市经济输入）') && extSectorCity.text.includes('缺件：独立分产业六类直接生产 EF') && extSectorCity.text.includes('不排名'));
+    await evaluate(`__efTest.choose('空间尺度', 'country'); true`); await sleep(600);
+    const gdp2023 = await evaluate(`window.EF.economicAccounts.accounts.find((a) => a.year === 2023)`);
+    const extCountry = await evaluate(`({ snap: __ext.snap(), visible: __ext.visible(), rows: ['第一产业', '第二产业', '第三产业'].map((name) => __efTest.row('#regional-result .ext-card .ext-table', name)), env: __efTest.text('#regional-result .ext-card [data-ext-panel=environmental]') })`);
+    assert.strictEqual(extCountry.snap.scale, 'country'); assert.deepStrictEqual(extCountry.visible, ['sector'], '重绘后保留所选面板');
+    assert.deepStrictEqual([extCountry.snap.ext.sector.status, extCountry.snap.ext.sector.ranked, extCountry.snap.ext.sector.coverage], ['output-share-only', false, null]);
+    extCountry.rows.forEach((cells, i) => {
+      assert.strictEqual(cells[2], (gdp2023.sectors[i].valueAdded_亿元 / gdp2023.gdp.value * 100).toFixed(1) + '%');
+      assert.deepStrictEqual(cells.slice(3, 7), ['待补', '待补', '待补', '待补'], '缺独立 EF/产能时不从占比反推');
+      assert.ok(cells[7].includes('独立分产业 EF') && cells[7].includes('产能'));
+    });
+    assert.ok(extCountry.snap.ext.sector.sectors.every((row) => row.footprint_gha === null && row.intensity_ghaPer10kCny === null && row.productivity_10kCnyPerGha === null && row.capacityUtilization === null && !('rank' in row)));
+    assert.ok(extCountry.env.includes('不是中国或个人的值'));
+    await evaluate(`document.querySelector('#regional-result .ext-card').scrollIntoView({ block: 'start' }); true`);
+    await shot('19-regional-extensions-sector-country');
+    assert.strictEqual(await evaluate('__ext.focusPanels()'), '产业归属');
+    await press('ArrowRight', 'ArrowRight', 39);
+    assert.deepStrictEqual(await evaluate(`[__ext.visible(), __ext.status(), __ext.snap().ext.transition.status]`), [['transition'], 'idle', 'not-applied'], '合成示例未应用前不进入快照');
+    await evaluate(`__ext.input('candidate.investment').focus(); true`);
+    await press('Enter', 'Enter', 13); await sleep(200);
+    const extRecovered = await evaluate(`({ snap: __ext.snap(), state: __ext.status(), kpis: __efTest.kpis('#regional-result [data-ext=output]'), last: __efTest.row('#regional-result [data-ext=output] .ext-table', '第 2 年'), decoupling: !!window.EF.app.results().regional.result.economic.decoupling })`);
+    const recoveredEval = extRecovered.snap.ext.transition.evaluation;
+    assert.deepStrictEqual([extRecovered.snap.ext.transition.status, recoveredEval.paybackStatus, recoveredEval.paybackYears, recoveredEval.netBenefit, extRecovered.state], ['applied', 'recovered', 2, 0, 'applied'], 'Enter 应用合成示例并回本');
+    assert.deepStrictEqual([extRecovered.kpis['候选新增期初投资'], extRecovered.kpis['期末累计净收益'], extRecovered.kpis['回收期'], extRecovered.kpis['投资上限'], extRecovered.kpis['就业变化'], extRecovered.kpis['收入变化']], ['+30', '±0', '第 2 年', '未设', '−6 至 −2', '−600 至 −400']);
+    assert.deepStrictEqual(extRecovered.last.slice(-1), ['±0']); assert.ok(extRecovered.decoupling, '扩展不替换国家经济结果');
+    for (const key of ['entity', 'region', 'industry', 'currency', 'priceBasis', 'startYear', 'endYear']) assert.strictEqual(extRecovered.snap.ext.transition.input.baseline[key], extRecovered.snap.ext.transition.input.candidate[key]);
+    const pendingState = await evaluate(`(() => { __ext.set('discountRatePct', '10'); __ext.set('investmentLimit', '100'); document.querySelector('#regional-result .ext-livelihood').open = true; __ext.set('income.source', ''); return { state: __ext.status(), payback: __ext.snap().ext.transition.evaluation.paybackStatus }; })()`);
+    assert.deepStrictEqual(pendingState, { state: 'pending', payback: 'recovered' }, '未应用的修改不进入快照');
+    await evaluate('__ext.apply()'); await sleep(200);
+    const extStressed = await evaluate(`({ snap: __ext.snap(), state: __ext.status(), kpis: __efTest.kpis('#regional-result [data-ext=output]'), text: __efTest.text('#regional-result [data-ext=output]') })`);
+    const stressedEval = extStressed.snap.ext.transition.evaluation;
+    assert.deepStrictEqual([stressedEval.paybackStatus, stressedEval.paybackYears, stressedEval.investmentExceeded, stressedEval.income.status, stressedEval.employment.status, extStressed.state], ['notRecovered', null, true, 'unverified', 'estimated', 'applied']);
+    assert.ok(stressedEval.netBenefit < 0 && extStressed.kpis['期末净现值'].startsWith('−') && extStressed.kpis['回收期'] === '期内未回本' && extStressed.kpis['投资上限'] === '超出上限' && extStressed.kpis['收入变化'] === '未核验');
+    for (const text of ['期内未回本', '不外推回收期', '超出投资上限', '民生影响未核验', '收入：缺来源、口径或区间，未按 0 计', '不构成现实政策结论']) assert.ok(extStressed.text.includes(text), '现金流输出缺少：' + text);
+    await evaluate(`document.querySelector('#regional-result [data-ext=output]').scrollIntoView({ block: 'start' }); true`);
+    await shot('19-regional-extensions-transition-not-recovered');
+    const extInvalid = await evaluate(`(() => { __ext.set('endYear', '2020'); const typing = __ext.status(); __ext.apply(); const after = { typing, state: __ext.status(), attempt: !!document.querySelector('#regional-result .ext-attempt'), error: __ext.input('endYear').closest('.field').classList.contains('has-error'), message: __ext.input('endYear').closest('.field').querySelector('.field-error').textContent, focused: document.activeElement === __ext.input('endYear') }; __ext.set('candidate.investment', 'abc'); __ext.apply(); return { ...after, invalidAmount: __ext.input('candidate.investment').getAttribute('aria-invalid'), snap: __ext.snap() }; })()`);
+    assert.deepStrictEqual([extInvalid.typing, extInvalid.state, extInvalid.attempt, extInvalid.error, extInvalid.message, extInvalid.focused, extInvalid.invalidAmount], ['invalid', 'invalid', true, true, '结束年不能早于起始年', true, 'true']);
+    assert.deepStrictEqual(extInvalid.snap.ext.transition.evaluation, stressedEval, '无效输入不覆盖最后有效快照'); assert.strictEqual(extInvalid.snap.ext.transition.input.baseline.endYear, 2027);
+    const extExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ kind: data.kind, keys: Object.keys(data).length, ext: data.result.extensions, scale: data.result.scale }))`);
+    assert.deepStrictEqual([extExport.kind, extExport.keys, extExport.scale], ['regional', 8, 'country']); assert.deepStrictEqual(extExport.ext, extInvalid.snap.ext, '导出使用同一区域快照');
+    const extPrint = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return __efTest.text('#print-area'); })()`);
+    for (const text of ['区域扩展（年度独立口径）', '深圳市 2023 年官方示例（不是当前地区或个人的值）', '104.50%', '97.8%', '产业归属：中国 2023（国家官方经济账户）', '第一产业', '待补', '不排名', '转型现金流（合成示例）', '期内未回本', '超出投资上限', '民生影响未核验', '2026–2027 年']) assert.ok(extPrint.includes(text), '打印缺少：' + text);
+    await evaluate(`__efTest.click('恢复示例'); true`); await sleep(150);
+    assert.strictEqual(await evaluate('__ext.status()'), 'pending');
+    await evaluate('__ext.apply()'); await sleep(200);
+    assert.deepStrictEqual(await evaluate('__ext.snap().ext.transition.evaluation'), recoveredEval, '恢复示例后可再次回本');
+    await evaluate(`__efTest.click('清除现金流'); true`); await sleep(200);
+    const extCleared = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return { status: __ext.snap().ext.transition.status, evaluation: __ext.snap().ext.transition.evaluation, state: __ext.status(), print: __efTest.text('#print-area') }; })()`);
+    assert.deepStrictEqual([extCleared.status, extCleared.evaluation, extCleared.state], ['not-applied', null, 'idle']);
+    assert.ok(extCleared.print.includes('尚未应用合成现金流示例') && !extCleared.print.includes('期末累计净收益') && !extCleared.print.includes('回收期'), '清除后打印只保留未应用状态');
+    await evaluate('__ext.apply()'); await sleep(200);
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(300);
+    const extDay = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return { snap: __ext.snap(), card: __efTest.text('#regional-result .ext-card'), print: __efTest.text('#print-area') }; })()`);
+    assert.strictEqual(extDay.snap.period, 'day'); assert.deepStrictEqual(extDay.snap.ext.environmental, extCity.ext.environmental, '年平均日不换算年度扩展指标');
+    assert.deepStrictEqual(extDay.snap.ext.transition.evaluation, recoveredEval); assert.ok(extDay.card.includes('仍按年度显示') && extDay.print.includes('扩展指标仍按年度显示'));
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(300);
+    await evaluate(`__efTest.choose('空间尺度', 'city'); true`); await sleep(600);
+    const extBackCity = await evaluate('__ext.snap()');
+    assert.deepStrictEqual([extBackCity.scale, extBackCity.ext.sector.status, extBackCity.ext.transition.status], ['city', 'missing-sectors', 'applied'], '回到城市后沿用已应用的合成示例');
+    await evaluate(`__efTest.choose('时间尺度', 'observed'); true`); await sleep(400);
+    const extObserved = await evaluate(`({ snap: __ext.snap(), card: !!document.querySelector('#regional-result .ext-card') })`);
+    assert.ok(!extObserved.card && (!extObserved.snap || extObserved.snap.ext === null), '指定实测日不显示也不导出年度扩展：' + JSON.stringify(extObserved));
+    await evaluate(`__efTest.choose('时间尺度', 'year'); true`); await sleep(400);
+    const extYear = await evaluate('__ext.snap()');
+    assert.strictEqual(extYear.period, 'year'); assert.deepStrictEqual(extYear.ext.transition.evaluation, recoveredEval);
+    await evaluate(`__efTest.set('人口', '-1'); true`); await sleep(400);
+    const extCityInvalid = await evaluate(`({ snap: __ext.snap(), stale: __efTest.text('#regional-result').includes('结果未更新'), card: !!document.querySelector('#regional-result .ext-card') })`);
+    assert.ok(extCityInvalid.stale && extCityInvalid.card); assert.deepStrictEqual(extCityInvalid.snap.ext, extYear.ext, '城市无效输入不覆盖扩展快照'); assert.deepStrictEqual(extCityInvalid.snap.input, extYear.input);
+    await evaluate(`__efTest.set('人口', 2486450); true`); await sleep(400);
+    await viewport(390, 844, true);
+    const extMobile = {};
+    for (const panel of ['transition', 'sector', 'environmental']) {
+      extMobile[panel] = await evaluate(`(() => { const card = __ext.root(); card.querySelector('[role=radio][data-value=${panel}]').click(); card.querySelectorAll('details').forEach((d) => { d.open = true; }); const vw = window.innerWidth, wide = [...card.querySelectorAll('*')].filter((n) => { const b = n.getBoundingClientRect(); return b.width > 0 && (b.right > vw + 1 || b.left < -1); }).length, scrollers = [...card.querySelectorAll('.table-wrap')].filter((n) => n.offsetParent && n.scrollWidth > n.clientWidth + 1).length; card.querySelector('[data-ext-panel=${panel}]').scrollIntoView({ block: 'start' }); return { ...__efTest.overflow(), wide, scrollers }; })()`);
+      assert.ok(extMobile[panel].sw <= extMobile[panel].vw && extMobile[panel].wide === 0 && extMobile[panel].scrollers === 0, '扩展面板 390px 不横向溢出：' + panel + JSON.stringify(extMobile[panel]));
+      await shot('19-regional-extensions-' + panel + '-mobile');
+    }
+    await viewport(1440, 1000);
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    const extReduced = await evaluate(`(() => { const card = __ext.root(), segment = card.querySelector('.segment'), durations = getComputedStyle(segment).transitionDuration.split(',').map(parseFloat); card.querySelector('[role=radio][data-value=transition]').click(); return { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, durations, visible: __ext.visible(), animationMs: Math.max(0, ...card.getAnimations({ subtree: true }).map((animation) => Number(animation.effect.getComputedTiming().duration) || 0)) }; })()`);
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    assert.ok(extReduced.reduce && extReduced.durations.every((d) => d <= 0.0001) && extReduced.animationMs <= 0.05, '减少动态效果时扩展面板不做过渡动画：' + JSON.stringify(extReduced));
+    assert.deepStrictEqual(extReduced.visible, ['transition']);
+    const extLegacyStore = { schema: 1, savedAt: '2026-01-01T00:00:00.000Z', prefs: { tab: 'regional', regionalScale: 'person', period: 'year' }, regional: { name: '旧存档市', year: 2019, population: 50000, popType: '年末常住人口', bio: [{ product: 'grain', amount: 1000 }], imports: [], exports: [], fuels: { rawcoal: 10 }, electricity_kWh: 0, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: 10, areas: { crop: 10, forest: 10, grazing: 0, fishing: 0, built: 10 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' } } };
+    await evaluate(`localStorage.setItem('ef-calculator/v1', ${JSON.stringify(JSON.stringify(extLegacyStore))}); true`);
+    await load('#/regional'); await evaluate(extTools);
+    const extLegacy = await evaluate(`({ snap: __ext.snap(), stored: Object.keys(JSON.parse(localStorage.getItem('ef-calculator/v1'))), card: !!__ext.root() })`);
+    assert.deepStrictEqual([extLegacy.snap.scale, extLegacy.snap.ext.sector.status, extLegacy.snap.ext.transition.status, extLegacy.card], ['person', 'missing-sectors', 'not-applied', true], '旧存档照常加载并附上未应用的扩展');
+    assert.ok(extLegacy.stored.every((key) => ['schema', 'savedAt', 'prefs', 'classroom', 'personal', 'regional', 'observations'].includes(key)), '扩展不新增本地存档分区：' + extLegacy.stored);
+    pass('T08–T10 区域扩展：深圳独立水与空气示例、产业缺证据待补、合成现金流回本/未回本/超上限/缺民生、无效输入保留快照、导出打印同源、年平均日与实测日边界、键盘、390px、减少动态效果与旧存档', { water: extCity.ext.environmental.water.ratio, air: extCity.ext.environmental.air.ratio, sectorShares: extCountry.snap.ext.sector.sectors.map((row) => row.valueAddedShare), recovered: recoveredEval.paybackYears, stressedNet: stressedEval.netBenefit, mobile: extMobile, reduced: extReduced });
 
     // 11. 算例（原第 9—10 条路径）
     await go('cases');
