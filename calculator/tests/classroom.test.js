@@ -30,11 +30,11 @@ test('课堂来源：统计、研究和教学假设字段完整', () => {
 
 test('课堂默认：可核算足迹只来自自算项，全国人均只作独立参照', () => {
   const r = K.calculate(K.DEFAULTS);
-  near(r.direct_gha, 0.8196, 1e-4);
+  near(r.direct_gha, 0.8199, 1e-4);
   assert.strictEqual(r.total_gha, r.direct_gha);
   assert.strictEqual(r.accounted_gha, r.direct_gha);
   assert.strictEqual(r.other_gha, null);
-  near(r.planets, 0.5538, 1e-4);
+  near(r.planets, 0.5540, 1e-4);
   near(r.national_reference.gha, 3.57, 1e-9);
   near(r.national_reference.planets, 2.4122, 1e-4);
   assert.ok(r.national_reference.gha > r.total_gha * 3);

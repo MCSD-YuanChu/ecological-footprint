@@ -6,15 +6,15 @@ const nodePath = require('node:path');
 const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
-const PARAMS_VERSION = '2026.12.15.1';
-const APP_VERSION = '2026.12.16.7';
+const PARAMS_VERSION = '2026.12.15.2';
+const APP_VERSION = '2026.12.16.8';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function connect() {
   let targets;
   for (let i = 0; i < 30; i++) {
-    try { targets = await (await fetch('http://127.0.0.1:9222/json')).json(); break; }
+    try { targets = await (await fetch(`http://127.0.0.1:${process.env.EF_DEBUG_PORT || 9222}/json`)).json(); break; }
     catch (e) { await sleep(100); }
   }
   assert.ok(targets, 'Chromium DevTools 未启动');
@@ -364,7 +364,13 @@ async function main() {
     assert.ok(pFormText.includes('42.47 gCO₂/人公里') && pFormText.includes('30.48 gCO₂/人公里'), '个人研究版交通提示应给出具体系数');
     assert.ok(pFormText.includes('约 12718 元/人·年') && pFormText.includes('约 6359 元/人·年'), '商品与私人服务档位应给出具体消费支出金额');
     const pTotal = await evaluate(`__efTest.kpi('#personal-result')`);
-    assert.ok(pTotal > 3 && pTotal < 4, '全国平均个人结果应接近 2023 年账户人均值，实际 ' + pTotal);
+    assert.strictEqual(pTotal, 3.57, '全国平均应还原账户人均值');
+    assert.ok((await evaluate(`__efTest.text('#personal-result')`)).includes('按全国人均用量估算'));
+    await evaluate(`['管道天然气','液化石油气','生活用煤'].forEach(k => __efTest.set(k, 0)); true`); await sleep(300);
+    assert.ok((await evaluate(`__efTest.kpi('#personal-result')`)) < pTotal, '填零不回填燃料');
+    await evaluate(`__efTest.click('恢复默认输入'); true`); await sleep(300);
+    assert.strictEqual(await evaluate(`__efTest.kpi('#personal-result')`), 3.57);
+    await evaluate('__efTest.closeToasts()');
     await shot('01-personal-default');
     pass('个人默认快速问卷', { total_gha: pTotal });
     await evaluate(`__efTest.set('共同居住人数', '-1'); true`); await sleep(250);
@@ -390,7 +396,21 @@ async function main() {
 
     // 10. 区域（原第 7—8 条路径）+ 预置撤销
     await go('regional');
-    await evaluate(`__efTest.click('载入三明 2020 原文数据'); true`); await sleep(500);
+    const blank = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.bc.gha, r.deficit_per_capita_deducted, r.coverage.missing.includes('areas.forest')])`);
+    assert.deepStrictEqual(blank, [null, null, true]);
+    assert.ok(!(await evaluate(`__efTest.text('#regional-result')`)).includes('生态赤字'));
+    await evaluate(`__efTest.click('载入三明 2023 土地底表'); true`); await sleep(300);
+    assert.ok((await evaluate(`__efTest.text('#regional-result')`)).includes('缺少渔场/内陆水域面积'));
+    const landPrint = await evaluate(`(() => { document.getElementById('btn-print').click(); return document.getElementById('print-area').innerText; })()`);
+    assert.ok(landPrint.includes('已知地类小计') && landPrint.includes('暂不计算总承载力和赤字'));
+    await evaluate(`__efTest.set('水域（渔场/内陆水域）', '0'); true`); await sleep(300);
+    const supplied = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(d => d.data.result.bc)`);
+    assert.strictEqual(supplied.per_capita, 1.6386);
+    assert.deepStrictEqual(supplied.missing, []);
+    await evaluate('__efTest.closeToasts(); __efTest.click("清空"); true'); await sleep(300);
+    await evaluate('__efTest.closeToasts(); __efTest.click("载入三明 2023 土地底表"); true'); await sleep(300);
+    await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(300);
+    await evaluate(`__efTest.click('载入三明 2020 转录数据'); true`); await sleep(500);
     let rText = await evaluate(`__efTest.text('#regional-result')`);
     assert.ok(rText.includes('三明市') && rText.includes('2020 年'));
     assert.ok(rText.includes('未提供调入调出数据'));
@@ -398,7 +418,7 @@ async function main() {
     assert.ok(rText.includes('原煤、洗精煤、焦炭同时列入'));
     await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(400);
     assert.strictEqual(await evaluate(`__efTest.field('区域名称').value`), '', '撤销预置后恢复原输入');
-    await evaluate(`__efTest.click('载入三明 2020 原文数据'); true`); await sleep(500);
+    await evaluate(`__efTest.click('载入三明 2020 转录数据'); true`); await sleep(500);
     await shot('03-regional-production');
     pass('区域生产口径（三明 2020 预置）与撤销', { has_sensitivity: true, has_duplicate_warning: true, undo: true });
     await evaluate(`document.querySelector('#regional-form [data-section=trade]').open = true; __efTest.click('添加调入行'); true`); await sleep(200);
@@ -414,11 +434,12 @@ async function main() {
     // 11. 算例（原第 9—10 条路径）
     await go('cases');
     let caseText = await evaluate(`__efTest.text('#tab-cases')`);
-    assert.ok(caseText.includes('三明市 2020 年') && caseText.includes('供给侧补乘均衡因子'));
+    assert.ok(caseText.includes('三明市 2020 年') && caseText.includes('0.7138') && caseText.includes('已核对期刊原表') && caseText.includes('供给侧补乘均衡因子'));
     await evaluate(`document.querySelector('[data-case=fujian2006_2010]').click(); true`); await sleep(250);
     await evaluate(`__efTest.choose('年份', '2010'); true`); await sleep(250);
     caseText = await evaluate(`__efTest.text('#tab-cases')`);
     assert.ok(caseText.includes('完整对调修正') && caseText.includes('4.18%'));
+    assert.ok(['足迹分项和', '5.0102', '5.0103', '0.47695', '0.47696', '4.59049'].every(s => caseText.includes(s)));
     pass('福建算例逐步修正与五年序列', { has_cagr: true, has_full_fix: true });
     await shot('05-cases-fujian');
     await evaluate(`document.querySelector('[data-case=changting2000_2005]').click(); true`); await sleep(250);
