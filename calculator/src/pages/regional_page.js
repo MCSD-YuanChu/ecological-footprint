@@ -534,6 +534,8 @@
     if (!observed.node.hidden) { regionalPeriodControl.setValue('observed'); observed.show(); return; }
     regionalPeriodControl.setValue(prefs.period);
     const n = Object.keys(rErrors).length, g = regional, requestedScale = prefs.regionalScale || 'city', requestedPeriod = prefs.period || 'year';
+    // 实测日内切换空间尺度时，年度快照仍保留切换前的尺度。
+    if (mode === 'period' && rLast?.res && rLast.res.scale !== requestedScale) mode = 'scale';
     if (mode === 'period') {
       if (regionalScaleControl) regionalScaleControl.setValue(requestedScale); if (regionalPeriodControl) regionalPeriodControl.setValue(requestedPeriod);
       if (rLast && rLast.res) { rLast.res.presentation = { period: requestedPeriod }; if (rLast.res.scale !== 'country' && rLast.input) attachComparison(rLast.res, rLast.input); publishRegional(rLast.res, rLast.input); }
