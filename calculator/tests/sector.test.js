@@ -81,6 +81,28 @@ test('拒绝循环分配、错年、重复、权重异常、未审计和上游�
   }
 });
 
+test('必要凭据拒绝 missing 占位符，保留合法来源原文', () => {
+  const ioFields = ['tableVersion', 'matrixId', 'directVectorId', 'imports', 'exports', 'adjustment', 'finalDemand', 'auditSource'];
+  for (const key of ['source', 'doubleCountingCheck', ...ioFields]) {
+    const io = ioFields.includes(key);
+    for (const placeholder of ['missing', '  MiSsInG\t']) {
+      const input = io ? matrix() : city();
+      const target = io ? input.evidence.io : input.evidence;
+      target[key] = placeholder;
+      const result = calculate(input);
+      assert.deepEqual(result.missing, [io ? 'io' : 'evidence'], key);
+      assert.equal(result.coverage, null);
+      assert.equal(result.sectors[0].footprint_gha, null);
+      assert.equal(result.sectors[0].intensity_ghaPer10kCny, null);
+      assert.equal(result.sectors[0].productivity_10kCnyPerGha, null);
+      assert.equal(result.sectors[0].valueAddedShare, 0.5);
+    }
+  }
+  const input = matrix();
+  input.evidence.source = ' Missing values checked ';
+  assert.equal(calculate(input).source, ' Missing values checked ');
+});
+
 test('缺证据时仅保留产出占比，不推算足迹或产能', () => {
   const { account } = city();
   const result = calculate({ account });

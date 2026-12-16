@@ -6,7 +6,7 @@
   const { LANDS } = Land;
   const { gdpIn10kCny } = EconomicAccount;
 
-  const text = value => typeof value === 'string' && value.trim().length > 0;
+  const text = value => typeof value === 'string' && value.trim().length > 0 && value.trim().toLowerCase() !== 'missing';
   const amount = value => Number.isFinite(value) && value >= 0;
   const weight = value => amount(value) && value <= 1;
   const ratio = (a, b) => amount(a) && amount(b) && b > 0 && Number.isFinite(a / b) ? a / b : null;
