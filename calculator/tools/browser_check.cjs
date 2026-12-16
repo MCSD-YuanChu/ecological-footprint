@@ -949,6 +949,29 @@ async function main() {
     assert.deepStrictEqual(cityEconReload.fields, ['2702.19', 'initial', 'browser-check-sm-2020', '2021-03-30', '浏览器检查用城市 GDP 来源（测试数据）', 'https://example.org/sanming-2020-gdp'], '刷新后应恢复经济字段');
     assert.strictEqual(cityEconReload.price, 'current'); assert.deepStrictEqual(cityEconReload.saved, cityEconInput);
     assert.strictEqual(cityEconReload.production.metrics.footprintIntensity.value, cityEcon.production.metrics.footprintIntensity.value, '刷新后经济强度应一致');
+    // 实测日切换空间尺度不会更新年度缓存。退出时须恢复所选尺度，保留无效草稿和最近有效输入。
+    await evaluate(`__efTest.choose('时间尺度', 'year'); __efTest.set('GDP', '-5'); true`);
+    const scaleTransitions = [];
+    for (const [scale, period] of [['person', 'year'], ['city', 'year'], ['person', 'day'], ['city', 'day']]) {
+      const actual = await evaluate(`(async () => {
+        __efTest.choose('时间尺度', 'observed'); __efTest.choose('空间尺度', '${scale}'); __efTest.choose('时间尺度', '${period}');
+        const entry = EF.app.results().regional;
+        const { data } = await __efTest.download(() => document.getElementById('btn-export').click());
+        window.print = () => {}; document.getElementById('btn-print').click();
+        const print = document.getElementById('print-area').textContent;
+        return { scale: entry.result.scale, selected: __efTest.chosen('空间尺度'), period: entry.result.presentation.period,
+          same: JSON.stringify(data.result) === JSON.stringify(entry.result) && JSON.stringify(data.input) === JSON.stringify(entry.input),
+          gdp: data.result.economic?.production.inputs.gdp_亿元 ?? null, hasEconomic: !!data.result.economic,
+          card: !!document.querySelector('#regional-result .econ-card'), printed: print.includes('经济协同（强度与差额）'),
+          stale: __efTest.text('#regional-result').includes('结果未更新') && __efTest.field('GDP').value === '-5',
+          savedGdp: EF.app.store.get('regional').economic.gdpValue_亿元 };
+      })()`);
+      const city = scale === 'city';
+      assert.deepStrictEqual(actual, { scale, selected: scale, period, same: true, gdp: city ? 2702.19 : null, hasEconomic: city, card: city, printed: city, stale: true, savedGdp: 2702.19 });
+      scaleTransitions.push(actual);
+    }
+    await evaluate(`__efTest.set('GDP', '2702.19'); true`);
+    pass('实测日退出后城市与城市人均双向切换，保留有效年度输入、打印与导出', scaleTransitions);
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(150);
     const cityEconDay = await evaluate(`({ inputs: document.querySelector('#regional-result [data-econ-inputs=production]').textContent, ratio: window.EF.app.results().regional.result.economic.production.metrics.footprintIntensity.value, text: __efTest.text('#regional-result') })`);
     assert.ok(cityEconDay.inputs.includes((2702.19 / 365).toFixed(2) + ' 亿元/日') && cityEconDay.inputs.includes((cityEcon.ef / 365).toFixed(2) + ' gha/日'), cityEconDay.inputs);
