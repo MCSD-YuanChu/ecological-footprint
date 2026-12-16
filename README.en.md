@@ -18,7 +18,7 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
 - **Data and verification**: 254 sourced parameters, 53 unit & property tests, and 19 Chromium interaction paths.
 
-Current versions: interface `2026.12.16.5`, parameters `2026.12.15.1`.
+Current versions: interface `2026.12.16.6`, parameters `2026.12.15.1`.
 
 ## Pages
 

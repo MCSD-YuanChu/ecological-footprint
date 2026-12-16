@@ -7,7 +7,7 @@ const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const PARAMS_VERSION = '2026.12.15.1';
-const APP_VERSION = '2026.12.16.5';
+const APP_VERSION = '2026.12.16.6';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -147,6 +147,13 @@ async function main() {
     assert.ok(foodRefText.includes('2024 年全国居民人均肉类 38.1 千克/年'), '食物选项应写明肉类全国人均参考量');
     assert.ok(foodRefText.includes('2024 年全国居民人均禽、鱼、蛋、奶合计 54.3 千克/年'), '禽鱼蛋奶应写明全国人均参考量');
     assert.ok(foodRefText.includes('2024 年全国居民人均主食、蔬果和油糖合计 305.4 千克/年'), '主食蔬果应写明全国人均参考量');
+    await evaluate(`__efTest.set('食物默认参照人群', 'rural'); true`); await sleep(300);
+    const ruralRefText = await evaluate(`document.querySelector('.step-card').textContent`);
+    assert.ok(ruralRefText.includes('2024 年农村居民人均肉类 38.6 千克/年'), '切换参照人群后上方文案应改为农村居民量');
+    assert.ok(ruralRefText.includes('0.4 倍，约 15.4 千克/年'), '切换参照人群后档位文案应按农村居民基线重算');
+    assert.ok(ruralRefText.includes('2024 年农村居民人均禽、鱼、蛋、奶合计 48.1 千克/年'), '切换后禽鱼蛋奶提示应同步');
+    assert.ok(!ruralRefText.includes('全国居民 38.1、城镇居民 37.9、农村居民 38.6 千克/年'), '切换后不应仍显示三地并列的旧文案');
+    await evaluate(`__efTest.set('食物默认参照人群', 'national'); true`); await sleep(300);
     await shot('00b-classroom-step');
     await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(250);
     const commuteRefText = await evaluate(`document.querySelector('.step-card').textContent`);

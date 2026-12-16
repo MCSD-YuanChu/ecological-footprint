@@ -204,6 +204,10 @@ test('课堂界面元数据：四步向导覆盖全部输入字段与选项', ()
   assert.ok(K.optionLabel('plant', 1.5).includes('1.5 倍，约 458.1 千克/年'));
   assert.strictEqual(K.foodReference('animal', 'urban'), '2024 年城镇居民人均禽、鱼、蛋、奶合计 58.8 千克/年');
   assert.ok(K.foodReferenceAll('plant').includes('全国居民 305.4') && K.foodReferenceAll('plant').includes('农村居民 322.7'));
+  assert.strictEqual(K.optionLabel('meat', 0.4, 'rural'), '每周 1—2 次（0.4 倍，约 15.4 千克/年）');
+  assert.strictEqual(K.optionLabel('animal', 1, 'urban'), '每周 5—6 次（1 倍，2024 年城镇居民人均禽、鱼、蛋、奶合计 58.8 千克/年）');
+  assert.strictEqual(K.optionLabel('plant', 1, 'urban'), '接近城镇居民平均（1 倍，2024 年城镇居民人均主食、蔬果和油糖合计 292.8 千克/年）');
+  assert.ok(K.answerSummary({ ...K.DEFAULTS, area: 'rural' })[0].text.includes('2024 年农村居民人均肉类 38.6 千克/年'));
 });
 test('课堂界面元数据：答案摘要随输入变化', () => {
   const base = K.answerSummary(K.DEFAULTS);

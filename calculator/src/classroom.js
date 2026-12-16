@@ -69,8 +69,16 @@
   function foodReferenceAll(k) {
     return ['national', 'urban', 'rural'].map((a) => `${FOOD_AREA_NAMES[a]} ${foodReferenceValue(k, a)}`).join('、') + ' 千克/年';
   }
-  function foodScale(k, m) {
-    return `${m} 倍，约 ${(Number(foodReferenceValue(k)) * m).toFixed(1)} 千克/年`;
+  function foodScale(k, m, area = 'national') {
+    return `${m} 倍，约 ${(Number(foodReferenceValue(k, area)) * m).toFixed(1)} 千克/年`;
+  }
+  function foodOptionLabel(k, v, area = 'national') {
+    const h = (OPTIONS[k] || []).find((o) => String(o[0]) === String(v));
+    if (!h) return isNum(v) ? '×' + v : String(v);
+    const base = k === 'plant' ? `接近${FOOD_AREA_NAMES[area]}平均` : h[1].split('（')[0], n = Number(v);
+    if (n === 0) return base + '（0 倍）';
+    if (n === 1) return `${base}（1 倍，${foodReference(k, area)}）`;
+    return `${base}（${n} 倍，约 ${(Number(foodReferenceValue(k, area)) * n).toFixed(1)} 千克/年）`;
   }
 
   const M = C._classroomModel();
@@ -176,12 +184,13 @@
     const x = parseNum(raw); if (!isFinite(x)) return { ok: false, value: null, message: l.label + '需要填写数字' };
     return outOfLimit(key, x) ? { ok: false, value: x, message: l.message } : { ok: true, value: x, message: '' };
   }
-  const optionLabel = (k, v) => { const h = (OPTIONS[k] || []).find((o) => String(o[0]) === String(v)); return h ? h[1] : (isNum(v) ? '×' + v : String(v)); };
+  const FOOD_OPTION_KEYS = new Set(['meat', 'animal', 'plant']);
+  const optionLabel = (k, v, area = 'national') => (FOOD_OPTION_KEYS.has(k) ? foodOptionLabel(k, v, area) : ((OPTIONS[k] || []).find((o) => String(o[0]) === String(v)) || [null, isNum(v) ? '×' + v : String(v)])[1]);
   const shortNum = (x) => (isNum(x) ? String(Math.round(x * 10) / 10) : '—');
   function answerSummary(input) {
     const s = normalize(input), car = s.commute === 'gasoline' || s.commute === 'ev';
     return [
-      { step: 'food', title: '饮食', text: `畜肉 ${optionLabel('meat', s.meat)}${s.animal !== 1 || s.plant !== 1 ? `；禽鱼蛋奶 ${optionLabel('animal', s.animal)}；主食蔬果 ${optionLabel('plant', s.plant)}` : ''}` },
+      { step: 'food', title: '饮食', text: `畜肉 ${optionLabel('meat', s.meat, s.area)}${s.animal !== 1 || s.plant !== 1 ? `；禽鱼蛋奶 ${optionLabel('animal', s.animal, s.area)}；主食蔬果 ${optionLabel('plant', s.plant, s.area)}` : ''}` },
       { step: 'commute', title: '上学', text: `${optionLabel('commute', s.commute)} · 单程 ${shortNum(s.distanceKm)} 公里 · ${shortNum(s.schoolDays)} 天${car ? ` · ${s.occupants} 人同乘` : ''}` },
       { step: 'energy', title: '家庭能源', text: `月用电 ${shortNum(s.monthlyKWh)} kWh · ${s.householdSize} 人同住${s.homeNights !== 7 ? ` · 每周在家 ${s.homeNights} 晚` : ''}${s.monthlyGasM3 > 0 ? ` · 天然气 ${shortNum(s.monthlyGasM3)} m³/月` : ''}` },
       { step: 'travel', title: '假期出行', text: s.longTrips > 0 && s.longRoundTripKm > 0 ? `${optionLabel('longMode', s.longMode)} · ${shortNum(s.longTrips)} 次 × ${shortNum(s.longRoundTripKm)} 公里` : '无长途出行' }
