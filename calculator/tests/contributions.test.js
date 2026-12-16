@@ -29,6 +29,72 @@ test('教材名称映射到历史 ID，实际供给仅五类', () => {
   assert.ok(L.LAND_META.carbon.aliases.includes('森林碳吸收'));
   assert.ok(L.LAND_META.fishing.aliases.includes('渔场'));
 });
+test('详细交通与实际电量清空后暂停校准和跨尺度比较，确认零后恢复', () => {
+  const { forPersonal } = require('../src/core/pressure.js');
+  for (const field of ['car_km', 'bus_pkm', 'rail_pkm', 'hsr_pkm', 'air_pkm', 'electricity_kWh']) {
+    const input = complete(), electric = field === 'electricity_kWh', group = electric ? 'housing' : 'transport';
+    input.quick = { electricity: 1 };
+    input[group][field] = null;
+    const { activity, research } = personalContributions(input);
+    const r = Personal.personalFootprint(input);
+    assert.equal(row(activity, group + '.' + field).status, 'missing');
+    assert.equal(activity.total_gha, null);
+    assert.equal(research.total_gha, null);
+    assert.ok(r.missing.includes(electric ? 'electricity' : group + '.' + field));
+    assert.equal(r.by_module[group].gha, null);
+    assert.equal(r.by_land.carbon.direct_gha, null);
+    assert.equal(r.direct.gha, null);
+    assert.equal(r.allocation.applied_gha, null);
+    assert.equal(r.co2.mixed_total, null);
+    assert.equal(r.total_gha, null);
+    assert.equal(r.planets, null);
+    assert.equal(forPersonal(r).status, 'missing-demand');
+    input[group][field] = 0;
+    const zero = Personal.personalFootprint(input);
+    assert.equal(row(personalContributions(input).activity, group + '.' + field).gha, 0);
+    assert.ok(zero.total_gha > 0);
+    assert.equal(r.by_module[group].known_gha, zero.by_module[group].gha);
+    assert.equal(r.direct.known_gha, zero.direct.gha);
+    assert.ok(zero.allocation.applied_gha > 0);
+  }
+  const quick = { food: { mode: 'quick' }, quick: { electricity: 1 }, transport: { car_km: null, bus_pkm: null } };
+  assert.equal(Personal.personalFootprint(quick).total_gha, 3.57);
+  assert.equal(Personal.personalFootprint({ ...quick, electricityMode: 'actual', housing: { electricity_kWh: null } }).total_gha, null);
+  const omitted = complete(); delete omitted.transport.car_km;
+  assert.ok(Personal.personalFootprint(omitted).total_gha > 0);
+  // 同一用例随区域模块集成后，再检查实际跨尺度列。
+  if (Regional.crossScaleComparison) {
+    const country = require('../src/core/national.js').nationalAccount({ country: 'china', year: 2023 });
+    const city = { result: Regional.regionalFootprint({ population: 3 }) };
+    for (const carKm of [null, 0]) {
+      const input = complete(); input.transport.car_km = carKm; input.scalableShare = 0.27;
+      const result = Personal.personalFootprint(input); result.pressure = forPersonal(result);
+      const person = Regional.crossScaleComparison({ personal: { input, result, options: result.options }, city, country }).columns.person;
+      assert.equal(person.status, carKm === null ? 'partial' : 'complete');
+      assert.equal(person.per_capita, carKm === null ? null : result.total_gha);
+      assert.equal(person.snapshot.options.scalableShare, 0.27);
+    }
+  }
+});
+
+test('跨尺度读取个人快照可按已解析选项 JSON 往返复算', () => {
+  for (const [share, overrides] of [[undefined, {}], [0.27, { eqfSet: 'legacy-1999', yieldSet: 'legacy-1990s', oceanMode: 'anthro', gridFactor: 0.42, eqfScale: 1.1, S: 0.9 }]]) {
+    const input = complete();
+    if (share !== undefined) input.scalableShare = share;
+    const result = Personal.personalFootprint(input, overrides);
+    const snapshot = JSON.parse(JSON.stringify({ input, result }));
+    const options = snapshot.result.options;
+    assert.equal(options.eqfSet, overrides.eqfSet ?? 'nfa-2026-derived');
+    assert.equal(options.yieldSet, overrides.yieldSet ?? 'fao-2024');
+    assert.equal(options.oceanMode, overrides.oceanMode ?? 'account');
+    assert.equal(options.gridFactor, overrides.gridFactor ?? P.ELECTRICITY.national.value);
+    assert.equal(options.scalableShare, input.scalableShare ?? P.SERVICE.scalableShare.value);
+    const replay = Personal.personalFootprint(snapshot.input, options);
+    assert.deepEqual(replay.by_land, result.by_land);
+    assert.equal(replay.total_gha, result.total_gha);
+  }
+});
+
 test('完整个人清单按来源独立复算六类，研究估计剔除同类重叠', () => {
   const input = complete(), result = personalContributions(input);
   const { activity, research, traceable_coverage } = result;
