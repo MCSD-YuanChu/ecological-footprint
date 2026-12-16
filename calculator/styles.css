@@ -188,6 +188,7 @@ a { color: var(--brand); text-underline-offset: 2px; } a:hover { color: var(--br
 .c-food { background: var(--c-food); } .c-housing { background: var(--c-housing); } .c-transport { background: var(--c-transport); }
 .c-built { background: var(--c-built); } .c-forest { background: var(--c-forest); } .c-scaled { background: var(--c-scaled); } .c-fixed { background: var(--c-fixed); }
 .c-crop { background: #c59b3c; } .c-grazing { background: #9cbf5a; } .c-fishing { background: #4f8fc9; } .c-carbon { background: #6b7a8f; } .c-bc { background: var(--brand); }
+.c-wood { background: var(--c-forest); } .c-land { background: var(--c-built); }
 .stack-wrap { display: grid; gap: var(--sp-3); } .stack { display: flex; height: 1rem; overflow: hidden; border-radius: var(--r-pill); background: var(--surface-3); }
 .stack-seg { height: 100%; transition: width .5s var(--ease); } .stack-seg + .stack-seg { box-shadow: -2px 0 0 var(--surface); }
 .stack-legend { display: flex; flex-wrap: wrap; gap: .3rem var(--sp-4); margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--ink-2); }
@@ -256,6 +257,21 @@ a { color: var(--brand); text-underline-offset: 2px; } a:hover { color: var(--br
 .action-card .btn { justify-self: start; margin-top: .2rem; }
 .scenario-table td:first-child { min-width: 12rem; } .scenario-detail { display: block; margin-top: .2rem; font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; white-space: normal; }
 .formula-steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .45rem; font-size: var(--fs-sm); }
+/* 课堂六类：题目旁的地类提示、按教材六类看的结果卡 */
+.cr-body .field-label { flex-wrap: wrap; } .bar-fill.is-pending { min-width: 0; }
+.land-tag { display: inline-flex; align-items: center; padding: 0 .45rem; font-size: .6875rem; font-weight: 700; line-height: 1.6; color: var(--brand-ink); background: var(--brand-soft); border-radius: var(--r-pill); white-space: nowrap; }
+.step-sub { margin: 0; padding-top: var(--sp-4); font-size: var(--fs-md); color: var(--ink); border-top: 1px dashed var(--line); }
+.ledger .ledger-compare { color: var(--muted); } .reveal .reveal-six { color: var(--hero-ink); font-weight: 600; font-size: var(--fs-sm); }
+.six-classes .notice { margin-bottom: var(--sp-3); } .six-classes .disclosure { margin-top: var(--sp-3); }
+.six-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.six-row { display: grid; gap: .35rem; min-width: 0; padding: var(--sp-3) var(--sp-4); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); }
+.six-row.is-pending { background: var(--amber-soft); border-style: dashed; border-color: color-mix(in srgb, var(--amber) 40%, transparent); }
+.six-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; } .six-head strong { font-size: var(--fs-md); }
+.six-value { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--brand-strong); } .six-row.is-pending .six-value { color: var(--amber); }
+.six-answers { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; font-size: var(--fs-sm); }
+.six-answers li { display: flex; align-items: center; justify-content: space-between; gap: .25rem var(--sp-2); flex-wrap: wrap; min-width: 0; }
+.six-answer { min-width: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; } .six-pending { font-style: normal; font-weight: 700; color: var(--amber); } .six-edit { min-height: 1.75rem; }
+.six-formula { margin: 0; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .source-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--sp-3); }
 .source-card { display: grid; gap: .3rem; align-content: start; padding: var(--sp-3) var(--sp-4); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); font-size: var(--fs-xs); }
 .source-card-head { display: flex; justify-content: space-between; gap: var(--sp-2); color: var(--muted); } .source-kind { padding: 0 .5rem; border-radius: var(--r-pill); font-weight: 700; }
@@ -334,6 +350,10 @@ a { color: var(--brand); text-underline-offset: 2px; } a:hover { color: var(--br
 .fd-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
 .fd-status { flex: 1 1 18rem; min-width: 0; margin: 0; font-size: var(--fs-sm); line-height: 1.55; color: var(--ink-2); }
 .fd-figure-foot { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
+.fd-scale { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; font-size: var(--fs-xs); line-height: 1.55; color: var(--ink-2); } .fd-scale .icon { flex: 0 0 auto; width: 1rem; height: 1rem; margin-top: .1rem; color: var(--brand); }
+.fd-tag { transition: opacity .3s var(--ease); } .fd-tag rect { fill: #fffdf6; fill-opacity: .96; stroke: #1b7a50; stroke-width: 1.5; } .fd-tag text { fill: #145c3c; }
+.fd-tag[data-status="missing"] rect { fill: #fff2d9; stroke: #a86400; stroke-dasharray: 4 3; } .fd-tag[data-status="missing"] text { fill: #7a4800; }
+.fd-svg[data-state="land"] .fd-tag { opacity: .4; } .fd-svg[data-state="land"] .fd-tag.is-current { opacity: 1; } .fd-tag.is-current rect { stroke-width: 3; }
 @media (max-width: 47.5rem) {
   .fd-mobile-result { display: block; }
   .fd-stage { margin-inline: calc(-1 * var(--sp-4)); border-inline: 0; border-radius: 0; }
