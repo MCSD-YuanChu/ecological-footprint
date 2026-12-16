@@ -24,7 +24,7 @@
 | 5 | [classroom.js](calculator/src/classroom.js) | UMD | 课堂输入归一化、可核算足迹、行动与方案；依赖 params 和 calc，无 DOM |
 | 6 | [store.js](calculator/src/store.js) | UMD | `localStorage` 分区读写、过滤、降级与清除；可在 Node 中测试 |
 | 7 | [ui.js](calculator/src/ui.js) | 浏览器全局 | 共用 DOM 组件、图标、通知与动画；挂到 `EF.ui` |
-| 8 | [footprint_diagram.js](calculator/src/footprint_diagram.js) | 浏览器全局 | 高中课堂版结果页的生态足迹示意图、六类图解、动画入口与本次计算结果摘要；依赖 `EF.ui`，挂到 `EF.footprintDiagram` |
+| 8 | [footprint_diagram.js](calculator/src/footprint_diagram.js) | 浏览器全局 | 高中课堂版结果页的生态足迹示意图、六类图解与当前结果动画；把结果直接绘入同一张 SVG；依赖 `EF.ui`，挂到 `EF.footprintDiagram` |
 | 9 | [classroom_ui.js](calculator/src/classroom_ui.js) | 浏览器全局 | 课堂学生向导与教师面板；依赖 `EF.classroom`、`EF.ui` 与 `EF.footprintDiagram`，挂到 `EF.classroomUI` |
 | 10 | [app.js](calculator/src/app.js) | 浏览器全局 | 外壳、路由、主题/投屏、导出打印、本地保存，以及其余五个页面 |
 

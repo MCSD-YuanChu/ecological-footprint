@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const EF = window.EF, P = EF.params, C = EF.calc, K = EF.cases, U = EF.ui, ST = EF.store, { el, fmt, pct, icon } = U, clone = ST.clone;
-  const APP_VERSION = '2026.12.16.10';
+  const APP_VERSION = '2026.12.16.11';
   const TABS = [['classroom', '高中课堂版', 'school'], ['personal', '个人研究版', 'user'], ['regional', '区域', 'map'], ['cases', '算例复现', 'book'], ['params', '参数库', 'database'], ['about', '说明', 'info']].map(([id, label, ic]) => ({ id, label, icon: ic }));
   const TAB_IDS = TABS.map((t) => t.id), TAB_KIND = { classroom: 'classroom', personal: 'personal', regional: 'regional', cases: 'case' }, KIND_LABEL = { classroom: '高中课堂版', personal: '个人研究版', regional: '区域', case: '算例复现' }, THEMES = [['auto', '跟随系统', 'auto'], ['light', '浅色', 'sun'], ['dark', '深色', 'moon']];
   const oneOf = (v, list, fb) => (list.includes(v) ? v : fb);

@@ -24,21 +24,20 @@ test('生态足迹示意图：六类顺序、名称与释义和图中文字逐�
   assert.ok(Object.isFrozen(D.ITEMS) && D.ITEMS.every((it) => Object.isFrozen(it)), '图解数据不应在运行时被改写');
 });
 
-test('生态足迹示意图：范围说明逐字，图片与短片的替代文本写明面积不按比例', () => {
+test('生态足迹示意图：范围说明逐字，示意图替代文本写明六类与面积不按比例', () => {
   assert.strictEqual(D.SCOPE_NOTE, '完整生态足迹的六类组成示意，不是你的可核算足迹；图中区域大小只作示意，不代表比例。');
   assert.ok(D.IMAGE.alt.startsWith('生态足迹示意图：六类组成，面积不按比例'));
-  assert.ok(D.FILM.alt.includes('面积不按比例'));
   assert.strictEqual(D.IMAGE.src, 'assets/ecological-footprint-diagram.png');
-  assert.strictEqual(D.FILM.src, 'assets/ecological-footprint-diagram-animation.webp');
-  EXPECTED.forEach(([name]) => { assert.ok(D.IMAGE.alt.includes(name) && D.FILM.alt.includes(name), '替代文本应列出：' + name); });
+  assert.deepStrictEqual([D.IMAGE.width, D.IMAGE.height], [1536, 1024]);
+  EXPECTED.forEach(([name]) => { assert.ok(D.IMAGE.alt.includes(name), '替代文本应列出：' + name); });
 });
 
-test('生态足迹示意图：释义不含数值或百分比，不把区域当作学生结果；结果数据另行说明边界', () => {
+test('生态足迹示意图：六类释义保持概念性，结果边界明确不能与六类相加', () => {
   for (const it of D.ITEMS) {
     assert.ok(!/[0-9０-９%％]/.test(it.name + it.desc), '不应出现数值或百分比：' + it.name);
     assert.ok(!/你|可核算|gha/.test(it.desc), '释义不应指向学生结果：' + it.name);
   }
-  assert.ok(!/[0-9０-９%％]/.test(D.SCOPE_NOTE + D.IMAGE.alt + D.FILM.alt));
+  assert.ok(!/[0-9０-９%％]/.test(D.SCOPE_NOTE + D.IMAGE.alt));
   assert.strictEqual(D.RESULT_SCOPE, '只含你填写的食物、家庭能源和出行，不是完整生态足迹；不能与六类地类的概念示意相加。');
   assert.ok(!/[0-9０-９%％]|3\.57|全国/.test(D.RESULT_SCOPE), '结果说明不应写死数值或引入全国参照');
 });
@@ -61,6 +60,9 @@ test('生态足迹示意图：在 Node 中只提供数据与结果摘要，摘�
   assert.deepStrictEqual([base.direct_gha, base.planets], [0.8199, 0.5540]);
   assert.deepStrictEqual(pick(D.summarize(base)), { direct: '0.820', planets: '0.55', largest: '食物', headline: '可核算足迹 0.820 gha/年 · 0.55 个地球当量', modules: [['food', '食物', '0.582', '70.9%'], ['housing', '家庭能源', '0.238', '29.1%'], ['transport', '出行', '0.000', '0.0%']] });
   D.summarize(base).modules.forEach((m, i) => { assert.strictEqual(m.ratio, base.modules[i].share, '构成条宽度应直接来自 share：' + m.name); });
+  const baseSummary = D.summarize(base);
+  assert.deepStrictEqual([baseSummary.directValue, baseSummary.planetsValue], [base.direct_gha, base.planets], '动画数字应从当前结果的原始数值生成');
+  assert.deepStrictEqual(baseSummary.modules.map((m) => [m.ghaValue, m.shareValue]), base.modules.map((m) => [m.gha, m.share]), '三项原始数值应直接来自当前结果');
   const noMeat = K.calculate({ ...K.DEFAULTS, meat: 0 });
   assert.deepStrictEqual(pick(D.summarize(noMeat)), { direct: '0.662', planets: '0.45', largest: '食物', headline: '可核算足迹 0.662 gha/年 · 0.45 个地球当量', modules: [['food', '食物', '0.424', '64.0%'], ['housing', '家庭能源', '0.238', '36.0%'], ['transport', '出行', '0.000', '0.0%']] }, '摘要应随输入重新计算，而不是常量');
   const car = K.calculate({ ...K.DEFAULTS, commute: 'gasoline', distanceKm: 20, occupants: 1 }), carSummary = D.summarize(car);

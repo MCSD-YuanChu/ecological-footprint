@@ -1,4 +1,4 @@
-/* 生态足迹计算器 · 生态足迹示意图图解卡（footprint_diagram.js）：六类组成的静态图、逐类讲解、动画短片入口与本次计算结果摘要；只格式化 ClassroomResult，不参与计算 */
+/* 生态足迹计算器 · 生态足迹示意图图解卡（footprint_diagram.js）：六类组成示意、逐类讲解与当前结果动画；只格式化 ClassroomResult，不参与计算 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(null);
   else { root.EF = root.EF || {}; root.EF.footprintDiagram = factory(root); }
@@ -7,8 +7,7 @@
 
   const SCOPE_NOTE = '完整生态足迹的六类组成示意，不是你的可核算足迹；图中区域大小只作示意，不代表比例。';
   const IMAGE = Object.freeze({ src: 'assets/ecological-footprint-diagram.png', width: 1536, height: 1024, alt: '生态足迹示意图：六类组成，面积不按比例。图中依次标注建设用地、碳足迹、林地、草地、耕地和渔业用地及其释义，文字版见下方“六类图解”。' });
-  const FILM = Object.freeze({ src: 'assets/ecological-footprint-diagram-animation.webp', alt: '生态足迹示意图动画短片：由同一张示意图生成，依次突出建设用地、碳足迹、林地、草地、耕地和渔业用地，面积不按比例。' });
-  const FILM_NOTE = '自动循环播放的无声课堂短片，由上面同一张示意图生成，按图解顺序逐类突出；面积同样只作示意、不按比例。文字版六类图解保留在上方，可随时逐类讲解。';
+  const FILM_NOTE = '在冻结的六类地类示意图下方，用动画展示你的可核算足迹、三项构成与占比；结果不是完整生态足迹，也不能与六类地类概念示意相加。';
   // box：该类标签框在原图中的位置 [左, 上, 宽, 高]，单位是图宽或图高的百分比
   const ITEMS = Object.freeze([
     { id: 'built', name: '建设用地', desc: '表示交通设施、住房、工业建筑物、水电库区等人类基础设施所占用的土地面积。', box: [2.9, 10.5, 23.6, 21.4] },
@@ -24,7 +23,7 @@
   const MOTION_NOTE = '系统已开启“减少动态效果”：图解不自动播放，可点上一类、下一类或任一类逐项查看。';
   const RESULT_SCOPE = '只含你填写的食物、家庭能源和出行，不是完整生态足迹；不能与六类地类的概念示意相加。';
   const RESULT_LIVE = '随你的输入重新计算';
-  const RESULT_LINE_SCOPE = '只含食物、家庭能源和出行，不能与六类示意相加。';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
   const active = new Set();
 
   const isNum = (x) => typeof x === 'number' && isFinite(x);
@@ -43,39 +42,190 @@
     return {
       direct, planets, largest: result.largest ? result.largest.name : '—',
       headline: `可核算足迹 ${direct} gha/年 · ${planets} 个地球当量`,
-      modules: result.modules.map((m) => ({ id: m.id, name: m.name, gha: fmt(m.gha, 3), share: pct(m.share, 1), ratio: isNum(m.share) ? Math.max(0, Math.min(1, m.share)) : 0 }))
+      directValue: isNum(result.direct_gha) ? result.direct_gha : null,
+      planetsValue: isNum(result.planets) ? result.planets : null,
+      modules: result.modules.map((m) => ({
+        id: m.id, name: m.name, gha: fmt(m.gha, 3), share: pct(m.share, 1), ratio: isNum(m.share) ? Math.max(0, Math.min(1, m.share)) : 0,
+        ghaValue: isNum(m.gha) ? m.gha : null, shareValue: isNum(m.share) ? m.share : null
+      }))
     };
   }
 
-  /** opts.stepMs：自动播放时每类停留的毫秒数，默认 STEP_MS；opts.result：当前 ClassroomResult，提供时在卡内显示本次计算结果 */
+  /** opts.stepMs：自动播放时每类停留的毫秒数，默认 STEP_MS；opts.result：当前 ClassroomResult，提供时把结果画进示意图与动画 */
   function make(opts = {}) {
     const doc = root && root.document, U = root && root.EF && root.EF.ui;
     if (!doc || !U) throw new Error('footprintDiagram.make() 需要浏览器 DOM 和 EF.ui');
     const { el, icon } = U, last = ITEMS.length - 1, stepMs = opts.stepMs > 0 ? opts.stepMs : STEP_MS;
     const glyph = (name) => { const s = el('span', { class: 'icon', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[name]}</svg>`; return s; };
-    let index = 0, timer = null;
+    const S = (tag, attrs, kids) => {
+      const n = doc.createElementNS(SVG_NS, tag);
+      if (attrs) for (const k in attrs) {
+        const v = attrs[k]; if (v == null || v === false) continue;
+        if (k === 'text') n.textContent = v;
+        else n.setAttribute(k, v === true ? '' : String(v));
+      }
+      const append = (c) => {
+        if (c == null || c === false) return;
+        if (Array.isArray(c)) c.forEach(append);
+        else n.appendChild(typeof c === 'string' || typeof c === 'number' ? doc.createTextNode(String(c)) : c);
+      };
+      append(kids);
+      return n;
+    };
+    let index = 0, timer = null, filmAnim = null;
     const player = { stop: () => stop() };
     const summary = summarize(opts.result);
-    const resultLine = (role) => (summary ? el('p', { class: 'fd-result-line', 'data-role': role }, ['当前你的结果：', el('strong', { text: summary.headline }), '。' + RESULT_LINE_SCOPE]) : null);
-    const resultData = summary ? (() => {
-      const headId = U.nextId('fd-result');
-      const moduleItem = (m) => el('li', { class: 'fd-result-module', 'data-role': 'fd-result-module-' + m.id, 'data-module': m.id }, [el('span', { class: 'dot c-' + m.id, 'aria-hidden': 'true' }), el('span', { class: 'fd-result-name', text: m.name }), el('span', { class: 'fd-result-value' }, [el('strong', { class: 'fd-result-gha', text: m.gha + ' gha' }), el('span', { class: 'fd-result-sep', 'aria-hidden': 'true', text: ' · ' }), el('span', { class: 'fd-result-share', text: m.share })])]);
-      return el('section', { class: 'fd-result', 'data-role': 'fd-result-data', 'aria-labelledby': headId }, [
-        el('div', { class: 'fd-result-head' }, [el('h4', { class: 'fd-subhead', id: headId, text: '你的计算结果' }), el('span', { class: 'fd-result-live', text: RESULT_LIVE })]),
-        el('p', { class: 'fd-result-main' }, ['你的可核算足迹 ', el('span', { class: 'fd-result-pair' }, [el('strong', { 'data-role': 'fd-result-direct', text: summary.direct }), ' gha/年', el('span', { class: 'fd-result-sep', 'aria-hidden': 'true', text: ' ·' })]), ' ', el('span', { class: 'fd-result-pair' }, [el('strong', { 'data-role': 'fd-result-planets', text: summary.planets }), ' 个地球当量'])]),
-        el('p', { class: 'fd-result-largest' }, ['最大直接项：', el('strong', { 'data-role': 'fd-result-largest', text: summary.largest })]),
-        el('div', { class: 'stack fd-result-stack', 'aria-hidden': 'true' }, summary.modules.map((m) => el('span', { class: 'stack-seg c-' + m.id, 'data-module': m.id, style: `width:${(m.ratio * 100).toFixed(2)}%` }))),
-        el('ul', { class: 'fd-result-modules', 'aria-label': '三项构成' }, summary.modules.map(moduleItem)),
-        el('p', { class: 'fd-result-note', text: RESULT_SCOPE })
-      ]);
-    })() : null;
+    const counters = [];
 
+    const resultDescription = () => {
+      const modules = summary.modules.map((m) => `${m.name} ${m.gha} gha，占 ${m.share}`).join('；');
+      return `${IMAGE.alt} 当前可核算足迹 ${summary.direct} gha/年，${summary.planets} 个地球当量，最大直接项 ${summary.largest}。${modules}。${RESULT_SCOPE}`;
+    };
+    const filmDescription = () => {
+      const modules = summary.modules.map((m) => `${m.name} ${m.gha} gha，占 ${m.share}`).join('；');
+      return `${IMAGE.alt} 动态结果层展示当前可核算足迹 ${summary.direct} gha/年、${summary.planets} 个地球当量、最大直接项 ${summary.largest}，以及三项构成：${modules}。${RESULT_SCOPE}`;
+    };
+
+    function makeResultSvg() {
+      const titleId = U.nextId('fd-result-title'), descId = U.nextId('fd-result-desc');
+      if (!summary) return S('svg', {
+        class: 'fd-svg fd-result-svg', 'data-role': 'fd-result-svg', viewBox: '0 0 1024 682.67', role: 'img',
+        'aria-labelledby': `${titleId} ${descId}`, preserveAspectRatio: 'xMidYMid meet'
+      }, [
+        S('title', { id: titleId, text: '生态足迹示意图：六类组成，面积不按比例' }),
+        S('desc', { id: descId, text: `${IMAGE.alt} ${SCOPE_NOTE}` }),
+        S('rect', { x: 0, y: 0, width: 1024, height: 682.67, fill: '#f7f5ed' }),
+        S('image', { href: IMAGE.src, x: 0, y: 0, width: 1024, height: 682.67, preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' })
+      ]);
+
+      const rail = S('g', { 'data-role': 'fd-result-data' }, [
+        S('rect', { x: 0, y: 682.67, width: 1024, height: 317.33, fill: '#f7f5ed' }),
+        S('rect', { x: 0, y: 682.67, width: 1024, height: 38, fill: '#145c3c' }),
+        S('text', { x: 512, y: 708, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: '#f4fff8', 'letter-spacing': .5, text: '你的当前结果 · 独立于六类地类示意' }),
+        S('text', { x: 40, y: 752, 'font-size': 22, 'font-weight': 700, fill: '#52665b', 'letter-spacing': 1, text: '你的可核算足迹' }),
+        S('text', { x: 484, y: 752, 'text-anchor': 'end', 'font-size': 18, fill: '#6b7b71', text: RESULT_LIVE }),
+        S('text', { x: 40, y: 812, class: 'fd-num' }, [
+          S('tspan', { 'data-role': 'fd-result-total', 'font-size': 72, 'font-weight': 800, fill: '#145c3c', text: summary.direct }),
+          S('tspan', { dx: 10, 'font-size': 24, 'font-weight': 600, fill: '#42574c', text: 'gha/年' })
+        ]),
+        S('text', { x: 40, y: 852, class: 'fd-num', fill: '#233b30' }, [
+          S('tspan', { 'data-role': 'fd-result-planets', 'font-size': 32, 'font-weight': 800, text: summary.planets }),
+          S('tspan', { 'font-size': 24, text: ' 个地球当量' })
+        ]),
+        S('text', { x: 40, y: 892, fill: '#52665b' }, [
+          S('tspan', { 'font-size': 20, text: '最大直接项  ' }),
+          S('tspan', { 'data-role': 'fd-result-largest', 'font-size': 28, 'font-weight': 800, fill: '#145c3c', text: summary.largest })
+        ]),
+        S('text', { x: 530, y: 752, 'font-size': 22, 'font-weight': 700, fill: '#52665b', text: '三项构成' }),
+        S('text', { x: 984, y: 752, 'text-anchor': 'end', 'font-size': 18, fill: '#6b7b71', text: 'gha/年 · 占比' }),
+        ...summary.modules.map((m, i) => {
+          const y = 790 + i * 58;
+          return S('g', { 'data-role': `fd-result-module-${m.id}`, 'data-module': m.id }, [
+            S('text', { x: 530, y, 'font-size': 24, 'font-weight': 700, fill: '#233b30', text: m.name }),
+            S('text', { x: 984, y, 'text-anchor': 'end', class: 'fd-num', fill: '#233b30' }, [
+              S('tspan', { 'data-role': `fd-result-gha-${m.id}`, 'font-size': 22, text: `${m.gha} gha` }),
+              S('tspan', { 'font-size': 18, fill: '#7a8a80', text: '  ·  ' }),
+              S('tspan', { 'data-role': `fd-result-share-${m.id}`, 'font-size': 22, 'font-weight': 700, text: m.share })
+            ]),
+            S('rect', { x: 530, y: y + 12, width: 454, height: 10, rx: 5, fill: '#dfe7dd' }),
+            S('rect', {
+              class: `fd-bar-${m.id}`, 'data-role': `fd-result-bar-${m.id}`,
+              'data-share': `${(m.ratio * 100).toFixed(1)}%`, x: 530, y: y + 12,
+              width: (m.ratio * 454).toFixed(2), height: 10, rx: 5
+            })
+          ]);
+        }),
+        S('line', { x1: 40, y1: 940, x2: 984, y2: 940, stroke: '#d3ddd2', 'stroke-width': 1.5, 'stroke-dasharray': '4 6' }),
+        S('text', { x: 40, y: 968, 'font-size': 22, fill: '#52665b', text: '只含你填写的食物、家庭能源和出行，不是完整生态足迹；' }),
+        S('text', { x: 40, y: 994, 'font-size': 22, fill: '#52665b', text: '不能与六类地类的概念示意相加。' })
+      ]);
+
+      return S('svg', {
+        class: 'fd-svg fd-result-svg', 'data-role': 'fd-result-svg', viewBox: '0 0 1024 1000', role: 'img',
+        'aria-labelledby': `${titleId} ${descId}`, preserveAspectRatio: 'xMidYMid meet'
+      }, [
+        S('title', { id: titleId, text: `生态足迹示意图：你的可核算足迹 ${summary.direct} gha/年，${summary.planets} 个地球当量` }),
+        S('desc', { id: descId, text: resultDescription() }),
+        S('rect', { x: 0, y: 0, width: 1024, height: 1000, fill: '#f7f5ed' }),
+        S('image', { href: IMAGE.src, x: 0, y: 0, width: 1024, height: 682.67, preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' }),
+        rail
+      ]);
+    }
+
+    function makeFilmSvg() {
+      const titleId = U.nextId('fd-film-title'), descId = U.nextId('fd-film-desc');
+      const addCounter = (node, value, decimals, suffix, delay, finalText) => {
+        if (isNum(value)) counters.push({ node, value, decimals, suffix, delay, finalText });
+        return node;
+      };
+      const counter = (attrs, finalText, value, decimals, suffix, delay) => addCounter(S('tspan', attrs, finalText), value, decimals, suffix, delay, finalText);
+      const modules = summary.modules.map((m, i) => {
+        const y = 648 + i * 60, delay = 220 + i * 90;
+        return S('g', { class: 'fd-film-reveal', 'data-film-step': `module-${m.id}`, 'data-role': `fd-film-module-${m.id}`, style: `--fd-delay:${delay}ms` }, [
+          S('text', { x: 410, y, 'font-size': 24, 'font-weight': 700, fill: '#233b30', text: m.name }),
+          S('text', { x: 764, y, 'text-anchor': 'end', class: 'fd-num', fill: '#233b30' }, [
+            counter({ 'data-role': `fd-film-gha-${m.id}`, 'data-value': m.gha, 'font-size': 22 }, `${m.gha} gha`, m.ghaValue, 3, ' gha', delay),
+            S('tspan', { 'font-size': 18, fill: '#7a8a80', text: '  ·  ' }),
+            counter({ 'data-role': `fd-film-share-${m.id}`, 'data-value': m.share, 'font-size': 22, 'font-weight': 800 }, m.share, isNum(m.shareValue) ? m.shareValue * 100 : null, 1, '%', delay)
+          ]),
+          S('rect', { x: 410, y: y + 12, width: 354, height: 14, rx: 7, fill: '#dfe7dd' }),
+          S('rect', {
+            class: `fd-film-bar-fill fd-bar-${m.id}`, 'data-role': `fd-film-bar-${m.id}`, 'data-module': m.id,
+            'data-share': `${(m.ratio * 100).toFixed(1)}%`, x: 410, y: y + 12, width: (m.ratio * 354).toFixed(2),
+            height: 14, rx: 7, style: `--fd-delay:${delay + 40}ms`
+          })
+        ]);
+      });
+
+      return S('svg', {
+        class: 'fd-film fd-film-svg', 'data-footprint-film': true, 'data-role': 'fd-film-svg', 'data-film-state': 'paused',
+        viewBox: '0 0 800 900', role: 'img', 'aria-labelledby': `${titleId} ${descId}`, preserveAspectRatio: 'xMidYMid meet'
+      }, [
+        S('title', { id: titleId, text: `生态足迹示意图动态图：你的可核算足迹 ${summary.direct} gha/年，${summary.planets} 个地球当量` }),
+        S('desc', { id: descId, text: filmDescription() }),
+        S('rect', { x: 0, y: 0, width: 800, height: 900, fill: '#f7f5ed' }),
+        S('image', { href: IMAGE.src, 'data-role': 'fd-film-illustration', x: 0, y: 0, width: 800, height: 533.33, preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' }),
+        S('rect', { x: 0, y: 533.33, width: 800, height: 366.67, fill: '#f7f5ed' }),
+        S('rect', { x: 0, y: 533.33, width: 800, height: 36, fill: '#145c3c' }),
+        S('text', { x: 400, y: 557, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: '#f4fff8', 'letter-spacing': .4, text: '你的当前结果 · 独立于六类地类示意' }),
+        S('text', { x: 36, y: 606, 'font-size': 20, 'font-weight': 700, fill: '#52665b', 'letter-spacing': .8, text: '你的可核算足迹' }),
+        S('text', { x: 364, y: 606, 'text-anchor': 'end', 'font-size': 17, fill: '#6b7b71', text: RESULT_LIVE }),
+        S('text', { x: 36, y: 670, class: 'fd-num', 'data-film-step': 'total', fill: '#145c3c' }, [
+          counter({ 'data-role': 'fd-film-total', 'data-value': summary.direct, 'font-size': 66, 'font-weight': 800 }, summary.direct, summary.directValue, 3, '', 0),
+          S('tspan', { dx: 8, 'font-size': 22, 'font-weight': 600, fill: '#42574c', text: 'gha/年' })
+        ]),
+        S('text', { x: 36, y: 708, class: 'fd-num', 'data-film-step': 'planets', fill: '#233b30' }, [
+          counter({ 'data-role': 'fd-film-planets', 'data-value': summary.planets, 'font-size': 28, 'font-weight': 800 }, summary.planets, summary.planetsValue, 2, '', 90),
+          S('tspan', { 'font-size': 22, text: ' 个地球当量' })
+        ]),
+        S('g', { class: 'fd-film-reveal', 'data-film-step': 'largest', style: '--fd-delay:160ms' }, [
+          S('text', { x: 36, y: 744, fill: '#52665b' }, [
+            S('tspan', { 'font-size': 19, text: '最大直接项  ' }),
+            S('tspan', { 'data-role': 'fd-film-largest', 'font-size': 26, 'font-weight': 800, fill: '#145c3c', text: summary.largest })
+          ])
+        ]),
+        S('text', { x: 410, y: 606, 'font-size': 20, 'font-weight': 700, fill: '#52665b', text: '三项构成' }),
+        S('text', { x: 764, y: 606, 'text-anchor': 'end', 'font-size': 17, fill: '#6b7b71', text: 'gha/年 · 占比' }),
+        ...modules,
+        S('line', { x1: 36, y1: 826, x2: 764, y2: 826, stroke: '#d3ddd2', 'stroke-width': 1.5, 'stroke-dasharray': '4 6' }),
+        S('text', { x: 36, y: 854, 'font-size': 20, fill: '#52665b', text: '只含你填写的食物、家庭能源和出行，不是完整生态足迹；' }),
+        S('text', { x: 36, y: 884, 'font-size': 20, fill: '#52665b', text: '不能与六类地类的概念示意相加。' })
+      ]);
+    }
+
+    const resultSvg = makeResultSvg();
     const spots = ITEMS.map((it, i) => el('span', { class: 'fd-spot', 'data-role': 'fd-spot-' + i, 'aria-hidden': 'true', style: spotStyle(it.box) }));
-    const image = el('img', { class: 'fd-image', src: IMAGE.src, width: String(IMAGE.width), height: String(IMAGE.height), loading: 'lazy', decoding: 'async', alt: IMAGE.alt });
+    const mobileResult = summary ? el('p', { class: 'fd-mobile-result' }, [
+      '图中数据：', el('strong', { text: `${summary.direct} gha/年` }), ' · ', el('strong', { text: `${summary.planets} 个地球当量` }),
+      ' · 最大直接项 ', el('strong', { text: summary.largest }), '。',
+      summary.modules.map((m) => `${m.name} ${m.gha} gha（${m.share}）`).join('；'),
+      '。只含食物、家庭能源和出行，不能与六类地类示意相加。'
+    ]) : null;
     const figure = el('figure', { class: 'fd-figure' }, [
       el('figcaption', { class: 'fd-caption', 'data-role': 'fd-caption' }, [icon('info'), el('span', { text: SCOPE_NOTE })]),
-      el('div', { class: 'fd-stage' }, [image, ...spots]),
-      el('p', { class: 'fd-figure-foot' }, [el('a', { href: IMAGE.src, target: '_blank', rel: 'noopener', text: '在新标签页查看大图' }), '，手机上可放大看清图中文字。'])
+      el('div', { class: 'fd-stage' }, [resultSvg, el('div', { class: 'fd-spots', 'aria-hidden': 'true' }, spots)]),
+      mobileResult,
+      el('p', { class: 'fd-figure-foot' }, [el('a', { href: IMAGE.src, target: '_blank', rel: 'noopener', text: '在新标签页查看六类地类原图' }), '；图中下方为本次输入实时生成的结果，手机上可直接阅读。'])
     ]);
 
     const stepBtns = ITEMS.map((it, i) => el('button', { type: 'button', class: 'fd-step', 'data-role': 'fd-step-' + i, 'data-land': it.id, onclick: () => go(i) }, [el('span', { class: 'fd-step-num', 'aria-hidden': 'true', text: String(i + 1) }), el('span', { class: 'fd-step-name', text: it.name })]));
@@ -94,15 +244,19 @@
     play.prepend(glyph('play'));
     const replay = U.button({ text: '重播', icon: 'reset', attrs: { 'data-role': 'fd-replay' }, onClick: replayAll });
     const motionNote = el('p', { class: 'fd-motion-note', 'data-role': 'fd-motion-note', hidden: true, text: MOTION_NOTE });
-    const explorer = el('div', { class: 'fd-explorer', role: 'group', 'aria-label': '六类图解' }, [el('h4', { class: 'fd-subhead', text: '六类图解' }), resultLine('fd-explorer-result'), stepList, textBox, el('div', { class: 'fd-controls' }, [prev, count, next, el('div', { class: 'fd-playback' }, [play, replay])]), motionNote]);
+    const explorer = el('div', { class: 'fd-explorer', role: 'group', 'aria-label': '六类图解' }, [el('h4', { class: 'fd-subhead', text: '六类图解' }), stepList, textBox, el('div', { class: 'fd-controls' }, [prev, count, next, el('div', { class: 'fd-playback' }, [play, replay])]), motionNote]);
 
-    const film = el('img', { class: 'fd-film', src: FILM.src, alt: FILM.alt, loading: 'lazy', decoding: 'async', 'data-footprint-film': true });
-    const filmFallback = el('p', { class: 'fd-film-fallback', 'data-role': 'fd-film-fallback', hidden: true, text: '短片暂时无法加载，请用上方文字版“六类图解”逐类讲解。' });
-    film.addEventListener('error', () => { film.hidden = true; filmFallback.hidden = false; });
-    const filmBox = U.disclosure('动画短片（由这张图生成）', 'sparkle', [el('p', { class: 'mini', text: FILM_NOTE }), resultLine('fd-film-result'), film, filmFallback]);
+    const filmSvg = summary ? makeFilmSvg() : null;
+    const filmBox = U.disclosure('动画短片（随当前结果生成）', 'sparkle', filmSvg ? [
+      el('p', { class: 'mini', text: FILM_NOTE }), filmSvg
+    ] : [
+      el('p', { class: 'mini', text: FILM_NOTE }),
+      el('p', { class: 'fd-film-fallback', 'data-role': 'fd-film-fallback', text: '当前没有可展示的结果。' })
+    ]);
     filmBox.classList.add('fd-film-box'); filmBox.setAttribute('data-role', 'fd-film-box');
+    if (filmSvg) filmBox.addEventListener('toggle', syncFilmState);
 
-    const node = U.card({ title: '生态足迹示意图', sub: '认识完整生态足迹的六类组成：点任一类看释义，或播放图解逐类讲解。', icon: 'map', class: 'footprint-diagram' }, [el('div', { class: 'fd-body' }, [resultData, figure, explorer, filmBox])]);
+    const node = U.card({ title: '生态足迹示意图', sub: '六类地类概念示意与你的当前结果同图展示，但二者不能相加；点任一类看释义，或播放逐类讲解。', icon: 'map', class: 'footprint-diagram' }, [el('div', { class: 'fd-body' }, [figure, explorer, filmBox])]);
     const title = node.querySelector('h3'); title.id = U.nextId('fd-title');
     node.setAttribute('aria-labelledby', title.id); node.setAttribute('data-footprint-diagram', ''); node.style.setProperty('--fd-step-ms', stepMs + 'ms');
 
@@ -142,10 +296,52 @@
     function replayAll() { stop(); start(0); }
     function go(i) { stop(); show(i); }
 
+    function setFilmState(state) { if (filmSvg) filmSvg.setAttribute('data-film-state', state); }
+    function stopFilmAnimation(reset) {
+      if (filmAnim !== null) { root.cancelAnimationFrame(filmAnim); filmAnim = null; }
+      if (reset) counters.forEach((c) => { c.node.textContent = c.finalText; });
+    }
+    function startFilmAnimation() {
+      if (!filmSvg || !filmBox.open) return;
+      stopFilmAnimation(true);
+      if (U.reducedMotion() || typeof root.requestAnimationFrame !== 'function') { setFilmState(U.reducedMotion() ? 'static' : 'complete'); return; }
+      let startedAt = null;
+      setFilmState('playing');
+      const step = (now) => {
+        if (!filmSvg.isConnected || !filmBox.open || U.reducedMotion()) {
+          filmAnim = null; stopFilmAnimation(true);
+          setFilmState(U.reducedMotion() ? 'static' : 'paused');
+          return;
+        }
+        if (startedAt === null) startedAt = now;
+        const elapsed = now - startedAt;
+        let done = true;
+        counters.forEach((c) => {
+          const p = Math.max(0, Math.min(1, (elapsed - c.delay) / 900));
+          if (p < 1) done = false;
+          const eased = 1 - Math.pow(1 - p, 3);
+          c.node.textContent = (c.value * eased).toFixed(c.decimals) + c.suffix;
+        });
+        if (done) {
+          filmAnim = null;
+          counters.forEach((c) => { c.node.textContent = c.finalText; });
+          setFilmState('complete');
+        } else filmAnim = root.requestAnimationFrame(step);
+      };
+      filmAnim = root.requestAnimationFrame(step);
+    }
+    function syncFilmState() {
+      if (!filmSvg) return;
+      if (!filmBox.open) { stopFilmAnimation(true); setFilmState('paused'); return; }
+      if (U.reducedMotion()) { stopFilmAnimation(true); setFilmState('static'); return; }
+      startFilmAnimation();
+    }
+
     syncMotion(); show(0);
+    if (filmSvg) { setFilmState(U.reducedMotion() ? 'static' : 'paused'); if (filmBox.open) syncFilmState(); }
     return node;
   }
   const mount = (container, opts) => { const node = make(opts); container.appendChild(node); return node; };
 
-  return { SCOPE_NOTE, RESULT_SCOPE, IMAGE, FILM, ITEMS, STEP_MS, summarize, make, mount, running: () => active.size };
+  return { SCOPE_NOTE, RESULT_SCOPE, IMAGE, ITEMS, STEP_MS, summarize, make, mount, running: () => active.size };
 }));

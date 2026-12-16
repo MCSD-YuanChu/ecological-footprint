@@ -18,7 +18,7 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
 - **Data and verification**: 254 sourced parameters, 66 unit & property tests (including 5 diagram contract tests), and 20 Chromium interaction paths.
 
-Current versions: interface `2026.12.16.10`, parameters `2026.12.15.2`.
+Current versions: interface `2026.12.16.11`, parameters `2026.12.15.2`.
 
 The personal calculator marks household fuels estimated from national averages. Enter zero for an unused fuel. Sugar uses an estimated refined-sugar yield. Missing land areas suppress total biocapacity and deficit. The case studies distinguish project transcriptions from public yearbook data.
 
@@ -26,7 +26,7 @@ The personal calculator marks household fuels estimated from national averages. 
 
 | Page | What it does |
 |---|---|
-| High-school classroom | Four-step student wizard and real-time teacher dashboard; an accountable footprint, unaccounted-items note, action cards, scenario comparison, hand-calculation steps, source cards, and a classroom diagram with six-part walkthrough, animation, and the current accountable-footprint result data; the national average appears only as a separate reference, with each reference option stating its per-capita amount |
+| High-school classroom | Four-step student wizard and real-time teacher dashboard; an accountable footprint, unaccounted-items note, action cards, scenario comparison, hand-calculation steps, source cards, and a classroom diagram that renders the current accountable footprint directly into the schematic and animation while keeping the six-part walkthrough; the national average appears only as a separate reference, with each reference option stating its per-capita amount |
 | Personal | Quick questionnaire or detailed inventory; personal footprint, Earths, personal overshoot day, breakdown, and carbon inventory |
 | Regional | Production and optional consumption accounting; biocapacity, deficit, energy and biological-resource detail, missing-data coverage, and sensitivity analysis |
 | Case reproduction | Original data and step-by-step corrections for Sanming 2020, Fujian 2006–2010, and Changting 2000–2005 |
