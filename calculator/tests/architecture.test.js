@@ -185,3 +185,18 @@ test('导出 payload 保持八个顶层键并携带同一结果快照', () => {
   assert.deepStrictEqual(Object.keys(payload), ['kind', 'generatedAt', 'app', 'appVersion', 'paramsVersion', 'accountsSource', 'input', 'result']);
   assert.strictEqual(payload.result.total_gha, result.total_gha); assert.deepStrictEqual(payload.result.by_land, result.by_land);
 });
+
+test('Pages 上传与部署分离，部署重试不重复上传且保留页面 URL', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+  const occurrences = (pattern) => (workflow.match(pattern) || []).length;
+  assert.ok(workflow.indexOf('  package:') < workflow.indexOf('  deploy:'));
+  assert.ok(workflow.includes('  deploy:\n    needs: package'));
+  assert.strictEqual(occurrences(/actions\/upload-pages-artifact@v5/g), 1);
+  assert.strictEqual(occurrences(/actions\/deploy-pages@v5/g), 4);
+  assert.strictEqual(occurrences(/artifact_name: \${\{ env\.PAGES_ARTIFACT_NAME \}\}/g), 4);
+  for (const seconds of [5, 20, 60]) assert.ok(workflow.includes(`run: sleep ${seconds}`));
+  const finalAttempt = workflow.split('id: deployment_retry_3')[1];
+  assert.ok(!finalAttempt.includes('continue-on-error'));
+  const environmentUrl = workflow.match(/url: (.+)/)[1];
+  for (const id of ['deployment', 'deployment_retry_1', 'deployment_retry_2', 'deployment_retry_3']) assert.ok(environmentUrl.includes(`steps.${id}.outputs.page_url`));
+});
