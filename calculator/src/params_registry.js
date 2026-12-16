@@ -6,7 +6,7 @@
 }(typeof self !== 'undefined' ? self : this, function (accounts) {
   'use strict';
 
-  const VERSION = '2026.12.15.2';
+  const VERSION = '2026.12.17.1';
   const registry = Object.create(null);
   const allList = [];
   const byConf = { high: [], medium: [], low: [], missing: [] };
@@ -117,6 +117,7 @@
     ['timber', '木材（原木当量）', 'forest', 'm3', 1.99, null, '无公开统一单产；账户用去皮材积的年净生长量。沿用文献旧值。', null, null, '未查到']
   ].map(([id, name, land, unit, legacy, fao, faoNote, b, co2e, co2eNote, parts]) => {
     const o = { id, name, land, unit, legacy, fao, faoNote, baseline: b ? { national: b[0], urban: b[1], rural: b[2] } : null };
+    if (['eggs', 'meat', 'poultry', 'milk'].includes(id)) o.feedMethod = 'legacy-unsplit';
     if (parts) o.parts = parts;
     o.co2e = co2e; o.co2eNote = co2eNote;
     return o;
@@ -213,6 +214,9 @@
   P('base.residential_naturalgas_percapita', 43.4, 'm3/人·年', 2023, SRC.nbsElectricity2023.name, SRC.nbsElectricity2023.url, 'high', '人均生活天然气消费量；用于全国基线、默认课堂参考和燃气目标参考。', nbs913('全国居民生活天然气，包含炊事与可能的生活取暖用途，不是家庭实测值'));
   P('base.residential_lpg_percapita', 17.3, 'kg/人·年', 2023, SRC.nbsElectricity2023.name, SRC.nbsElectricity2023.url, 'high', '人均生活液化石油气消费量；用于全国基线。', nbs913('全国居民生活液化石油气，不是每户固定用量'));
   P('base.residential_coal_percapita', 31, 'kg/人·年', 2023, SRC.nbsElectricity2023.name, SRC.nbsElectricity2023.url, 'high', '人均生活煤炭消费量；用于全国基线。', nbs913('全国居民生活煤炭，可能包含炊事或取暖，不可与燃气或电力重复填写同一用途'));
+  P('conversion.paper_timber', null, 'm3/kg', null, '未查到', '', 'missing', '纸种、回收纤维含量和原木当量转换系数待补。');
+  P('conversion.floor_land', null, 'm2/m2', null, '未查到', '', 'missing', '住房建筑面积不能直接作为占地，需实际占地及共享人数。');
+  P('conversion.road_land', null, 'm2/km', null, '未查到', '', 'missing', '道路里程不能直接作为占地，需实际占地及共享分母。');
   P('base.housing_floor_area', null, 'm2/人', null, '未查到', '', 'missing', '七普城镇与农村人均住房建筑面积未核到官方原表，住房占地暂按国家人均建设用地基线处理，不随面积缩放。');
 
   const spMeta = (scope) => ({ publisher: '国家统计局', table: '《2023年居民收入和消费支出情况》', accessedAt: '2026-12-15', sourceType: 'official-statistics', scope });

@@ -21,11 +21,11 @@
 | 3 | `version.js` | 浏览器界面版本；与 `package.json` 由测试校验 |
 | 4 | `core/land.js`、`factors.js` | 六类常量、数值/地类代数、注入式因子访问 |
 | 5 | `core/carbon.js`、`energy.js`、`bio.js`、`biocapacity.js` | 碳、能源、生物资源和五类承载力服务 |
-| 6 | `core/personal.js`、`regional.js`、`legacy.js` | 个人清单/校准、城市核算、历史能源方法 |
-| 7 | `core/national.js`、`economic_account.js`、`footprint_intensity.js`、`decoupling.js`、`scenario.js`、`scale.js`、`pressure.js` | 国家账户、经济账户、强度、脱钩、总量情景、年/日展示转换、压力指标 |
+| 6 | `core/personal.js`、`regional.js`、`contributions.js`、`legacy.js` | 个人清单/校准、城市核算、六类贡献追溯、历史能源方法 |
+| 7 | `core/national.js`、`economic_account.js`、`observation.js`、`footprint_intensity.js`、`decoupling.js`、`scenario.js`、`scale.js`、`pressure.js`、`environmental.js`、`sector.js`、`transition.js` | 国家账户、实测日、经济强度/脱钩/情景、年/日展示、压力、独立环境指标、产业归属与转型现金流 |
 | 8 | `calc.js`、`cases.js`、`classroom.js` | 旧计算 facade、论文算例和课堂纯函数适配器 |
 | 9 | `store.js`、`result_center.js` | 存档降级与不可变结果快照 |
-| 10 | `ui.js`、`pages/helpers.js`、`pages/*_page.js` | 共用 DOM 组件、结果跳转、独立页面与响应式表格 |
+| 10 | `ui.js`、`pages/helpers.js`、`pages/regional_extensions.js`、`pages/*_page.js` | 共用 DOM 组件、区域扩展组装、结果跳转、独立页面与响应式表格；扩展模块先于区域页加载 |
 | 11 | `export_service.js`、`print_service.js`、`app_shell.js` | 导出、打印、路由和工具栏 |
 | 12 | `footprint_diagram.js`、`classroom_ui.js`、`app.js` | 课堂示意图、课堂 UI 和唯一组合根 |
 
@@ -61,23 +61,23 @@ accounts_2026 → params_registry → params facade
                                       └─ store 防抖保存
 ```
 
-- `personalInventory(input, opts)` 计算食物、家庭能源、交通的活动量、排放和清单结果；`personalFootprint` 再加入固定国家基线和校准分摊。课堂只取自己可核算的三项，不包含个人研究版的固定基线或校准差额。
+- `personalInventory(input, opts)` 计算食物、家庭能源、交通的活动量、排放和清单结果；`personalFootprint` 对未申报的林建范围保留全国参照，对本人原木/实际占地单列并排除可识别重叠。课堂复用贡献核心，保留原三项可比口径，同时展示木纸、占地及六类缺项；不使用个人校准差额。
 - 个人 `by_land[land]` 含 `direct_gha`、`allocation_gha`、`total_gha`、`share` 和 `method`。校准差额按中国 2023 年消费六类构成分摊；这是本项目估算，不是官方个人分解。负差额有显式状态和警告，不静默生成负地类。
 - `nationalAccount` 直接适配账户分项。国家分项同时提供总量 `gha_by_land` 和人均 `percapita_by_land`，人口只乘一次；国家压力默认消费口径，城市压力默认生产口径。
 - `bc.gha_by_land.carbon` 为 `null`/`not_applicable`，因为承载力没有独立碳吸收地供给；森林承载力只计一次。
-- `result_center` 用单调序号保存 `{result,input,sequence}` 的深拷贝；区域经济结果作为同一 `regional` 结果的可选 `economic` 属性，不建立第二份快照。无效输入不会覆盖最后有效快照；区域尺度从独立的最后有效城市输入生成，国家账户独立计算；周期只更新同一快照的展示元数据。导出和打印读取同一快照，不能从另一份表单状态重算；重置后的撤销只恢复最后成功提交的完整表单，计算异常不保存；快照撤销或无结果打印会清空打印区。旧区域结果的 `_raw` 仅作非枚举兼容出口，新内部计算不读取它。
+- `result_center` 用单调序号保存 `{result,input,sequence,publishedAt}` 的深拷贝；区域经济结果作为同一 `regional` 结果的可选 `economic` 属性，不建立第二份快照。无效输入不会覆盖最后有效快照；区域尺度从独立的最后有效城市输入生成，国家账户独立计算；周期只更新同一快照的展示元数据。导出和打印读取同一快照，不能从另一份表单状态重算；重置后的撤销只恢复最后成功提交的完整表单，计算异常不保存；快照撤销或无结果打印会清空打印区。旧区域结果的 `_raw` 仅作非枚举兼容出口，新内部计算不读取它。
 
 ## 5. 年值、年平均日与压力
 
-`core/scale.js` 从年度 canonical 结果生成展示副本：年平均日 = 年值 ÷ 365。流量值同步转换，敏感性、碳区间和分项明细一并转换；人口、实际面积、活动量、因子、比例、计数和地球当量不除；重复切换幂等，导出/打印不二次除算。
+`core/scale.js` 从年度 canonical 结果生成展示副本：年平均日 = 年值 ÷ 365。`core/observation.js` 独立核算指定日期活动，只给当日已知小计；缺方法依据的固定占地、日承载力、压力与日 GDP 保持 null，不与年度或年平均日作差值。流量值同步转换，敏感性、碳区间和分项明细一并转换；人口、实际面积、活动量、因子、比例、计数和地球当量不除；重复切换幂等，导出/打印不二次除算。
 
 `core/pressure.js` 只输出可追溯指标：压力倍数 `EF/BC`、赤字 `EF−BC`、碳占比和口径/参照来源。BC 缺失或为 0 时倍数为 `null`；BC 为 0 时仍计算差额，需求缺项不用已知小计判断供需；不合成主观压力分数。
 
-区域页尺度：`person` 是当前城市生产结果的人均归一化，参照世界人均承载力；`city` 使用当前表单；`country` 使用内置中国 2023 账户。三者的口径和参照在界面分别标注。
+区域页尺度：`person` 是“城市人均”，为当前城市生产结果除以人口；`city` 使用当前表单全市总量；`country` 使用内置中国 2023 账户。城市与城市人均视图将本人最近有效问卷、城市人均和中国账户写入同一区域快照；本人列随有效问卷更新，城市与国家列保持原快照，不以跨口径差值排名。
 
 ## 6. 路由、存档与版本
 
-六个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/cases`、`#/params`、`#/about`。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`。新增 `regionalScale` 和 `period` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
+六个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/cases`、`#/params`、`#/about`。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`、`observations`。`regionalScale`、`period` 与实测日开关 `personalObserved`、`regionalObserved` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
 
 - 界面版本：`calculator/package.json`、`src/version.js`；`src/app.js` 使用版本模块，`tools/browser_check.cjs` 读取 `package.json`，测试防止漂移。
 - 参数版本：`src/params_registry.js` 的 `VERSION`、浏览器检查与文档同步。
@@ -93,10 +93,10 @@ accounts_2026 → params_registry → params facade
 
 ## 8. 验证
 
-- 单元/属性/数据/样式/架构合同测试：`cd calculator && node --test`，当前 **111 项**（含 7 项经济数据、9 项强度、8 项脱钩和 8 项情景测试）。
-- 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **26 条路径**，覆盖旧交互、六类、三尺度、经济强度、时间序列脱钩、国家总量情景、日值、导出/打印、缺项和移动布局；HTTP 与 `file://` 均验证。
+- 单元/属性/数据/样式/架构合同测试：`cd calculator && node --test`，当前 **182 项**（含经济、强度、脱钩、情景、六类贡献、实测日、环境、产业和现金流测试）。
+- 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **33 条路径**，覆盖旧交互、六类、三尺度、经济强度、时间序列脱钩、国家总量情景、日值、导出/打印、缺项和移动布局；HTTP 与 `file://` 均验证。
 - 浏览器检查支持 `EF_BASE`、`EF_OUT`、`EF_REPORT`、`EF_DEVTOOLS`；输出截图和报告时不要提交本地临时报告。UI 变化保留 Before/After 截图。
-- 课堂示意图保留单个 SVG 动画：总量常显、六类依次高亮、三项构成出场、暂停续播和减少动态效果；个人/区域支持窄屏“查看结果”跳转，数据菜单支持 Escape 关闭，打印媒体只输出打印区。
+- 课堂示意图保留单个 SVG 动画：总量常显、六类依次高亮、活动构成出场、暂停续播和减少动态效果；个人/区域支持窄屏“查看结果”跳转，数据菜单支持 Escape 关闭，打印媒体只输出打印区。
 
 ## 9. 本轮不做的扩展
 

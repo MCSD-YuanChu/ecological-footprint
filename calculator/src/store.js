@@ -4,7 +4,7 @@
   else { root.EF = root.EF || {}; root.EF.store = factory(); }
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const SCHEMA = 1, DEFAULT_KEY = 'ef-calculator/v1', SECTIONS = ['prefs', 'classroom', 'personal', 'regional'];
+  const SCHEMA = 1, DEFAULT_KEY = 'ef-calculator/v1', SECTIONS = ['prefs', 'classroom', 'personal', 'regional', 'observations'];
   const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
   const isNum = (x) => typeof x === 'number' && isFinite(x);
   const hasOwn = Object.prototype.hasOwnProperty;
@@ -28,7 +28,7 @@
         const tpl = templates[k] || (d.length && isObj(d[0]) ? d[0] : null);
         out[k] = tpl ? v.filter(isObj).map((it) => mergeKnown(tpl, it, templates)) : v.filter((it) => typeof it === 'string' || isNum(it));
       } else if (isObj(d)) out[k] = mergeKnown(d, v, templates);
-      else if (d === null ? (v === null || isNum(v)) : typeof d === 'number' ? isNum(v) : typeof d === typeof v) out[k] = v;
+      else if (d === null ? (v === null || isNum(v)) : typeof d === 'number' ? (v === null || isNum(v)) : typeof d === typeof v) out[k] = v;
     }
     return out;
   }
