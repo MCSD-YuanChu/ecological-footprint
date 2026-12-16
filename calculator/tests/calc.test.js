@@ -166,6 +166,9 @@ test('个人足迹：全国平均输入还原国家人均消费足迹', () => {
   assert.ok(C.QUICK.plant.options.find((o) => o[1] === 1)[0].includes('305.4 千克/年'));
   assert.ok(C.QUICK.meat.options.find((o) => o[1] === 0.4)[0].includes('0.4 倍，约 15.2 千克/年'));
   assert.ok(C.QUICK.electricity.options.find((o) => o[1] === 1)[0].includes('997 kWh/人·年'));
+  assert.strictEqual(C.QUICK.goods.options.find((o) => o[1] === 1)[0], '接近平均（1 倍，约 12718 元/人·年）');
+  assert.ok(C.QUICK.goods.options.find((o) => o[1] === 0.5)[0].includes('6359 元/人·年'));
+  assert.ok(C.QUICK.goods.options.find((o) => o[1] === 2.5)[0].includes('31795 元/人·年'));
 });
 
 test('个人足迹：高消费与低碳情形', () => {
