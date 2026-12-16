@@ -19,7 +19,9 @@
   prefs.period = oneOf(prefs.period, ['year', 'day'], 'year');
   const savePrefs = () => store.save('prefs', prefs);
   const resultCenter = EF.resultCenter.createResultCenter();
-  const publish = (kind, result, input) => { resultCenter.publish(kind, result, input); if (shell) shell.updateExportState(); };
+  const exporter = EF.exportService;
+  const printer = EF.printService.create({ P, C: EF.calc, Cases: EF.cases, Classroom: EF.classroom, U, Scale: EF.core.scale });
+  const publish = (kind, result, input) => { resultCenter.publish(kind, result, input); if (!result) printer.clear(); if (shell) shell.updateExportState(); };
   const pageDeps = { saved, store, publish, prefs, savePrefs };
   const pages = {
     personal: EF.pages.personal.create(pageDeps),
@@ -29,8 +31,6 @@
     about: EF.pages.about.create(pageDeps)
   };
   const classroom = EF.classroomUI.mount(document.getElementById('tab-classroom'), { store, saved: saved.classroom, onResult: (result, input) => publish('classroom', result, input), notify: (message, options) => U.toast(message, options) });
-  const exporter = EF.exportService;
-  const printer = EF.printService.create({ P, C: EF.calc, Cases: EF.cases, Classroom: EF.classroom, U, Scale: EF.core.scale });
   function noResult(target, action) {
     U.toast(target.kind === 'classroom' ? `完成学生向导并揭晓结果后，才能${action}课堂结果；教师面板可直接${action}。` : `还没有可${action}的结果。`, { kind: 'warn' });
   }
@@ -40,7 +40,7 @@
     U.toast(`已导出${target.fromActive ? '' : '最近一次'}「${KIND_LABEL[target.kind]}」结果：${name}`, { kind: 'ok' });
   }
   function onPrint(target) {
-    if (!target.entry) { noResult(target, '打印'); return; }
+    if (!target.entry) { printer.clear(); noResult(target, '打印'); return; }
     printer.print({ ...target, appVersion: APP_VERSION });
   }
   shell = EF.appShell.create({ P, U, ST, store, resultCenter, pages: { ...pages, classroom: { mount() {} } }, classroom, prefs, savePrefs, onExport, onPrint, appVersion: APP_VERSION });

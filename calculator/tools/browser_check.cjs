@@ -41,6 +41,7 @@ const HELPERS = `window.__efTest = {
   text(selector) { const n = document.querySelector(selector); if (!n) throw new Error('找不到：' + selector); return n.innerText; },
   metric(name) { const n = document.querySelector('#tab-classroom [data-metric="' + name + '"]'); return n ? parseFloat(n.textContent) : null; },
   kpi(selector) { return Number(document.querySelector(selector + ' .kpi-v').textContent); },
+  kpis(scope) { const root = document.querySelector(scope); return Object.fromEntries([...root.querySelectorAll('.kpi')].map((n) => [n.querySelector('.kpi-k').textContent, n.querySelector('.kpi-v').textContent])); },
   closeToasts() { document.querySelectorAll('.toast').forEach((t) => t.remove()); return true; },
   overflow() { return { vw: window.innerWidth, sw: document.documentElement.scrollWidth }; },
   async download(trigger) {
@@ -385,8 +386,11 @@ async function main() {
     await shot('00-classroom-scenarios');
 
     // 5a. 教师面板已有结果时切回未揭晓的学生向导：不得泄露、导出或打印课堂结果
+    const teacherPrint = await evaluate(`(() => { window.__printed = 0; window.print = () => { window.__printed += 1; }; document.getElementById('btn-print').click(); return { printed: window.__printed, text: document.getElementById('print-area').innerText }; })()`);
+    assert.strictEqual(teacherPrint.printed, 1); assert.ok(teacherPrint.text.length > 100);
     await evaluate(`document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
-    const leakCheck = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => { window.__printed = 0; window.print = () => { window.__printed += 1; }; document.getElementById('print-area').textContent = ''; document.getElementById('btn-print').click(); return { phase: document.getElementById('classroom-body').dataset.phase, metrics: document.querySelectorAll('#tab-classroom [data-metric]').length, exported: d, printed: window.__printed, printText: document.getElementById('print-area').innerText }; })`);
+    assert.strictEqual(await evaluate(`document.getElementById('print-area').innerText`), '', '撤销课堂快照应立即清空打印区');
+    const leakCheck = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => { window.__printed = 0; window.print = () => { window.__printed += 1; }; document.getElementById('btn-print').click(); return { phase: document.getElementById('classroom-body').dataset.phase, metrics: document.querySelectorAll('#tab-classroom [data-metric]').length, exported: d, printed: window.__printed, printText: document.getElementById('print-area').innerText }; })`);
     assert.deepStrictEqual(leakCheck, { phase: 'intro', metrics: 0, exported: null, printed: 0, printText: '' }, '未揭晓的向导不应泄露教师面板结果');
     assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '未揭晓的向导不应出现生态足迹示意图');
     await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); true`); await sleep(300);
@@ -513,13 +517,20 @@ async function main() {
     await evaluate(`__efTest.set('共同居住人数', '-1'); true`); await sleep(250);
     const pStale = await evaluate(`({ banner: __efTest.text('#personal-result').includes('结果未更新'), total: __efTest.kpi('#personal-result') })`);
     assert.deepStrictEqual(pStale, { banner: true, total: pTotal });
+    await evaluate(`[...document.querySelectorAll('#tab-personal button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(150);
+    const invalidPersonalDay = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ period: data.result.presentation.period, householdSize: data.input.householdSize, total: data.result.total_gha }))`);
+    assert.deepStrictEqual(invalidPersonalDay, { period: 'day', householdSize: 2.52, total: pTotal });
+    const invalidPersonalPrint = await evaluate(`(() => { const r = window.EF.app.results().personal.result; window.print = () => {}; document.getElementById('btn-print').click(); return { text: __efTest.text('#print-area'), expected: (r.total_gha / 365).toFixed(8) }; })()`);
+    assert.ok(invalidPersonalPrint.text.includes(invalidPersonalPrint.expected) && invalidPersonalPrint.text.includes('展示周期：年平均日'));
+    await evaluate(`[...document.querySelectorAll('#tab-personal button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(100);
     await evaluate(`__efTest.set('共同居住人数', '2.52'); true`); await sleep(250);
     await evaluate(`__efTest.set('畜肉（猪牛羊）食用频率', 1.8); true`); await sleep(200);
     const pHigh = await evaluate(`__efTest.kpi('#personal-result')`);
     assert.ok(pHigh > pTotal, '提高肉类消费应提高足迹');
     await evaluate(`__efTest.choose('家庭用电口径', 'actual'); true`); await sleep(200);
-    const emptyMeter = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.by_module.housing.electricity_kWh, r.missing.includes('electricity'), r.by_module.housing.assumed_fuels.length])`);
-    assert.deepStrictEqual(emptyMeter, [null, true, 3]);
+    const emptyMeter = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.by_module.housing.electricity_kWh, r.missing.includes('electricity'), r.by_module.housing.assumed_fuels.length, r.planets, r.overshoot_day_of_year])`);
+    assert.deepStrictEqual(emptyMeter, [null, true, 3, null, null]);
+    assert.ok((await evaluate(`__efTest.text('#personal-result')`)).includes('待补数据'), '居住能源缺项时地球当量和超载日应待补');
     await evaluate(`__efTest.set('家庭年用电量', 6000); __efTest.choose('食物数据来源', 'detailed'); true`); await sleep(200);
     await evaluate(`(() => { ['粮食（原粮）', '肉类'].forEach((name, i) => { const row = document.querySelector('#personal-form tr[data-product="' + name + '"]'); if (!row) throw new Error('找不到食品：' + name); const el = row.querySelector('input'); el.value = String([100, 20][i]); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('blur')); }); return true; })()`); await sleep(300);
     const pDetailed = await evaluate(`({ text: __efTest.text('#personal-result'), total: __efTest.kpi('#personal-result') })`);
@@ -527,6 +538,20 @@ async function main() {
     assert.ok(pDetailed.total > 0);
     pass('个人详细清单、实际能源与无效输入保护', { quick_high_total: pHigh, detailed_total: pDetailed.total, invalid_keeps: pStale.total });
     await shot('02-personal-detailed');
+    await evaluate(`(() => { const row = document.querySelector('#personal-form tr[data-product="粮食（原粮）"]'), input = row.querySelector('input'); input.value = 'abc'; input.dispatchEvent(new Event('input', { bubbles: true })); })(); __efTest.choose('常住地区与城乡', 'rural'); true`); await sleep(250);
+    const foodAreaError = await evaluate(`({ value: document.querySelector('#personal-form tr[data-product="粮食（原粮）"] input').value, error: document.querySelector('#personal-form tr[data-product="粮食（原粮）"] .field').classList.contains('has-error') })`);
+    assert.deepStrictEqual(foodAreaError, { value: 'abc', error: true });
+    await evaluate(`__efTest.choose('食物数据来源', 'quick'); true`); await sleep(250);
+    const quickWithHiddenFoodError = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ mode: data.input.food.mode, area: data.input.area }))`);
+    assert.deepStrictEqual(quickWithHiddenFoodError, { mode: 'quick', area: 'rural' });
+    await evaluate(`__efTest.choose('食物数据来源', 'detailed'); true`); await sleep(200);
+    assert.strictEqual(await evaluate(`document.querySelector('#personal-form tr[data-product="粮食（原粮）"] .field').classList.contains('has-error')`), true);
+    await evaluate(`(() => { const input = document.querySelector('#personal-form tr[data-product="粮食（原粮）"] input'); input.value = '100'; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('blur')); })(); true`); await sleep(250);
+    await evaluate(`__efTest.set('共同居住人数', '-1'); __efTest.set('管道天然气', 50); true`); await sleep(250);
+    await evaluate(`__efTest.click('恢复默认输入'); true`); await sleep(300);
+    await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(350);
+    const personalUndo = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ householdSize: data.input.householdSize, gas: data.input.housing.naturalGas_m3, electricity: data.input.housing.electricity_kWh, mode: data.input.food.mode, area: data.input.area }))`);
+    assert.deepStrictEqual(personalUndo, { householdSize: 2.52, gas: null, electricity: 6000, mode: 'detailed', area: 'rural' });
     const pExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => ({ name: d.name, kind: d.data.kind, version: d.data.paramsVersion, hasInput: !!d.data.input, hasParams: Array.isArray(d.data.result.params), missing: d.data.result.missing }))`);
     assert.deepStrictEqual(pExport, { name: 'ecological-footprint-personal.json', kind: 'personal', version: PARAMS_VERSION, hasInput: true, hasParams: true, missing: ['食物碳系数：sugar'] });
     const printed = await evaluate(`window.__printed = 0; window.print = () => { window.__printed += 1; }; document.getElementById('btn-print').click(); ({ printed: window.__printed, length: document.getElementById('print-area').innerText.length })`);
@@ -544,6 +569,7 @@ async function main() {
     pass('个人 JSON 导出与打印', { exported: pExport, printed });
 
     // 10a. 个人完整六类、年平均日和压力快照
+    await evaluate(`__efTest.set('公交', 1000); true`); await sleep(250);
     const sixPersonal = await evaluate(`(() => { const r = window.EF.app.results().personal.result; return { lands: Object.keys(r.by_land), total: r.total_gha, sum: Object.values(r.by_land).reduce((s, x) => s + x.total_gha, 0), allocation: Object.values(r.by_land).reduce((s, x) => s + x.allocation_gha, 0), applied: r.allocation.applied_gha, pressure: r.pressure.pressure_ratio, text: __efTest.text('#personal-result') }; })()`);
     assert.deepStrictEqual(sixPersonal.lands, ['crop', 'forest', 'grazing', 'fishing', 'built', 'carbon']);
     assert.ok(Math.abs(sixPersonal.sum - sixPersonal.total) < 0.0001);
@@ -556,6 +582,8 @@ async function main() {
     assert.strictEqual(personalDayExport.period, 'day'); assert.strictEqual(personalDayExport.total, sixPersonal.total);
     const personalDayPrint = await evaluate(`(() => { const r = window.EF.app.results().personal.result; window.print = () => {}; document.getElementById('btn-print').click(); return { text: __efTest.text('#print-area'), expected: (r.total_gha / 365).toFixed(8) }; })()`);
     assert.ok(personalDayPrint.text.includes(personalDayPrint.expected) && personalDayPrint.text.includes('gha/人·日') && personalDayPrint.text.includes('年平均日'), '个人打印应使用同一日值快照');
+    const personalDetailDay = await evaluate(`(() => { document.querySelectorAll('#personal-result details').forEach((d) => { d.open = true; }); const r = window.EF.app.results().personal.result; return { text: document.getElementById('personal-result').textContent, food: (r.by_module.food.items[0].gha / 365).toFixed(8), transport: (r.by_module.transport.items[0].co2_t / 365).toFixed(8) }; })()`);
+    assert.ok(personalDetailDay.text.includes(personalDetailDay.food) && personalDetailDay.text.includes(personalDetailDay.transport) && personalDetailDay.text.includes('tCO₂/日') && personalDetailDay.text.includes('年活动量'));
    await shot('10-personal-six-lands-day');
     await evaluate(`[...document.querySelectorAll('#tab-personal button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(100);
     pass('个人完整六类、年平均日与压力快照', { lands: sixPersonal.lands.length, total: sixPersonal.total, day_period: personalDay.period });
@@ -565,14 +593,37 @@ async function main() {
     const blank = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.bc.gha, r.deficit_per_capita_deducted, r.coverage.missing.includes('areas.forest')])`);
     assert.deepStrictEqual(blank, [null, null, true]);
     assert.ok(!(await evaluate(`__efTest.text('#regional-result')`)).includes('生态赤字'));
+    const blankView = await evaluate(`({ pressure: window.EF.app.results().regional.result.pressure, kpis: __efTest.kpis('#regional-result') })`);
+    assert.strictEqual(blankView.pressure.status, 'missing-demand');
+    assert.strictEqual(blankView.pressure.deficit_per_capita, null);
+    for (const label of ['人均承载力（不扣 12%）', '人均承载力（扣 12%）', '人均赤字（扣 12%）', '供需差额（待补数据）']) assert.strictEqual(blankView.kpis[label], '—', label + ' 应保持缺项');
+    const blankLandSupply = await evaluate(`(() => { const table = [...document.querySelectorAll('#regional-result table')].find((t) => t.querySelector('thead') && t.querySelector('thead').textContent.includes('承载力')); const row = table && [...table.tBodies[0].rows].find((r) => r.textContent.includes('耕地')); return row ? row.cells[row.cells.length - 1].textContent : null; })()`);
+    assert.strictEqual(blankLandSupply, '—', '分地类数值表的缺失承载力不应显示为 0');
     await evaluate(`__efTest.click('载入三明 2023 土地底表'); true`); await sleep(300);
     assert.ok((await evaluate(`__efTest.text('#regional-result')`)).includes('缺少渔场/内陆水域面积'));
     const landPrint = await evaluate(`(() => { document.getElementById('btn-print').click(); return document.getElementById('print-area').innerText; })()`);
     assert.ok(landPrint.includes('已知地类小计') && landPrint.includes('暂不计算总承载力和赤字'));
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(150);
+    const landDay = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; document.getElementById('btn-print').click(); return { page: __efTest.text('#regional-result'), print: __efTest.text('#print-area'), expected: (r.bc.known_gha / 365).toFixed(8) }; })()`);
+    assert.ok(landDay.page.includes(landDay.expected) && landDay.page.includes('gha/日'), '页面已知小计应转换为日值');
+    assert.ok(landDay.print.includes(landDay.expected) && landDay.print.includes('gha/日'), '打印已知小计应使用同一日值');
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(100);
     await evaluate(`__efTest.set('水域（渔场/内陆水域）', '0'); true`); await sleep(300);
     const supplied = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.bc.per_capita, r.bc.missing, r.deficit_per_capita_deducted, r.ef_production.missing])`);
     assert.deepStrictEqual(supplied, [1.6386, [], null, ['electricity', 'bio']]);
     assert.ok((await evaluate(`__efTest.text('#regional-result')`)).includes('需求待补'));
+    const partialCity = await evaluate(`({ pressure: window.EF.app.results().regional.result.pressure, kpis: __efTest.kpis('#regional-result') })`);
+    assert.strictEqual(partialCity.pressure.status, 'missing-demand');
+    assert.strictEqual(partialCity.pressure.pressure_ratio, null);
+    assert.strictEqual(partialCity.pressure.deficit_per_capita, null);
+    assert.strictEqual(partialCity.pressure.carbon_share, null);
+    assert.strictEqual(partialCity.kpis['供需差额（待补数据）'], '—');
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '个人（区域人均）').click(); true`); await sleep(300);
+    const partialPerson = await evaluate(`({ pressure: window.EF.app.results().regional.result.pressure, kpis: __efTest.kpis('#regional-result') })`);
+    assert.strictEqual(partialPerson.pressure.status, 'missing-demand');
+    assert.strictEqual(partialPerson.pressure.deficit_per_capita, null);
+    assert.strictEqual(partialPerson.kpis['供需差额（待补数据）'], '—');
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '城市').click(); true`); await sleep(300);
     await evaluate('__efTest.closeToasts(); __efTest.click("清空"); true'); await sleep(300);
     await evaluate('__efTest.closeToasts(); __efTest.click("载入三明 2023 土地底表"); true'); await sleep(300);
     await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(300);
@@ -600,6 +651,46 @@ async function main() {
     await shot('04-regional-consumption');
     await evaluate(`window.scrollTo(0, 0); true`);
 
+    await evaluate(`__efTest.set('人口', 100000); __efTest.set('用电量', 10000); true`); await sleep(450);
+    await evaluate(`__efTest.set('人口', '-1'); (() => { const el = __efTest.field('用电量'); el.value = '50000'; el.dispatchEvent(new Event('input', { bubbles: true })); })(); __efTest.set('世界单产集', 'fao-2024'); true`);
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '国家（中国 2023）').click(); true`); await sleep(450);
+    const independentCountry = await evaluate(`({ scale: window.EF.app.results().regional.result.scale, input: window.EF.app.results().regional.input })`);
+    assert.strictEqual(independentCountry.scale, 'country'); assert.strictEqual(independentCountry.input.scale, 'country');
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '个人（区域人均）').click(); true`); await sleep(350);
+    const protectedCity = await evaluate(`(() => { const snapshot = window.EF.app.results().regional, saved = window.EF.app.store.get('regional'); return { scale: snapshot.result.scale, population: snapshot.input.population, electricity: snapshot.input.energy.electricity_kWh, yieldSet: snapshot.result.yieldSet, savedElectricity: saved.electricity_kWh, savedYieldSet: saved.opts.yieldSet, rawPopulation: __efTest.field('人口').value, hasError: __efTest.fieldNode('人口').classList.contains('has-error') }; })()`);
+    assert.deepStrictEqual(protectedCity, { scale: 'person', population: 100000, electricity: 10000, yieldSet: 'legacy-1990s', savedElectricity: 10000, savedYieldSet: 'legacy-1990s', rawPopulation: '-1', hasError: true });
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(150);
+    const protectedDay = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ period: data.result.presentation.period, population: data.input.population, electricity: data.input.energy.electricity_kWh, annual: data.result.ef_production.per_capita }))`);
+    assert.strictEqual(protectedDay.period, 'day'); assert.strictEqual(protectedDay.population, 100000); assert.strictEqual(protectedDay.electricity, 10000);
+    const protectedPrint = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; document.getElementById('btn-print').click(); return { text: __efTest.text('#print-area'), expected: (r.ef_production.per_capita / 365).toFixed(8) }; })()`);
+    assert.ok(protectedPrint.text.includes(protectedPrint.expected) && protectedPrint.text.includes('展示周期：年平均日'));
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '城市').click(); true`); await sleep(300);
+    const protectedCityView = await evaluate(`({ scale: window.EF.app.results().regional.result.scale, population: window.EF.app.results().regional.input.population, electricity: window.EF.app.results().regional.input.energy.electricity_kWh, hasError: __efTest.fieldNode('人口').classList.contains('has-error') })`);
+    assert.deepStrictEqual(protectedCityView, { scale: 'city', population: 100000, electricity: 10000, hasError: true });
+    await evaluate(`__efTest.set('人口', 100000); true`); await sleep(450);
+    const correctedCity = await evaluate(`(() => { const snapshot = window.EF.app.results().regional, saved = window.EF.app.store.get('regional'); return { population: snapshot.input.population, electricity: snapshot.input.energy.electricity_kWh, yieldSet: snapshot.result.yieldSet, savedElectricity: saved.electricity_kWh, savedYieldSet: saved.opts.yieldSet }; })()`);
+    assert.deepStrictEqual(correctedCity, { population: 100000, electricity: 50000, yieldSet: 'fao-2024', savedElectricity: 50000, savedYieldSet: 'fao-2024' });
+    await evaluate(`__efTest.set('人口', '-1'); __efTest.set('用电量', 60000); true`); await sleep(300);
+    await evaluate(`__efTest.click('清空'); true`); await sleep(300);
+    await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(350);
+    const regionalUndo = await evaluate(`(() => { const snapshot = window.EF.app.results().regional, saved = window.EF.app.store.get('regional'); return { population: snapshot.input.population, electricity: snapshot.input.energy.electricity_kWh, yieldSet: snapshot.result.yieldSet, savedElectricity: saved.electricity_kWh, savedYieldSet: saved.opts.yieldSet }; })()`);
+    assert.deepStrictEqual(regionalUndo, { population: 100000, electricity: 50000, yieldSet: 'fao-2024', savedElectricity: 50000, savedYieldSet: 'fao-2024' });
+    await evaluate(`__efTest.set('人口', 654321); true`); await sleep(350);
+    await evaluate(`__efTest.set('人口', '-1'); __efTest.set('用电量', 60000); true`); await sleep(300);
+    await evaluate(`__efTest.click('清空'); true`); await sleep(300);
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '国家（中国 2023）').click(); true`); await sleep(300);
+    await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(350);
+    const countryUndo = await evaluate(`({ scale: window.EF.app.results().regional.result.scale, savedPopulation: window.EF.app.store.get('regional').population, savedElectricity: window.EF.app.store.get('regional').electricity_kWh })`);
+    assert.deepStrictEqual(countryUndo, { scale: 'country', savedPopulation: 654321, savedElectricity: 50000 });
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '城市').click(); true`); await sleep(300);
+    const crossScaleUndo = await evaluate(`({ scale: window.EF.app.results().regional.result.scale, population: window.EF.app.results().regional.input.population, electricity: window.EF.app.results().regional.input.energy.electricity_kWh, rawPopulation: __efTest.field('人口').value })`);
+    assert.deepStrictEqual(crossScaleUndo, { scale: 'city', population: 654321, electricity: 50000, rawPopulation: '654321' });
+    const regionalDetailDay = await evaluate(`(() => { document.querySelectorAll('#regional-result details').forEach((d) => { d.open = true; }); const r = window.EF.app.results().regional.result; return { period: r.presentation.period, deficit: r.deficit_per_capita_deducted, kpis: __efTest.kpis('#regional-result'), text: document.getElementById('regional-result').textContent, expected: [(r.ef_production.per_capita / 365).toFixed(8), (r.bc.per_capita / 365).toFixed(8), (r.bc.per_capita_deducted / 365).toFixed(8), (r.carbon.co2_t / 365).toFixed(8), (r.carbon.gha_low / 365).toFixed(8), (r.carbon.gha_high / 365).toFixed(8), (r.energy_detail.byFuel[0].co2_t / 365).toFixed(8), (r.bio_items[0].gha / 365).toFixed(8)], k: r.carbon.K.toFixed(4) }; })()`);
+    assert.strictEqual(regionalDetailDay.period, 'day'); assert.strictEqual(regionalDetailDay.deficit, null); assert.strictEqual(regionalDetailDay.kpis['人均赤字（扣 12%）'], '—');
+    for (const expected of regionalDetailDay.expected) assert.ok(regionalDetailDay.text.includes(expected), '区域日值明细缺少 ' + expected);
+    assert.ok(regionalDetailDay.text.includes(regionalDetailDay.k) && regionalDetailDay.text.includes('敏感性分析（人均 gha/人·日）') && regionalDetailDay.text.includes('活动量为年度'));
+    await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(100);
+
     // 10b. 国家账户、个人尺度、年平均日与导出打印一致性
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '国家（中国 2023）').click(); true`); await sleep(350);
     const country = await evaluate(`(() => { const r = window.EF.app.results().regional.result; return { scale: r.scale, name: r.name, consumption: r.ef_consumption.per_capita, bc: r.bc.per_capita, carbonBc: r.bc.gha_by_land.carbon, ratio: r.pressure.pressure_ratio, carbonShare: r.pressure.carbon_share, text: __efTest.text('#regional-result') }; })()`);
@@ -614,6 +705,10 @@ async function main() {
     assert.deepStrictEqual(countryExport, { scale: 'country', period: 'day', annual: countryDay.annual });
     const countryPrint = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; document.getElementById('btn-print').click(); return { text: __efTest.text('#print-area'), expected: (r.ef_consumption.per_capita / 365).toFixed(8) }; })()`);
     assert.ok(countryPrint.text.includes('区域：中国') && countryPrint.text.includes(countryPrint.expected) && countryPrint.text.includes('消费足迹') && countryPrint.text.includes('不适用'), '国家打印应包含消费日值和碳供给不适用');
+    await go('personal');
+    const syncedPersonal = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ selected: __efTest.chosen('时间尺度'), period: data.result.presentation.period }))`);
+    assert.deepStrictEqual(syncedPersonal, { selected: 'day', period: 'day' });
+    await go('regional');
     await shot('11-country-six-lands-day');
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '个人（区域人均）').click(); true`); await sleep(300);
     const person = await evaluate(`(() => { const r = window.EF.app.results().regional.result; return { scale: r.scale, reference: r.pressure.reference, text: __efTest.text('#regional-result') }; })()`);

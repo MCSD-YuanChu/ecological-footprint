@@ -23,16 +23,26 @@
     if (!(p.householdSize > 0 && p.householdSize <= 30)) p.householdSize = d.householdSize;
     if (!(p.opts.scalableShare >= 0 && p.opts.scalableShare <= 1)) p.opts.scalableShare = d.opts.scalableShare;
     return p;
-  })(), pErrors = {}, pLast = null;
+  })(), pErrors = {}, pLast = null, pValidDraft = null, personalPeriodControl = null;
 
   function renderPersonal(page) {
     U.clear(page); pErrors = {};
     const p = personal, pane = el('div', { class: 'split-result', id: 'personal-result', tabindex: '-1', 'aria-live': 'polite' }), changed = () => refreshPersonal(pane);
-    const periodControl = U.segmented({ field: '时间尺度', value: prefs.period || 'year', options: [['year', '年度'], ['day', '年平均日']], onChange: (value) => { prefs.period = value; savePrefs(); refreshPersonal(pane); } }).node;
+    personalPeriodControl = U.segmented({ field: '时间尺度', value: prefs.period || 'year', options: [['year', '年度'], ['day', '年平均日']], onChange: (value) => { prefs.period = value; savePrefs(); refreshPersonal(pane, false); } });
     const num = (obj, k, o) => U.numberField({ key: k, value: obj[k], optional: true, min: 0, debounceMs: 150, onChange: errSet(pErrors, k + (o.errKey || ''), (res) => { if (res.ok) obj[k] = res.value; changed(); }), ...o }).node;
     const qSel = (st, k, hint) => { const q = C.QUICK[k]; return U.selectField({ key: k, label: q.label, hint, options: q.options.map((o) => [String(o[1]), o[0]]), value: String(st[k]), onChange: (v) => { st[k] = parseFloat(v); changed(); } }).node; };
-    const grp = (kids, vis) => el('div', { class: 'stack-col', hidden: !vis }, kids), foodBody = el('tbody');
-    const drawFood = () => { U.clear(foodBody); P.PRODUCTS.filter((x) => x.baseline).forEach((pr) => { const b = pr.baseline[p.area] ?? pr.baseline.national, f = U.numberField({ key: 'food-' + pr.id, label: pr.name, value: p.amounts[pr.id], optional: true, min: 0, placeholder: String(b), debounceMs: 150, onChange: errSet(pErrors, 'food.' + pr.id, (res) => { if (res.ok) { if (res.value === null) delete p.amounts[pr.id]; else p.amounts[pr.id] = res.value; } changed(); }) }); f.node.querySelector('.field-label').classList.add('sr-only'); foodBody.appendChild(el('tr', { 'data-product': pr.name }, [el('th', { scope: 'row' }, [el('span', { class: 'cell-title', text: pr.name }), pr.parts ? el('small', { class: 'cell-sub', text: pr.parts }) : null]), el('td', null, [f.node]), el('td', { class: 'num', text: fmt(b, 1) })])); }); };
+    const grp = (kids, vis) => el('div', { class: 'stack-col', hidden: !vis }, kids), foodBody = el('tbody'), foodFields = new Map();
+    const drawFood = () => {
+      if (!foodFields.size) U.clear(foodBody);
+      P.PRODUCTS.filter((x) => x.baseline).forEach((pr) => {
+        const baseline = pr.baseline[p.area] ?? pr.baseline.national, existing = foodFields.get(pr.id);
+        if (existing) { existing.field.input.placeholder = String(baseline); existing.baselineCell.textContent = fmt(baseline, 1); return; }
+        const field = U.numberField({ key: 'food-' + pr.id, label: pr.name, value: p.amounts[pr.id], optional: true, min: 0, placeholder: String(baseline), debounceMs: 150, onChange: errSet(pErrors, 'food.' + pr.id, (res) => { if (res.ok) { if (res.value === null) delete p.amounts[pr.id]; else p.amounts[pr.id] = res.value; } changed(); }) });
+        field.node.querySelector('.field-label').classList.add('sr-only');
+        const baselineCell = el('td', { class: 'num', text: fmt(baseline, 1) }); foodFields.set(pr.id, { field, baselineCell });
+        foodBody.appendChild(el('tr', { 'data-product': pr.name }, [el('th', { scope: 'row' }, [el('span', { class: 'cell-title', text: pr.name }), pr.parts ? el('small', { class: 'cell-sub', text: pr.parts }) : null]), el('td', null, [field.node]), baselineCell]));
+      });
+    };
     drawFood();
     const qFood = grp([qSel(p.answers, 'meat'), qSel(p.answers, 'animal'), qSel(p.answers, 'plant')], p.foodMode === 'quick'), dFood = grp([U.notice('info', null, '填了实际数量的食品覆盖快速问卷；留空的食品按基线（占位数字）计算。'), el('div', { class: 'table-wrap' }, [el('table', { class: 'table food-table' }, [el('thead', null, [el('tr', null, [el('th', { text: '食物与构成' }), el('th', { text: '实际数量（kg/人·年）' }), el('th', { class: 'num', text: '基线' })])]), foodBody])])], p.foodMode === 'detailed');
     const eQuick = grp([qSel(p.quick, 'electricity')], p.electricityMode === 'quick'), eAct = grp([num(p.housing, 'electricity_kWh', { label: '家庭年用电量', unit: 'kWh/年', hint: '全国人均生活用电 997 kWh/年（2023，《中国统计年鉴2025》表 9-13）' })], p.electricityMode === 'actual');
@@ -48,19 +58,25 @@
         U.numberField({ key: 'scalableShare', label: '社会分摊中随消费缩放的比例', value: p.opts.scalableShare, min: 0, max: 1, hint: '其余按国家人均固定；GFN 未公开政府与军队的分摊公式，这是可调假设。', debounceMs: 150, onChange: errSet(pErrors, 'scalableShare', (res) => { if (res.ok) p.opts.scalableShare = res.value; changed(); }) }).node
       ])
     ]);
-    page.append(pageHead('个人研究版', '个人生态足迹（研究口径）', '快速问卷或逐项清单；清单法直接部分与校准分摊分开显示，每个参数带来源与数据年。', [U.jumpButton(() => pane), periodControl, U.button({ text: '恢复默认输入', icon: 'reset', kind: 'ghost', onClick: () => { const snap = clone(personal); personal = clone(PERSONAL_DEF); renderPersonal(page); store.save('personal', personal); U.toast('已恢复个人研究版默认输入。', { action: { label: '撤销', run: () => { personal = snap; renderPersonal(page); store.save('personal', personal); } } }); } })]), el('div', { class: 'split' }, [form, pane]));
+    page.append(pageHead('个人研究版', '个人生态足迹（研究口径）', '快速问卷或逐项清单；清单法直接部分与校准分摊分开显示，每个参数带来源与数据年。', [U.jumpButton(() => pane), personalPeriodControl.node, U.button({ text: '恢复默认输入', icon: 'reset', kind: 'ghost', onClick: () => { const snap = Object.keys(pErrors).length ? clone(pValidDraft || PERSONAL_DEF) : clone(personal); personal = clone(PERSONAL_DEF); renderPersonal(page); U.toast('已恢复个人研究版默认输入。', { action: { label: '撤销', run: () => { personal = snap; renderPersonal(page); } } }); } })]), el('div', { class: 'split' }, [form, pane]));
     refreshPersonal(pane);
   }
-  function refreshPersonal(pane) {
-    const n = Object.keys(pErrors).length, p = personal;
-    if (!n) {
+  function refreshPersonal(pane, recalculate = true) {
+    const p = personal, n = Object.keys(pErrors).filter((key) => p.foodMode === 'detailed' || !key.startsWith('food.')).length;
+    if (!recalculate) {
+      const period = prefs.period || 'year'; if (personalPeriodControl) personalPeriodControl.setValue(period);
+      if (pLast && pLast.res && (!pLast.res.presentation || pLast.res.presentation.period !== period)) { pLast.res.presentation = { period }; publish('personal', pLast.res, pLast.input); }
+    }
+    if (recalculate && !n) {
       const inp = { area: p.area, householdSize: p.householdSize, food: { mode: p.foodMode, answers: { ...p.answers }, amounts: { ...p.amounts } }, quick: { ...p.quick, electricity: p.electricityMode === 'actual' ? null : p.quick.electricity }, housing: { electricity_kWh: p.electricityMode === 'actual' ? p.housing.electricity_kWh : null, naturalGas_m3: p.housing.naturalGas_m3, lpg_kg: p.housing.lpg_kg, coal_kg: p.housing.coal_kg }, transport: { ...p.transport }, scalableShare: p.opts.scalableShare, goodsLevel: p.quick.goods };
-      try { const result = C.personalFootprint(inp, { eqfSet: p.opts.eqfSet, yieldSet: p.opts.yieldSet, oceanMode: p.opts.oceanMode, gridFactor: p.opts.gridFactor }); result.pressure = EF.core.pressure.forPersonal(result); result.presentation = { period: prefs.period || 'year' }; pLast = { res: result, input: inp, error: null }; } catch (e) { pLast = { res: pLast && pLast.res, input: pLast && pLast.input, error: e.message }; }
-      store.save('personal', personal); if (pLast.res && !pLast.error) publish('personal', pLast.res, pLast.input);
+      try {
+        const result = C.personalFootprint(inp, { eqfSet: p.opts.eqfSet, yieldSet: p.opts.yieldSet, oceanMode: p.opts.oceanMode, gridFactor: p.opts.gridFactor }); result.pressure = EF.core.pressure.forPersonal(result); result.presentation = { period: prefs.period || 'year' };
+        pLast = { res: result, input: inp, error: null }; pValidDraft = clone(personal); store.save('personal', personal); publish('personal', pLast.res, pLast.input);
+      } catch (e) { pLast = { res: pLast && pLast.res, input: pLast && pLast.input, error: e.message }; }
     }
     U.clear(pane); if (n) pane.appendChild(staleBanner(n)); if (pLast && pLast.error) pane.appendChild(U.notice('bad', '计算出错', pLast.error));
     if (!pLast || !pLast.res) return;
-    const res = pLast.res, w = P.ACCOUNTS.world, ch = P.ACCOUNTS.china, m = res.by_module, a = res.allocation, T = res.total_gha, period = prefs.period || 'year', view = EF.core.scale.present(res, period), display = view.display, periodUnit = period === 'day' ? 'gha/人·日' : 'gha/人·年', periodFactor = period === 'day' ? 1 / 365 : 1, periodValue = (value) => value === null ? null : value * periodFactor;
+    const res = pLast.res, w = P.ACCOUNTS.world, ch = P.ACCOUNTS.china, m = res.by_module, a = res.allocation, T = res.total_gha, period = res.presentation && res.presentation.period === 'day' ? 'day' : 'year', view = EF.core.scale.present(res, period), display = view.display, periodUnit = period === 'day' ? 'gha/人·日' : 'gha/人·年', periodValue = (value) => EF.core.scale.valueForPeriod(value, period);
     const parts = [
       { label: '食物（清单法）', value: m.food.gha, cls: 'c-food', note: '实物量 ÷ 世界单产 × 均衡因子' },
       { label: '居住能源（清单法）', value: m.housing.gha, cls: 'c-housing', note: '排放量 × K；电量 ' + (m.housing.electricity_kWh === null ? '未填' : fmt(m.housing.electricity_kWh, 0) + ' kWh（家庭）') },
@@ -71,7 +87,7 @@
       { label: '校准分摊（国家人均固定）', value: a.fixed_gha, cls: 'c-fixed', note: '政府消费、固定资本形成等' }
     ];
     pane.append(
-      U.card({ title: '个人结果', icon: 'user', class: 'personal-kpis' }, [U.kpiGrid([{ k: period === 'day' ? '人均生态足迹（年平均日）' : '人均生态足迹', v: period === 'day' ? fmt(display.total_gha, 6) : fmt(T, 2), u: periodUnit }, { k: '需要几个地球', v: fmt(res.planets, 2), u: `分母：世界人均承载力 ${res.world_biocapacity_per_capita} gha/年`, tone: 'blue' }, { k: '个人超载日', v: res.overshoot_day_of_year === null ? '未超载' : `第 ${res.overshoot_day_of_year} 天`, u: '365 ÷ 地球数' }, { k: '清单法覆盖率', v: pct(res.coverage), u: '其余为校准分摊' }]), el('p', { class: 'compare-note', style: 'margin-top:.75rem', text: `${view.presentation.label}仅改变展示单位，不改变年度计算。对照：中国 2023 年人均消费足迹 ${ch['2023'].efc_percapita} gha（2026 版账户）；世界 2023 年人均生产足迹 ${w['2023'].efp_percapita} gha、2025 年估计 ${w['2025'].efp_percapita} gha；世界人均承载力 2023 年 ${w['2023'].biocap_percapita}、2025 年 ${w['2025'].biocap_percapita} gha。` })]),
+      U.card({ title: '个人结果', icon: 'user', class: 'personal-kpis' }, [U.kpiGrid([{ k: period === 'day' ? '人均生态足迹（年平均日）' : '人均生态足迹', v: period === 'day' ? fmt(display.total_gha, 6) : fmt(T, 2), u: periodUnit }, { k: '需要几个地球', v: fmt(res.planets, 2), u: `分母：世界人均承载力 ${res.world_biocapacity_per_capita} gha/年`, tone: 'blue' }, { k: '个人超载日', v: res.planets === null ? '待补数据' : res.overshoot_day_of_year === null ? '未超载' : `第 ${res.overshoot_day_of_year} 天`, u: '365 ÷ 地球数' }, { k: '清单法覆盖率', v: pct(res.coverage), u: '其余为校准分摊' }]), el('p', { class: 'compare-note', style: 'margin-top:.75rem', text: `${view.presentation.label}仅改变展示单位，不改变年度计算。对照：中国 2023 年人均消费足迹 ${ch['2023'].efc_percapita} gha（2026 版账户）；世界 2023 年人均生产足迹 ${w['2023'].efp_percapita} gha、2025 年估计 ${w['2025'].efp_percapita} gha；世界人均承载力 2023 年 ${w['2023'].biocap_percapita}、2025 年 ${w['2025'].biocap_percapita} gha。` })]),
       U.card({ title: '分模块', sub: '清单法直接部分与校准分摊分开显示', icon: 'layers' }, [U.stackedBar(parts, '个人足迹分模块构成'), U.dataTable([{ label: '模块' }, { label: periodUnit, num: true }, { label: '占总量', num: true }, { label: '说明' }], [...parts.map((x) => [x.label, fmt(periodValue(x.value), period === 'day' ? 6 : 3), pct(x.value / T), x.note]), { cls: 'is-total', cells: ['合计', period === 'day' ? fmt(display.total_gha, 6) : fmt(T, 2), '100%', `账户人均 ${res.baseline.national_per_capita_efc} gha；清单法覆盖的国家人均值 ${res.baseline.national_direct_gha} gha；缺口 ${res.baseline.gap} gha`] }], { label: '分模块' })]),
       U.card({ title: '六类生态足迹（教材分类）', sub: '完整个人总量；校准差额按中国 2023 年消费账户六类构成显式分摊', icon: 'map' }, [U.dataTable([{ label: '地类' }, { label: '清单/固定基线', num: true }, { label: '估算分摊', num: true }, { label: '合计（' + periodUnit + '）', num: true }, { label: '占总量', num: true }], C.LANDS.map((land) => { const item = display.by_land[land]; return [C.LAND_DISPLAY_NAMES[land], fmt(item.direct_gha, period === 'day' ? 8 : 5), fmt(item.allocation_gha, period === 'day' ? 8 : 5), fmt(item.total_gha, period === 'day' ? 8 : 5), pct(item.share)]; }), { class: 'six-land-table', label: '个人完整六类生态足迹' }), U.notice('info', '六类口径与估算边界', '耕地、草地、渔场、林产品、建设用地、森林碳吸收对应国家账户六类。校准差额的地类归属是本项目估算，不是官方个人分解；直接/固定基线与估算分摊分列，不用 0 或旧值补缺。'), U.bars(C.LANDS.map((land) => { const item = display.by_land[land]; return { label: C.LAND_DISPLAY_NAMES[land], value: item.total_gha || 0, share: item.share || 0, cls: 'c-' + land, valueText: fmt(item.total_gha, period === 'day' ? 8 : 5) + ' ' + periodUnit }; }))]),
       U.card({ title: '环境压力（可追溯指标）', sub: res.pressure.reference + '；不合成主观评分', icon: 'globe' }, [U.kpiGrid([{ k: '压力倍数（EF/BC）', v: fmt(res.pressure.pressure_ratio, 2), u: '需求 ÷ 承载力' }, { k: period === 'day' ? '生态赤字/盈余（年平均日）' : '生态赤字/盈余', v: fmt(periodValue(res.pressure.deficit_per_capita), period === 'day' ? 8 : 4), u: periodUnit }, { k: '碳足迹占比', v: pct(res.pressure.carbon_share), u: '碳吸收需求 ÷ 总需求', tone: 'blue' }]), el('p', { class: 'compare-note', text: res.pressure.note + ' 个人参照为世界人均承载力，不等同于本地生态赤字。' })]),
@@ -80,14 +96,14 @@
     if (res.warnings.length) pane.appendChild(U.notice('warn', '提示', res.warnings));
     if (res.missing.length) pane.appendChild(U.notice('bad', '缺项（未计入，未用零填充）', res.missing));
     pane.append(
-      U.disclosure('食物分项明细', 'food', [U.dataTable([{ label: '食物' }, { label: '数量', num: true }, { label: '单产或折算值', num: true }, { label: '地类' }, { label: 'gha', num: true }], m.food.items.map((it) => [it.name, `${fmt(it.amount, 1)} ${it.unit}`, fmt(it.yield, 1) + (it.yieldFallback ? '（旧值）' : it.product === 'sugar' && res.yieldSet === 'fao-2024' ? '（估算）' : ''), C.LAND_NAMES[it.land], fmt(it.gha, 4)]), { label: '食物分项明细' })]),
-      U.disclosure('交通分项明细', 'car', [m.transport.items.length ? U.dataTable([{ label: '方式' }, { label: '活动量' }, { label: 'tCO₂', num: true }, { label: '系数' }], m.transport.items.map((it) => [it.mode, it.activity, fmt(it.co2_t, 4), it.factor]), { label: '交通分项明细' }) : U.emptyState('未填写交通活动。', 'car')]),
+      U.disclosure('食物分项明细', 'food', [U.dataTable([{ label: '食物' }, { label: '数量（年）', num: true }, { label: '单产或折算值', num: true }, { label: '地类' }, { label: periodUnit, num: true }], m.food.items.map((it) => [it.name, `${fmt(it.amount, 1)} ${it.unit}`, fmt(it.yield, 1) + (it.yieldFallback ? '（旧值）' : it.product === 'sugar' && res.yieldSet === 'fao-2024' ? '（估算）' : ''), C.LAND_NAMES[it.land], fmt(periodValue(it.gha), period === 'day' ? 8 : 4)]), { label: '食物分项明细' })]),
+      U.disclosure('交通分项明细', 'car', [m.transport.items.length ? U.dataTable([{ label: '方式' }, { label: '年活动量' }, { label: 'tCO₂/' + (period === 'day' ? '日' : '年'), num: true }, { label: '系数' }], m.transport.items.map((it) => [it.mode, it.activity, fmt(periodValue(it.co2_t), period === 'day' ? 8 : 4), it.factor]), { label: '交通分项明细' }) : U.emptyState('未填写交通活动。', 'car')]),
       snapshotTable(res.params) || el('span', { hidden: true })
     );
   }
 
 
-    return { mount: renderPersonal, refresh: () => { const pane = document.getElementById('personal-result'); if (pane) refreshPersonal(pane); } };
+    return { mount: renderPersonal, refresh: () => { const pane = document.getElementById('personal-result'); if (pane) refreshPersonal(pane, false); } };
   }
   return { create };
 }));

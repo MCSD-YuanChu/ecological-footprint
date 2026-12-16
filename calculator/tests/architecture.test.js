@@ -25,6 +25,14 @@ test('核心 facade 保持旧接口，课堂不再读取个人私有模型', () 
   near(result.modules[2].gha, Math.round(inventory.transportFp.gha * 1e4) / 1e4);
 });
 
+test('个人公开清单与共享计算缓存隔离', () => {
+  const value = { housing: { electricity_kWh: 1 } }, total = C.personalFootprint(value).total_gha, classroomTotal = K.calculate(K.DEFAULTS).total_gha;
+  const inventory = C.personalInventory(value);
+  inventory.plan.rows[0].ghaPerUnit = 1000; inventory.plan.rows[0].baseline.national = 0; inventory.plan.warnings.push('外部修改');
+  assert.strictEqual(C.personalFootprint(value).total_gha, total);
+  assert.strictEqual(K.calculate(K.DEFAULTS).total_gha, classroomTotal);
+});
+
 test('个人完整六类：直接、估算分摊和总量守恒', () => {
   for (const value of [input(), input({ food: { mode: 'quick', answers: { meat: 0, animal: 0, plant: 0.6 } } }), input({ goodsLevel: 2.5 })]) {
     const result = C.personalFootprint(value), rows = C.LANDS.map((land) => result.by_land[land]);
@@ -51,19 +59,64 @@ test('国家账户：人口只乘一次，消费六类与五类承载力分列',
   near(result.ef_consumption.gha_by_land.carbon / result.population, account.efc_components_percapita.carbon, 0.0001);
   near(result.bc.per_capita, C.sumLands(account.biocap_components_percapita), 0.0001);
   assert.strictEqual(result.bc.gha_by_land.carbon, null);
+  assert.strictEqual(result.bc.percapita_by_land.carbon, null);
+  assert.strictEqual(result.carbon.gha, result.ef_production.gha_by_land.carbon);
   assert.strictEqual(result.pressure_basis, 'consumption');
   const pressure = Pressure.forRegional(result, 'consumption');
+  assert.strictEqual(Pressure.forRegional(result).basis, 'consumption');
+  assert.strictEqual(Pressure.forRegional(result).pressure_ratio, pressure.pressure_ratio);
+  assert.strictEqual(pressure.reference, '中国 2023 账户承载力');
   near(pressure.carbon_share, account.efc_components_percapita.carbon / C.sumLands(account.efc_components_percapita), 0.0001);
   assert.ok(pressure.deficit_gha > 0);
+  assert.strictEqual(Pressure.forRegional(National.nationalAccount({ year: 2021 })).reference, '中国 2021 账户承载力');
+  assert.strictEqual(Pressure.forRegional(National.nationalAccount({ country: 'world', year: 2022 })).reference, 'world 2022 账户承载力');
 });
 
 test('国家估计年份空分项保持缺项，不回退旧年或填零', () => {
   const result = National.nationalAccount({ year: 2024 });
   assert.strictEqual(result.ef_consumption, null);
   assert.strictEqual(result.ef_production.per_capita, null);
+  assert.strictEqual(result.boundary, 'production');
   assert.ok(result.bc.missing.length > 0);
   assert.strictEqual(result.bc.gha, null);
   assert.strictEqual(Pressure.forRegional(result).pressure_ratio, null);
+  assert.throws(() => National.nationalAccount({ year: NaN }), /未找到/);
+});
+
+test('国家账户口径回退、贸易缺项和零分项保持各自语义', () => {
+  const zeros = (lands = C.LANDS) => Object.fromEntries(lands.map((land) => [land, 0]));
+  const account = {
+    pop: 100, flag: 'test', efp_percapita: 0, efc_percapita: null, efi_percapita: 0, efe_percapita: 0, biocap_percapita: 0,
+    efp_components_percapita: zeros(), efc_components_percapita: { ...zeros(), crop: null },
+    efi_components_percapita: { ...zeros(), forest: null }, efe_components_percapita: zeros(),
+    biocap_components_percapita: { ...zeros(C.LANDS.filter((land) => land !== 'carbon')), carbon: 3 }
+  };
+  P.ACCOUNTS.boundaryFixture = { '2023': account };
+  try {
+    const fallback = National.nationalAccount({ country: 'boundaryFixture' });
+    assert.strictEqual(fallback.boundary, 'production');
+    assert.strictEqual(fallback.pressure_basis, 'production');
+    assert.strictEqual(fallback.account.componentSums.production_per_capita, 0);
+    assert.strictEqual(fallback.account.componentSums.consumption_per_capita, null);
+    assert.strictEqual(fallback.deficit_consumption_per_capita, null);
+    assert.strictEqual(fallback.bc.gha, 0);
+    assert.strictEqual(fallback.bc.percapita_by_land.carbon, null);
+    assert.ok(fallback.coverage.missing.includes('efc.components') && fallback.coverage.missing.includes('efi.components'));
+    const fallbackPressure = Pressure.forRegional(fallback, 'consumption');
+    assert.strictEqual(fallbackPressure.basis, 'production');
+    assert.strictEqual(fallbackPressure.pressure_ratio, null);
+    assert.strictEqual(fallbackPressure.deficit_per_capita, 0);
+    assert.strictEqual(fallbackPressure.status, 'balance');
+
+    account.efc_components_percapita.crop = 0; account.efc_percapita = 0;
+    const published = National.nationalAccount({ country: 'boundaryFixture' });
+    assert.strictEqual(published.boundary, 'production+consumption');
+    assert.strictEqual(published.ef_consumption.per_capita, 0);
+    assert.strictEqual(published.account.componentSums.consumption_per_capita, 0);
+    assert.strictEqual(published.deficit_consumption_per_capita, 0);
+    assert.ok(published.coverage.missing.includes('efi.components') && !published.coverage.missing.includes('efc.components'));
+    assert.strictEqual(Pressure.forRegional(published, 'consumption').basis, 'consumption');
+  } finally { delete P.ACCOUNTS.boundaryFixture; }
 });
 
 test('年平均日只转换展示副本，重复转换幂等且人口不变', () => {
@@ -78,11 +131,30 @@ test('年平均日只转换展示副本，重复转换幂等且人口不变', ()
   assert.strictEqual(nationalDay.display.bc.gha_by_land.carbon, null);
 });
 
-test('压力指标固定方向，零分母和缺项返回 null', () => {
+test('压力指标区分零值、平衡与缺项，不用已知小计判断供需', () => {
   const zero = Pressure.calculate({ efGha: 2, bcGha: 0, carbonGha: 1, population: 1 });
-  assert.strictEqual(zero.pressure_ratio, null); assert.strictEqual(zero.deficit_gha, null);
+  assert.strictEqual(zero.pressure_ratio, null); assert.strictEqual(zero.deficit_gha, 2); assert.strictEqual(zero.deficit_per_capita, 2); assert.strictEqual(zero.status, 'deficit');
+  const balance = Pressure.calculate({ efGha: 0, bcGha: 0, population: 1 });
+  assert.strictEqual(balance.deficit_gha, 0); assert.strictEqual(balance.deficit_per_capita, 0); assert.strictEqual(balance.status, 'balance');
   const missing = Pressure.calculate({ efGha: null, bcGha: 1, carbonGha: null });
   assert.strictEqual(missing.status, 'missing-demand'); assert.strictEqual(missing.carbon_share, null);
+  const partial = Pressure.forRegional({ population: 100, ef_production: { gha: 5, missing: ['bio'], gha_by_land: { carbon: 2 } }, ef_consumption: null, bc: { gha: 100 } });
+  assert.strictEqual(partial.status, 'missing-demand'); assert.strictEqual(partial.pressure_ratio, null); assert.strictEqual(partial.deficit_gha, null); assert.strictEqual(partial.carbon_share, null);
+  const cityInput = { population: 1, areas: C.emptyLands(), bio: [{ product: 'sugar', amount: 1 }], bioImports: [{ product: 'sugar', amount: 1 }], energy: { boundary: 'terminal', electricity_kWh: null }, builtUp_ha: 0 };
+  const partialConsumption = Pressure.forRegional(C.regionalFootprint(cityInput), 'consumption');
+  assert.strictEqual(partialConsumption.status, 'missing-demand'); assert.strictEqual(partialConsumption.deficit_per_capita, null);
+  const completeConsumption = Pressure.forRegional(C.regionalFootprint({ ...cityInput, energy: { boundary: 'terminal', electricity_kWh: 0 } }), 'consumption');
+  assert.strictEqual(completeConsumption.status, 'deficit'); near(completeConsumption.deficit_per_capita, 0.0006, 0.0001);
+  const personalMissingResult = C.personalFootprint({}), personalMissing = Pressure.forPersonal(personalMissingResult);
+  assert.strictEqual(personalMissing.status, 'missing-demand'); assert.strictEqual(personalMissing.pressure_ratio, null); assert.strictEqual(personalMissing.deficit_gha, null);
+  assert.strictEqual(personalMissingResult.planets, null); assert.strictEqual(personalMissingResult.overshoot_day_of_year, null);
+  const personalMissingDay = Scale.present(personalMissingResult, 'day');
+  assert.strictEqual(personalMissingDay.display.planets, null); assert.strictEqual(personalMissingDay.display.overshoot_day_of_year, null);
+  const personalValid = C.personalFootprint({ housing: { electricity_kWh: 0, naturalGas_m3: 0, lpg_kg: 0, coal_kg: 0 } });
+  assert.ok(personalValid.missing.some((item) => item.includes('sugar'))); assert.strictEqual(personalValid.by_module.housing.detail.missing.length, 0);
+  assert.ok(personalValid.planets > 0); assert.ok(Pressure.forPersonal(personalValid).pressure_ratio > 0);
+  assert.ok(Number.isInteger(personalValid.overshoot_day_of_year)); assert.strictEqual(Scale.present(personalValid, 'day').display.overshoot_day_of_year, personalValid.overshoot_day_of_year);
+  assert.strictEqual(Pressure.calculate({ efGha: 2, bcGha: 1, carbonGha: -1 }).carbon_share, null);
   const valid = Pressure.calculate({ efGha: 4, bcGha: 2, carbonGha: 1, population: 2 });
   assert.strictEqual(valid.pressure_ratio, 2); assert.strictEqual(valid.deficit_gha, 2); assert.strictEqual(valid.deficit_per_capita, 1);
 });
@@ -103,4 +175,3 @@ test('导出 payload 保持八个顶层键并携带同一结果快照', () => {
   assert.deepStrictEqual(Object.keys(payload), ['kind', 'generatedAt', 'app', 'appVersion', 'paramsVersion', 'accountsSource', 'input', 'result']);
   assert.strictEqual(payload.result.total_gha, result.total_gha); assert.deepStrictEqual(payload.result.by_land, result.by_land);
 });
-

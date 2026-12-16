@@ -43,7 +43,7 @@
     const out = {
       name: input.name || '', year: input.year || null, population, boundary: consumption ? 'production+consumption' : 'production',
       ef_production: { missing: productionMissing, gha_by_land: L.roundLands(production), gha: L.round(efTotal), per_capita: L.round(efTotal / population) },
-      ef_consumption: consumption ? { gha_by_land: L.roundLands(consumption), gha: L.round(efcTotal), per_capita: L.round(efcTotal / population) } : null,
+      ef_consumption: consumption ? { missing: [...productionMissing], gha_by_land: L.roundLands(consumption), gha: L.round(efcTotal), per_capita: L.round(efcTotal / population) } : null,
       bc: { known_gha: L.round(bc.known_gha), missing: bc.missing, gha_by_land: L.roundLands(bc.gha_by_land), gha: L.round(bc.gha_total), per_capita: L.round(bc.gha_per_capita), per_capita_deducted: L.round(bc.gha_per_capita_deducted), factor_by_land: bc.factor_by_land, carbon_supply: 'not_applicable' },
       deficit_per_capita: !canCompare ? null : L.round(efTotal / population - bc.gha_per_capita), deficit_per_capita_deducted: !canCompare ? null : L.round(efTotal / population - bc.gha_per_capita_deducted),
       carbon_share: carbonShare === null ? null : L.round(carbonShare),

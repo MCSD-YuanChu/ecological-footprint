@@ -10,8 +10,8 @@
       const bc = res.biocapacity;
       return el('div', { class: 'stack-col' }, [el('h4', { text: '生物承载力（2026 版参数）' }), table([{ label: '地类' }, { label: 'gha', num: true }], C.LANDS.map((land) => [C.LAND_NAMES[land], fmt(bc.gha_by_land[land], 4)])), el('p', { text: `已知地类承载力小计 ${fmt(bc.known_gha, 2)} gha。` }), U.notice('warn', null, res.note)]);
     }
-    function appendRegionalNotices(area, res) {
-      if (res.bc.missing && res.bc.missing.length) { const subtotal = res.bc.known_gha === null ? '' : `已知地类小计 ${fmt(res.bc.known_gha, 2)} gha。`; area.appendChild(U.notice('warn', '土地面积不完整', `缺少${res.bc.missing.join('、')}面积。${subtotal}暂不计算总承载力和赤字。无该地类请填 0。`)); }
+    function appendRegionalNotices(area, res, period) {
+      if (res.bc.missing && res.bc.missing.length) { const subtotal = res.bc.known_gha === null ? '' : `已知地类小计 ${fmt(scale.valueForPeriod(res.bc.known_gha, period), period === 'day' ? 8 : 2)} gha/${period === 'day' ? '日' : '年'}。`; area.appendChild(U.notice('warn', '土地面积不完整', `缺少${res.bc.missing.join('、')}面积。${subtotal}暂不计算总承载力和赤字。无该地类请填 0。`)); }
       if (res.ef_production.missing && res.ef_production.missing.length) area.appendChild(U.notice('warn', '生产足迹仅为已知项小计', `缺少 ${res.ef_production.missing.join('、')}，暂不判断赤字或盈余。`));
     }
     function appendPressure(area, pressure, period, unit) {
@@ -51,10 +51,11 @@
         area.append(table([{ label: '地类' }, { label: '足迹（' + unit + '）', num: true }, { label: '承载力（' + unit + '）', num: true }], C.LANDS.map((land) => [landName(land), fmt(perLand(production, r.ef_production, land), digits), land === 'carbon' ? '不适用' : fmt(bcPerPerson(land), digits)])));
       }
       appendPressure(area, pressure, period, unit);
-      appendRegionalNotices(area, r);
+      appendRegionalNotices(area, r, period);
     }
+    function clear() { const area = document.getElementById('print-area'); if (area) U.clear(area); }
     function print(target) {
-      const area = document.getElementById('print-area'); U.clear(area);
+      const area = document.getElementById('print-area'); clear();
       if (!target.entry) return false;
       const r = target.entry.result, period = r.presentation && r.presentation.period === 'day' ? 'day' : 'year';
       area.append(el('h1', { text: '生态足迹计算结果 · ' + labels[target.kind] }), el('p', { class: 'mini', text: `界面版本 ${target.appVersion} · 参数版本 ${P.VERSION} · 生成时间 ${new Date().toISOString()} · 账户来源：${P.ACCOUNTS.meta.source} · 展示周期：${period === 'day' ? '年平均日（年值 ÷ 365）' : '年度'}` }));
@@ -74,7 +75,7 @@
       if (r.warnings && r.warnings.length) area.appendChild(U.notice('warn', '提示：', r.warnings));
       window.print(); return true;
     }
-    return { print };
+    return { print, clear };
   }
   root.EF = root.EF || {}; root.EF.printService = { create };
 }(typeof window !== 'undefined' ? window : this));

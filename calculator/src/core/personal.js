@@ -57,7 +57,7 @@
     if (scalableShare < 0 || scalableShare > 1) throw new Error('参数 scalableShare 必须在 0—1 之间');
     const goodsLevel = L.reqNN(L.isNum(input.goodsLevel) ? input.goodsLevel : (L.isNum(input.quick && input.quick.goods) ? input.quick.goods : 1), 'goodsLevel');
     const food = input.food, detailed = food && food.mode === 'detailed', answers = food && food.answers, amounts = food && food.amounts;
-    const plan = getFoodPlan(eqfSet, yieldSet, scale), foodGhaLand = L.emptyLands(), foodItems = new Array(plan.rows.length);
+    const plan = L.clone(getFoodPlan(eqfSet, yieldSet, scale)), foodGhaLand = L.emptyLands(), foodItems = new Array(plan.rows.length);
     let foodCO2 = 0, foodGha = 0;
     for (let i = 0; i < plan.rows.length; i++) {
       const row = plan.rows[i], baseline = row.baseline[area];
@@ -103,7 +103,7 @@
     const inventory = personalInventory(input, opts), { area, householdSize, gridFactor, scalableShare, goodsLevel, foodGhaLand, foodItems, foodGha, foodCO2, housingEnergy, housingPerCapita, housingCO2, electricityKWh, assumedFuels, transportItems, transportCO2, transportFp, variableUser, plan, eqfSet, yieldSet } = inventory;
     const directLand = { ...foodGhaLand, carbon: foodGhaLand.carbon + housingPerCapita + transportFp.gha, built: foodGhaLand.built + BUILT_FIXED, forest: foodGhaLand.forest + FOREST_FIXED };
     const national = getNatBaseline(eqfSet, yieldSet, opts), ratio = national.variableNat > 0 ? variableUser / national.variableNat : 1, scaled = national.gap > 0 ? national.gap * scalableShare * ratio * goodsLevel : 0, fixedAllocation = national.gap > 0 ? national.gap * (1 - scalableShare) : 0;
-    const total = variableUser + BUILT_FIXED + FOREST_FIXED + scaled + fixedAllocation, planets = total / WORLD_BC;
+    const total = variableUser + BUILT_FIXED + FOREST_FIXED + scaled + fixedAllocation, planets = housingEnergy.missing.length === 0 && L.isNum(WORLD_BC) && WORLD_BC > 0 ? total / WORLD_BC : null;
     const warnings = [];
     if (P.value('base.housing_floor_area') === null) warnings.push(`人均住房建筑面积基线未核到官方原表，建设用地按国家人均 ${L.round(BUILT_FIXED)} gha 固定，不随住房面积缩放。`);
     if (national.gap < 0) warnings.push(`清单法覆盖的国家人均值高于账户人均消费足迹（${L.round(national.variableNat + BUILT_FIXED + FOREST_FIXED)} > ${NAT_EFC}），校准分摊为 0；请检查单产或基线。`);
@@ -124,7 +124,7 @@
       baseline: { national_direct_gha: L.round(national.variableNat + BUILT_FIXED + FOREST_FIXED), national_per_capita_efc: NAT_EFC, variable_national: L.round(national.variableNat), gap: L.round(national.gap) },
       allocation: { scalable_share: scalableShare, goods_level: goodsLevel, ratio: L.round(ratio), scaled_gha: L.round(scaled), fixed_gha: L.round(fixedAllocation), raw_gap_gha: L.round(national.gap), applied_gha: L.round(allocationTotal), status: national.gap < 0 ? 'negative-gap-clamped-with-warning' : 'ok', method: '按中国 2023 年消费账户六类构成分摊；本项目模型，不是官方个人分解。', note: '社会分摊与未覆盖项：账户人均消费足迹减去清单法覆盖的国家人均值；其中一部分按个人消费比例缩放，其余按国家人均固定。GFN 未公开政府与军队的分摊公式，此处为可调假设。' },
       by_land: byLand,
-      total_gha: L.round(total), planets: L.round(planets), overshoot_day_of_year: planets > 1 ? Math.max(1, Math.floor(365 / planets)) : null, world_biocapacity_per_capita: WORLD_BC,
+      total_gha: L.round(total), planets: L.round(planets), overshoot_day_of_year: L.isNum(planets) && planets > 1 ? Math.max(1, Math.floor(365 / planets)) : null, world_biocapacity_per_capita: WORLD_BC,
       coverage: total > 0 ? L.round((variableUser + BUILT_FIXED + FOREST_FIXED) / total) : null, warnings, missing: inventory.missing,
       params: P.snapshot([...plan.rows.map((row) => P.yieldOf(yieldSet, row.id).entry.id), `eqf.${eqfSet}.crop`, `eqf.${eqfSet}.forest`, `eqf.${eqfSet}.grazing`, `eqf.${eqfSet}.fishing`, 'carbon.S', 'carbon.ocean.account', 'acct.world.2025.biocap_percapita', 'acct.china.2023.efc_percapita', 'base.residential_electricity_percapita', 'base.residential_naturalgas_percapita', 'base.residential_lpg_percapita', 'base.residential_coal_percapita', 'base.household_size', 'service.scalable_share'])
     };
