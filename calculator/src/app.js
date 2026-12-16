@@ -12,7 +12,7 @@
   let shell = null;
   const store = ST.createStore({ storage: safeStorage(), onStatus: (status) => { if (shell) shell.setSaveStatus(status); } });
   const saved = store.load();
-  const prefs = ST.mergeKnown({ theme: 'auto', projection: false, tab: 'classroom', caseId: 'sanming2020', caseYears: { fujian2006_2010: 2010, changting2000_2005: 2003 }, regionalScale: 'city', period: 'year' }, saved.prefs);
+  const prefs = ST.mergeKnown({ theme: 'auto', projection: false, tab: 'classroom', caseId: 'sanming2020', caseYears: { fujian2006_2010: 2010, changting2000_2005: 2003 }, regionalScale: 'city', period: 'year', personalObserved: false, regionalObserved: false }, saved.prefs);
   prefs.theme = oneOf(prefs.theme, ['auto', 'light', 'dark'], 'auto');
   prefs.tab = oneOf(prefs.tab, ['classroom', 'personal', 'regional', 'cases', 'params', 'about'], 'classroom');
   prefs.regionalScale = oneOf(prefs.regionalScale, ['person', 'city', 'country'], 'city');
@@ -20,7 +20,7 @@
   const savePrefs = () => store.save('prefs', prefs);
   const resultCenter = EF.resultCenter.createResultCenter();
   const exporter = EF.exportService;
-  const printer = EF.printService.create({ P, C: EF.calc, Cases: EF.cases, Classroom: EF.classroom, U, Scale: EF.core.scale });
+  const printer = EF.printService.create({ P, C: EF.calc, Cases: EF.cases, Classroom: EF.classroom, U, Scale: EF.core.scale, observationReport: EF.pages.personal.observationReport });
   const publish = (kind, result, input) => { resultCenter.publish(kind, result, input); if (!result) printer.clear(); if (shell) shell.updateExportState(); };
   const savedPersonal = { key: null, snapshot: null };
   /* 本次尚未打开个人页时，用本机保存的最近有效问卷（个人页只保存有效草稿）复算同一快照。 */
@@ -38,8 +38,8 @@
     }
     return savedPersonal.snapshot ? ST.clone(savedPersonal.snapshot) : null;
   }
-  const personalSnapshot = () => { const entry = resultCenter.get('personal'); return entry ? { ...entry, source: 'personal-page' } : savedPersonalSnapshot(); };
-  const pageDeps = { saved, store, publish, prefs, savePrefs, personalSnapshot, goTo: (tab) => { if (shell) shell.go(tab); } };
+  const personalSnapshot = () => { const entry = resultCenter.get('personal'); return entry && entry.result.period !== 'observed' ? { ...entry, source: 'personal-page' } : savedPersonalSnapshot(); };
+  const pageDeps = { saved, store, publish, prefs, savePrefs, personalSnapshot, observationEditor: EF.pages.personal.observationEditor, goTo: (tab) => { if (shell) shell.go(tab); } };
   const pages = {
     personal: EF.pages.personal.create(pageDeps),
     regional: EF.pages.regional.create(pageDeps),
