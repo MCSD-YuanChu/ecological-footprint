@@ -21,7 +21,7 @@
 | 3 | `version.js` | 浏览器界面版本；与 `package.json` 由测试校验 |
 | 4 | `core/land.js`、`factors.js` | 六类常量、数值/地类代数、注入式因子访问 |
 | 5 | `core/carbon.js`、`energy.js`、`bio.js`、`biocapacity.js` | 碳、能源、生物资源和五类承载力服务 |
-| 6 | `core/personal.js`、`regional.js`、`legacy.js` | 个人清单/校准、城市核算、历史能源方法 |
+| 6 | `core/personal.js`、`regional.js`、`contributions.js`、`legacy.js` | 个人清单/校准、城市核算、六类贡献追溯、历史能源方法 |
 | 7 | `core/national.js`、`economic_account.js`、`footprint_intensity.js`、`decoupling.js`、`scenario.js`、`scale.js`、`pressure.js` | 国家账户、经济账户、强度、脱钩、总量情景、年/日展示转换、压力指标 |
 | 8 | `calc.js`、`cases.js`、`classroom.js` | 旧计算 facade、论文算例和课堂纯函数适配器 |
 | 9 | `store.js`、`result_center.js` | 存档降级与不可变结果快照 |
@@ -93,7 +93,7 @@ accounts_2026 → params_registry → params facade
 
 ## 8. 验证
 
-- 单元/属性/数据/样式/架构合同测试：`cd calculator && node --test`，当前 **110 项**（含 7 项经济数据、9 项强度、8 项脱钩和 8 项情景测试）。
+- 单元/属性/数据/样式/架构合同测试：`cd calculator && node --test`，当前 **115 项**（含 7 项经济数据、9 项强度、8 项脱钩、8 项情景和 5 项贡献追溯测试）。
 - 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **26 条路径**，覆盖旧交互、六类、三尺度、经济强度、时间序列脱钩、国家总量情景、日值、导出/打印、缺项和移动布局；HTTP 与 `file://` 均验证。
 - 浏览器检查支持 `EF_BASE`、`EF_OUT`、`EF_REPORT`、`EF_DEVTOOLS`；输出截图和报告时不要提交本地临时报告。UI 变化保留 Before/After 截图。
 - 课堂示意图保留单个 SVG 动画：总量常显、六类依次高亮、三项构成出场、暂停续播和减少动态效果；个人/区域支持窄屏“查看结果”跳转，数据菜单支持 Escape 关闭，打印媒体只输出打印区。

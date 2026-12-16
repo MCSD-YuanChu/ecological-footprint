@@ -48,6 +48,19 @@
     const nationalHousing = Energy.energyFootprint({ fuels: NAT_FUELS, electricity_kWh: NAT_ELEC, gridFactor: P.ELECTRICITY.national.value, boundary: 'terminal' }, opts).gha;
     return (natBaseCache[key] = Object.freeze({ variableNat: nationalFood + nationalHousing, gap: NAT_EFC - (nationalFood + nationalHousing + BUILT_FIXED + FOREST_FIXED) }));
   }
+  const PASSENGER_MODES = [
+    ['bus_pkm', '公交', P.CO2E.busDiesel], ['rail_pkm', '轨道交通（按高铁系数）', P.CO2E.hsr],
+    ['hsr_pkm', '高铁', P.CO2E.hsr], ['air_pkm', '民航', P.CO2E.air]
+  ];
+  const carDensity = (type) => type === 'diesel' ? 0.845 : 0.775;
+  function calibrate(variableUser, national, scalableShare, goodsLevel) {
+    const ratio = national.variableNat > 0 ? variableUser / national.variableNat : 1;
+    const scaled = national.gap > 0 ? national.gap * scalableShare * ratio * goodsLevel : 0;
+    const fixedAllocation = national.gap > 0 ? national.gap * (1 - scalableShare) : 0;
+    const components = CHINA23.efc_components_percapita, sum = L.sumLands(components);
+    const byLand = Object.fromEntries(L.LANDS.map(land => [land, sum > 0 ? (scaled + fixedAllocation) * components[land] / sum : 0]));
+    return { ratio, scaled, fixedAllocation, byLand };
+  }
   function personalInventory(input = {}, opts = {}) {
     input = input || {}; opts = opts || {}; const eqfSet = opts.eqfSet || 'nfa-2026-derived', yieldSet = opts.yieldSet || 'fao-2024', scale = F.scaleOf(opts);
     const area = input.area === 'urban' || input.area === 'rural' ? input.area : 'national';
@@ -81,12 +94,12 @@
         const evKWh = L.isNum(transport.ev_kWh) ? L.reqNN(transport.ev_kWh, 'ev_kWh') : transport.car_km * 0.16, co2 = evKWh * gridFactor / 1000;
         transportCO2 += co2; transportItems.push({ mode: '纯电小汽车', activity: transport.car_km + ' km', co2_t: co2, factor: `按 ${L.round(evKWh / transport.car_km, 3)} kWh/km × ${gridFactor} kgCO2/kWh` });
       } else {
-        const liters = L.isNum(transport.car_l_per100km) ? L.reqNN(transport.car_l_per100km, 'car_l_per100km') : 7.5, diesel = transport.car_type === 'diesel', density = diesel ? 0.845 : 0.775;
+        const liters = L.isNum(transport.car_l_per100km) ? L.reqNN(transport.car_l_per100km, 'car_l_per100km') : 7.5, diesel = transport.car_type === 'diesel', density = carDensity(transport.car_type);
         const co2 = (transport.car_km * liters / 100) * density / 1000 * (diesel ? DIESEL_CO2 : GASOLINE_CO2);
         transportCO2 += co2; transportItems.push({ mode: diesel ? '柴油小汽车' : '汽油小汽车', activity: transport.car_km + ' km', co2_t: co2, factor: `${liters} L/100km × 密度 ${density} kg/L` });
       }
     }
-    for (const [key, label, factor] of [['bus_pkm', '公交', P.CO2E.busDiesel.value], ['rail_pkm', '轨道交通（按高铁系数）', P.CO2E.hsr.value], ['hsr_pkm', '高铁', P.CO2E.hsr.value], ['air_pkm', '民航', P.CO2E.air.value]]) {
+    for (const [key, label, { value: factor }] of PASSENGER_MODES) {
       if (L.isNum(transport[key]) && transport[key] > 0) { const co2 = transport[key] * factor / 1e6; transportCO2 += co2; transportItems.push({ mode: label, activity: transport[key] + ' 人公里', co2_t: co2, factor: factor + ' gCO2/人公里' }); }
     }
     const transportFp = Carbon.carbonFootprint(transportCO2, opts);
@@ -102,7 +115,7 @@
   function personalFootprint(input = {}, opts = {}) {
     const inventory = personalInventory(input, opts), { area, householdSize, gridFactor, scalableShare, goodsLevel, foodGhaLand, foodItems, foodGha, foodCO2, housingEnergy, housingPerCapita, housingCO2, electricityKWh, assumedFuels, transportItems, transportCO2, transportFp, variableUser, plan, eqfSet, yieldSet } = inventory;
     const directLand = { ...foodGhaLand, carbon: foodGhaLand.carbon + housingPerCapita + transportFp.gha, built: foodGhaLand.built + BUILT_FIXED, forest: foodGhaLand.forest + FOREST_FIXED };
-    const national = getNatBaseline(eqfSet, yieldSet, opts), ratio = national.variableNat > 0 ? variableUser / national.variableNat : 1, scaled = national.gap > 0 ? national.gap * scalableShare * ratio * goodsLevel : 0, fixedAllocation = national.gap > 0 ? national.gap * (1 - scalableShare) : 0;
+    const national = getNatBaseline(eqfSet, yieldSet, opts), { ratio, scaled, fixedAllocation, byLand: allocations } = calibrate(variableUser, national, scalableShare, goodsLevel);
     const total = variableUser + BUILT_FIXED + FOREST_FIXED + scaled + fixedAllocation, planets = housingEnergy.missing.length === 0 && L.isNum(WORLD_BC) && WORLD_BC > 0 ? total / WORLD_BC : null;
     const warnings = [];
     if (P.value('base.housing_floor_area') === null) warnings.push(`人均住房建筑面积基线未核到官方原表，建设用地按国家人均 ${L.round(BUILT_FIXED)} gha 固定，不随住房面积缩放。`);
@@ -110,10 +123,10 @@
     warnings.push(...plan.warnings, ...housingEnergy.warnings);
     if (assumedFuels.length) warnings.push(`${assumedFuels.join('、')}留空，按全国人均用量估算。家中不用的燃料请填 0。`);
     if (NAT_ELEC !== null) warnings.push('生活用电、天然气、液化石油气和煤炭的全国基线来自《中国统计年鉴2025》表 9-13（2023）；全国基线未单列交通，交通及其他未覆盖项仍进入校准分摊。');
-    const allocationTotal = scaled + fixedAllocation, nationalComponents = CHINA23.efc_components_percapita, nationalComponentTotal = L.sumLands(nationalComponents);
+    const allocationTotal = scaled + fixedAllocation;
     const byLand = {};
     for (const land of L.LANDS) {
-      const direct = directLand[land] || 0, allocation = nationalComponentTotal > 0 ? allocationTotal * (nationalComponents[land] || 0) / nationalComponentTotal : 0;
+      const direct = directLand[land] || 0, allocation = allocations[land];
       byLand[land] = { direct_gha: L.round(direct, 8), allocation_gha: L.round(allocation, 8), total_gha: L.round(direct + allocation, 8), share: total > 0 ? L.round((direct + allocation) / total, 8) : null, method: allocation > 0 ? 'inventory+fixed-baseline+modeled-allocation' : 'inventory+fixed-baseline', source: '中国 2023 年国家消费账户六类构成；分摊为本项目模型，不是官方个人分解。' };
     }
     return {
@@ -129,5 +142,5 @@
       params: P.snapshot([...plan.rows.map((row) => P.yieldOf(yieldSet, row.id).entry.id), `eqf.${eqfSet}.crop`, `eqf.${eqfSet}.forest`, `eqf.${eqfSet}.grazing`, `eqf.${eqfSet}.fishing`, 'carbon.S', 'carbon.ocean.account', 'acct.world.2025.biocap_percapita', 'acct.china.2023.efc_percapita', 'base.residential_electricity_percapita', 'base.residential_naturalgas_percapita', 'base.residential_lpg_percapita', 'base.residential_coal_percapita', 'base.household_size', 'service.scalable_share'])
     };
   }
-  return { QUICK, QUICK_GROUPS, quickMultipliers, foodAmounts, personalInventory, personalFootprint, getNatBaseline, WORLD_BC, NAT_EFC, BUILT_FIXED, FOREST_FIXED };
+  return { QUICK, QUICK_GROUPS, PROD_GROUP, PASSENGER_MODES, carDensity, calibrate, quickMultipliers, foodAmounts, personalInventory, personalFootprint, getNatBaseline, WORLD_BC, NAT_EFC, BUILT_FIXED, FOREST_FIXED };
 }));
