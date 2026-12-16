@@ -66,6 +66,7 @@
     ['bus_pkm', '公交', P.CO2E.busDiesel], ['rail_pkm', '轨道交通（按高铁系数）', P.CO2E.hsr],
     ['hsr_pkm', '高铁', P.CO2E.hsr], ['air_pkm', '民航', P.CO2E.air]
   ];
+  const TRANSPORT_FIELDS = ['car_km', ...PASSENGER_MODES.map(([key]) => key)];
   const carDensity = (type) => type === 'diesel' ? 0.845 : 0.775;
   function calibrate(variableUser, national, scalableShare, goodsLevel, excludedLands = []) {
     const ratio = national.variableNat > 0 ? variableUser / national.variableNat : 1;
@@ -154,18 +155,17 @@
         transportCO2 += co2; transportItems.push({ estimated: !L.isNum(transport.car_l_per100km) || !['gasoline', 'diesel'].includes(transport.car_type), mode: diesel ? '柴油小汽车' : '汽油小汽车', activity: transport.car_km + ' km', co2_t: co2, factor: `${liters} L/100km × 密度 ${density} kg/L` });
       }
     }
-    const missingPassengers = [];
+    const missingTransport = input.food?.mode === 'detailed' ? TRANSPORT_FIELDS
+      .filter(key => Object.hasOwn(transport, key) && transport[key] == null)
+      .map(key => 'transport.' + key) : [];
     for (const [key, label, { value: factor }] of PASSENGER_MODES) {
-      if (input.food?.mode === 'detailed' && Object.hasOwn(transport, key) && transport[key] == null) {
-        missingPassengers.push('transport.' + key);
-      }
       if (L.isNum(transport[key]) && transport[key] > 0) { const co2 = transport[key] * factor / 1e6; transportCO2 += co2; transportItems.push({ mode: label, activity: transport[key] + ' 人公里', co2_t: co2, factor: factor + ' gCO2/人公里' }); }
     }
     const transportFp = Carbon.carbonFootprint(transportCO2, opts);
     for (const item of foodItems) if (item.gha === null) foodGhaLand[item.land] = null;
     const completeFood = !missingFood.length;
     const missingElectricity = input.electricityMode === 'actual' && electricityKWh === null;
-    const completeCarbon = !missingElectricity && !missingPassengers.length;
+    const completeCarbon = !missingElectricity && !missingTransport.length;
     const variableUser = completeFood && completeCarbon ? foodGha + housingPerCapita + transportFp.gha : null;
     const measuredFood = foodItems.reduce((sum, item) => item.source === 'detailed' ? sum + item.gha : sum, 0);
     const measuredEnergy = input.householdConfirmed === false || !L.isNum(input.householdSize) || input.householdSize <= 0 ? 0 :
@@ -179,8 +179,8 @@
     if (NAT_ELEC !== null) warnings.push('生活用电、天然气、液化石油气和煤炭的全国基线来自《中国统计年鉴2025》表 9-13（2023）；全国基线未单列交通，交通及其他未覆盖项仍进入校准分摊。');
     const missing = FOOD_CO2E_MISSING.length ? ['食物碳系数：' + FOOD_CO2E_MISSING.join('、')] : [];
     for (const item of housingEnergy.missing) if (!missing.includes(item)) missing.push(item);
-    missing.push(...missingFood, ...missingPassengers);
-    return { area, householdSize, gridFactor, scalableShare, goodsLevel, foodGhaLand, foodItems, measured, knownFoodGha: missingFood.length === foodItems.length ? null : foodGha, foodGha: completeFood ? foodGha : null, foodCO2: completeFood ? foodCO2 : null, housingEnergy, housingPerCapita, housingCO2, electricityKWh, assumedFuels, missingPassengers, missingElectricity, completeCarbon, transportItems, transportCO2, transportFp, variableUser, plan, warnings, missing, eqfSet, yieldSet, opts };
+    missing.push(...missingFood, ...missingTransport);
+    return { area, householdSize, gridFactor, scalableShare, goodsLevel, foodGhaLand, foodItems, measured, knownFoodGha: missingFood.length === foodItems.length ? null : foodGha, foodGha: completeFood ? foodGha : null, foodCO2: completeFood ? foodCO2 : null, housingEnergy, housingPerCapita, housingCO2, electricityKWh, assumedFuels, missingTransport, missingPassengers: missingTransport.filter(id => id !== 'transport.car_km'), missingElectricity, completeCarbon, transportItems, transportCO2, transportFp, variableUser, plan, warnings, missing, eqfSet, yieldSet, opts };
   }
   function personalFootprint(input = {}, opts = {}) {
     const inventory = personalInventory(input, opts);
@@ -194,8 +194,8 @@
       food: { gha: L.round(foodGha), known_gha: L.round(inventory.knownFoodGha), gha_by_land: L.roundLands(foodGhaLand), items: foodItems },
       housing: { assumed_fuels: assumedFuels, known_gha: L.round(housingPerCapita), gha: inventory.missingElectricity ? null : L.round(housingPerCapita),
         co2_t: inventory.missingElectricity ? null : L.round(housingCO2), electricity_kWh: electricityKWh, gridFactor, detail: housingEnergy },
-      transport: { known_gha: L.round(transportFp.gha), gha: inventory.missingPassengers.length ? null : L.round(transportFp.gha),
-        co2_t: inventory.missingPassengers.length ? null : L.round(transportCO2), items: transportItems }
+      transport: { known_gha: L.round(transportFp.gha), gha: inventory.missingTransport.length ? null : L.round(transportFp.gha),
+        co2_t: inventory.missingTransport.length ? null : L.round(transportCO2), items: transportItems }
     };
     const directLand = { ...foodGhaLand, carbon: inventory.completeCarbon ? housingPerCapita + transportFp.gha : null };
     let fixed = 0, physical = 0;
@@ -235,7 +235,7 @@
     if (materials.forest) extraParams.push(P.yieldOf(yieldSet, 'timber').entry.id);
     if (materials.built) extraParams.push(P.YF_SETS[inventory.opts.yfSet || 'china-2026-derived'].entries.built.id);
     const { oceanMode, S } = Carbon.carbonK(inventory.opts);
-    const options = { eqfSet, yieldSet, gridFactor, oceanMode, S, eqfScale: F.scaleOf(inventory.opts), yfSet: inventory.opts.yfSet || 'china-2026-derived' };
+    const options = { eqfSet, yieldSet, gridFactor, scalableShare, oceanMode, S, eqfScale: F.scaleOf(inventory.opts), yfSet: inventory.opts.yfSet || 'china-2026-derived' };
     if (L.isNum(inventory.opts.yieldOverrides?.timber)) options.yieldOverrides = { timber: inventory.opts.yieldOverrides.timber };
     const knownDirect = (inventory.knownFoodGha ?? 0) + housingPerCapita + transportFp.gha + fixed + physical;
     return {
