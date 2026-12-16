@@ -44,7 +44,7 @@
         ]),
         table([{ label: '项目' }, { label: '本人问卷' }, { label: '城市人均' }, { label: `${country.name} ${country.year}` }], [
           ['年份', person.year_note, city.year ? city.year + ' 年' : '未填', country.year + ' 年'], ['人口分母', person.denominator, city.denominator, country.denominator],
-          ['核算范围', person.boundary, city.boundary, country.boundary], ['压力参照', person.pressure_reference, city.pressure_reference + '（扣与不扣 12% 分列）', country.pressure_reference], ['12% 扣除', person.deduction, city.deduction, country.deduction]
+          ['核算范围', person.boundary, city.boundary, country.boundary], ['参数选择', person.parameters || '未记录', city.parameters || '未记录', country.parameters || '—'], ['压力参照', person.pressure_reference, city.pressure_reference + '（扣与不扣 12% 分列）', country.pressure_reference], ['12% 扣除', person.deduction, city.deduction, country.deduction]
         ]),
         el('ul', null, cmp.differences.map((diff) => el('li', { text: `${diff.label}：${diff.status === 'reference' ? U.signed(value(diff.value), digits) + ' ' + unit : diff.status === 'blocked' ? diff.reason : '不相减，只解释差别'}。${diff.cautions.join('')}` }))),
         ...cmp.notes.map((text) => el('p', { class: 'mini', text })));
