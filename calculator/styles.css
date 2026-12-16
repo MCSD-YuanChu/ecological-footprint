@@ -290,6 +290,19 @@ a { color: var(--brand); text-underline-offset: 2px; } a:hover { color: var(--br
 
 /* 生态足迹示意图图解卡（课堂学生向导结果页） */
 .fd-body { display: grid; gap: var(--sp-5); }
+.fd-result { display: grid; gap: var(--sp-3); min-width: 0; padding: var(--sp-4); background: linear-gradient(160deg, var(--blue-soft), var(--surface) 75%); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: var(--r-md); }
+.fd-result-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
+.fd-result-live { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.fd-result-main { margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.fd-result-main strong { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -.01em; color: var(--blue); }
+.fd-result-pair { white-space: nowrap; } .fd-result-sep { color: var(--muted); }
+.fd-result-largest { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); } .fd-result-largest strong { color: var(--ink); }
+.fd-result-stack { height: .6rem; }
+.fd-result-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.fd-result-module { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; min-width: 0; padding: .45rem .65rem; font-size: var(--fs-sm); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); font-variant-numeric: tabular-nums; }
+.fd-result-value { margin-left: auto; white-space: nowrap; } .fd-result-gha { color: var(--ink); } .fd-result-share { font-size: var(--fs-xs); color: var(--muted); }
+.fd-result-note { margin: 0; font-size: var(--fs-xs); line-height: 1.55; color: var(--ink-2); }
+.fd-result-line { margin: 0; padding: .45rem .7rem; font-size: var(--fs-sm); line-height: 1.55; color: var(--ink-2); background: var(--blue-soft); border-radius: var(--r-sm); font-variant-numeric: tabular-nums; } .fd-result-line strong { color: var(--blue); }
 .fd-figure { display: grid; gap: var(--sp-3); margin: 0; }
 .fd-caption { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); font-weight: 700; line-height: 1.55; color: var(--ink); background: var(--amber-soft); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); border-radius: var(--r-md); }
 .fd-caption .icon { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin-top: .1rem; color: var(--amber); }

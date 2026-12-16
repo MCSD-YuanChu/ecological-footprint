@@ -1,4 +1,4 @@
-/* 生态足迹计算器 · 生态足迹示意图图解卡（footprint_diagram.js）：六类组成的静态图、逐类讲解与动画短片入口；不参与计算 */
+/* 生态足迹计算器 · 生态足迹示意图图解卡（footprint_diagram.js）：六类组成的静态图、逐类讲解、动画短片入口与本次计算结果摘要；只格式化 ClassroomResult，不参与计算 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(null);
   else { root.EF = root.EF || {}; root.EF.footprintDiagram = factory(root); }
@@ -22,15 +22,32 @@
   const SPOT_PAD = [1, 1.6];
   const GLYPHS = { play: '<path d="M8 5.5v13l10.5-6.5z"/>', pause: '<path d="M9 5.5v13M15 5.5v13"/>' };
   const MOTION_NOTE = '系统已开启“减少动态效果”：图解不自动播放，可点上一类、下一类或任一类逐项查看。';
+  const RESULT_SCOPE = '只含你填写的食物、家庭能源和出行，不是完整生态足迹；不能与六类地类的概念示意相加。';
+  const RESULT_LIVE = '随你的输入重新计算';
+  const RESULT_LINE_SCOPE = '只含食物、家庭能源和出行，不能与六类示意相加。';
   const active = new Set();
 
+  const isNum = (x) => typeof x === 'number' && isFinite(x);
+  const PLAIN_FORMAT = { fmt: (x, n) => (isNum(x) ? x.toFixed(n) : '—'), pct: (x, n) => (isNum(x) ? (x * 100).toFixed(n) + '%' : '—') };
   const clampPct = (x) => Math.max(0, Math.min(100, x));
   function spotStyle(box) {
     const [l, t, w, h] = box, [px, py] = SPOT_PAD, left = clampPct(l - px), top = clampPct(t - py);
     return `left:${left}%;top:${top}%;width:${clampPct(l + w + px) - left}%;height:${clampPct(t + h + py) - top}%`;
   }
 
-  /** opts.stepMs：自动播放时每类停留的毫秒数，默认 STEP_MS */
+  /** result：classroom.js 的 ClassroomResult；浏览器中沿用 EF.ui 的 fmt/pct，Node 中用同样规则的纯函数。没有结果时返回 null */
+  function summarize(result) {
+    if (!result || !Array.isArray(result.modules)) return null;
+    const { fmt, pct } = (root && root.EF && root.EF.ui) || PLAIN_FORMAT;
+    const direct = fmt(result.direct_gha, 3), planets = fmt(result.planets, 2);
+    return {
+      direct, planets, largest: result.largest ? result.largest.name : '—',
+      headline: `可核算足迹 ${direct} gha/年 · ${planets} 个地球当量`,
+      modules: result.modules.map((m) => ({ id: m.id, name: m.name, gha: fmt(m.gha, 3), share: pct(m.share, 1), ratio: isNum(m.share) ? Math.max(0, Math.min(1, m.share)) : 0 }))
+    };
+  }
+
+  /** opts.stepMs：自动播放时每类停留的毫秒数，默认 STEP_MS；opts.result：当前 ClassroomResult，提供时在卡内显示本次计算结果 */
   function make(opts = {}) {
     const doc = root && root.document, U = root && root.EF && root.EF.ui;
     if (!doc || !U) throw new Error('footprintDiagram.make() 需要浏览器 DOM 和 EF.ui');
@@ -38,6 +55,20 @@
     const glyph = (name) => { const s = el('span', { class: 'icon', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[name]}</svg>`; return s; };
     let index = 0, timer = null;
     const player = { stop: () => stop() };
+    const summary = summarize(opts.result);
+    const resultLine = (role) => (summary ? el('p', { class: 'fd-result-line', 'data-role': role }, ['当前你的结果：', el('strong', { text: summary.headline }), '。' + RESULT_LINE_SCOPE]) : null);
+    const resultData = summary ? (() => {
+      const headId = U.nextId('fd-result');
+      const moduleItem = (m) => el('li', { class: 'fd-result-module', 'data-role': 'fd-result-module-' + m.id, 'data-module': m.id }, [el('span', { class: 'dot c-' + m.id, 'aria-hidden': 'true' }), el('span', { class: 'fd-result-name', text: m.name }), el('span', { class: 'fd-result-value' }, [el('strong', { class: 'fd-result-gha', text: m.gha + ' gha' }), el('span', { class: 'fd-result-sep', 'aria-hidden': 'true', text: ' · ' }), el('span', { class: 'fd-result-share', text: m.share })])]);
+      return el('section', { class: 'fd-result', 'data-role': 'fd-result-data', 'aria-labelledby': headId }, [
+        el('div', { class: 'fd-result-head' }, [el('h4', { class: 'fd-subhead', id: headId, text: '你的计算结果' }), el('span', { class: 'fd-result-live', text: RESULT_LIVE })]),
+        el('p', { class: 'fd-result-main' }, ['你的可核算足迹 ', el('span', { class: 'fd-result-pair' }, [el('strong', { 'data-role': 'fd-result-direct', text: summary.direct }), ' gha/年', el('span', { class: 'fd-result-sep', 'aria-hidden': 'true', text: ' ·' })]), ' ', el('span', { class: 'fd-result-pair' }, [el('strong', { 'data-role': 'fd-result-planets', text: summary.planets }), ' 个地球当量'])]),
+        el('p', { class: 'fd-result-largest' }, ['最大直接项：', el('strong', { 'data-role': 'fd-result-largest', text: summary.largest })]),
+        el('div', { class: 'stack fd-result-stack', 'aria-hidden': 'true' }, summary.modules.map((m) => el('span', { class: 'stack-seg c-' + m.id, 'data-module': m.id, style: `width:${(m.ratio * 100).toFixed(2)}%` }))),
+        el('ul', { class: 'fd-result-modules', 'aria-label': '三项构成' }, summary.modules.map(moduleItem)),
+        el('p', { class: 'fd-result-note', text: RESULT_SCOPE })
+      ]);
+    })() : null;
 
     const spots = ITEMS.map((it, i) => el('span', { class: 'fd-spot', 'data-role': 'fd-spot-' + i, 'aria-hidden': 'true', style: spotStyle(it.box) }));
     const image = el('img', { class: 'fd-image', src: IMAGE.src, width: String(IMAGE.width), height: String(IMAGE.height), loading: 'lazy', decoding: 'async', alt: IMAGE.alt });
@@ -63,15 +94,15 @@
     play.prepend(glyph('play'));
     const replay = U.button({ text: '重播', icon: 'reset', attrs: { 'data-role': 'fd-replay' }, onClick: replayAll });
     const motionNote = el('p', { class: 'fd-motion-note', 'data-role': 'fd-motion-note', hidden: true, text: MOTION_NOTE });
-    const explorer = el('div', { class: 'fd-explorer', role: 'group', 'aria-label': '六类图解' }, [el('h4', { class: 'fd-subhead', text: '六类图解' }), stepList, textBox, el('div', { class: 'fd-controls' }, [prev, count, next, el('div', { class: 'fd-playback' }, [play, replay])]), motionNote]);
+    const explorer = el('div', { class: 'fd-explorer', role: 'group', 'aria-label': '六类图解' }, [el('h4', { class: 'fd-subhead', text: '六类图解' }), resultLine('fd-explorer-result'), stepList, textBox, el('div', { class: 'fd-controls' }, [prev, count, next, el('div', { class: 'fd-playback' }, [play, replay])]), motionNote]);
 
     const film = el('img', { class: 'fd-film', src: FILM.src, alt: FILM.alt, loading: 'lazy', decoding: 'async', 'data-footprint-film': true });
     const filmFallback = el('p', { class: 'fd-film-fallback', 'data-role': 'fd-film-fallback', hidden: true, text: '短片暂时无法加载，请用上方文字版“六类图解”逐类讲解。' });
     film.addEventListener('error', () => { film.hidden = true; filmFallback.hidden = false; });
-    const filmBox = U.disclosure('动画短片（由这张图生成）', 'sparkle', [el('p', { class: 'mini', text: FILM_NOTE }), film, filmFallback]);
+    const filmBox = U.disclosure('动画短片（由这张图生成）', 'sparkle', [el('p', { class: 'mini', text: FILM_NOTE }), resultLine('fd-film-result'), film, filmFallback]);
     filmBox.classList.add('fd-film-box'); filmBox.setAttribute('data-role', 'fd-film-box');
 
-    const node = U.card({ title: '生态足迹示意图', sub: '认识完整生态足迹的六类组成：点任一类看释义，或播放图解逐类讲解。', icon: 'map', class: 'footprint-diagram' }, [el('div', { class: 'fd-body' }, [figure, explorer, filmBox])]);
+    const node = U.card({ title: '生态足迹示意图', sub: '认识完整生态足迹的六类组成：点任一类看释义，或播放图解逐类讲解。', icon: 'map', class: 'footprint-diagram' }, [el('div', { class: 'fd-body' }, [resultData, figure, explorer, filmBox])]);
     const title = node.querySelector('h3'); title.id = U.nextId('fd-title');
     node.setAttribute('aria-labelledby', title.id); node.setAttribute('data-footprint-diagram', ''); node.style.setProperty('--fd-step-ms', stepMs + 'ms');
 
@@ -116,5 +147,5 @@
   }
   const mount = (container, opts) => { const node = make(opts); container.appendChild(node); return node; };
 
-  return { SCOPE_NOTE, IMAGE, FILM, ITEMS, STEP_MS, make, mount, running: () => active.size };
+  return { SCOPE_NOTE, RESULT_SCOPE, IMAGE, FILM, ITEMS, STEP_MS, summarize, make, mount, running: () => active.size };
 }));

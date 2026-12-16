@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const D = require('../src/footprint_diagram.js');
+const K = require('../src/classroom.js');
 
 const ROOT = path.join(__dirname, '..');
 const FROZEN_SHA256 = '2379eb0fd2243c3e1860665de07452b02fbab3d59cb812f47b361a39f3cc4ea7';
@@ -32,12 +33,14 @@ test('生态足迹示意图：范围说明逐字，图片与短片的替代文�
   EXPECTED.forEach(([name]) => { assert.ok(D.IMAGE.alt.includes(name) && D.FILM.alt.includes(name), '替代文本应列出：' + name); });
 });
 
-test('生态足迹示意图：释义不含数值或百分比，不把区域当作学生结果', () => {
+test('生态足迹示意图：释义不含数值或百分比，不把区域当作学生结果；结果数据另行说明边界', () => {
   for (const it of D.ITEMS) {
     assert.ok(!/[0-9０-９%％]/.test(it.name + it.desc), '不应出现数值或百分比：' + it.name);
     assert.ok(!/你|可核算|gha/.test(it.desc), '释义不应指向学生结果：' + it.name);
   }
   assert.ok(!/[0-9０-９%％]/.test(D.SCOPE_NOTE + D.IMAGE.alt + D.FILM.alt));
+  assert.strictEqual(D.RESULT_SCOPE, '只含你填写的食物、家庭能源和出行，不是完整生态足迹；不能与六类地类的概念示意相加。');
+  assert.ok(!/[0-9０-９%％]|3\.57|全国/.test(D.RESULT_SCOPE), '结果说明不应写死数值或引入全国参照');
 });
 
 test('生态足迹示意图：静态图为冻结版本 1536×1024，各类热点框都落在图内且互不重叠', () => {
@@ -52,8 +55,23 @@ test('生态足迹示意图：静态图为冻结版本 1536×1024，各类热点
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(!overlap(boxes[i], boxes[j]), `热点框重叠：${D.ITEMS[i].name} / ${D.ITEMS[j].name}`);
 });
 
-test('生态足迹示意图：在 Node 中只提供数据，构建 DOM 时明确报错', () => {
+test('生态足迹示意图：在 Node 中只提供数据与结果摘要，摘要随 ClassroomResult 变化，构建 DOM 时明确报错', () => {
+  const pick = (s) => ({ direct: s.direct, planets: s.planets, largest: s.largest, headline: s.headline, modules: s.modules.map((m) => [m.id, m.name, m.gha, m.share]) });
+  const base = K.calculate(K.DEFAULTS);
+  assert.deepStrictEqual([base.direct_gha, base.planets], [0.8196, 0.5538]);
+  assert.deepStrictEqual(pick(D.summarize(base)), { direct: '0.820', planets: '0.55', largest: '食物', headline: '可核算足迹 0.820 gha/年 · 0.55 个地球当量', modules: [['food', '食物', '0.581', '70.9%'], ['housing', '家庭能源', '0.238', '29.1%'], ['transport', '出行', '0.000', '0.0%']] });
+  D.summarize(base).modules.forEach((m, i) => { assert.strictEqual(m.ratio, base.modules[i].share, '构成条宽度应直接来自 share：' + m.name); });
+  const noMeat = K.calculate({ ...K.DEFAULTS, meat: 0 });
+  assert.deepStrictEqual(pick(D.summarize(noMeat)), { direct: '0.662', planets: '0.45', largest: '食物', headline: '可核算足迹 0.662 gha/年 · 0.45 个地球当量', modules: [['food', '食物', '0.424', '64.0%'], ['housing', '家庭能源', '0.238', '36.0%'], ['transport', '出行', '0.000', '0.0%']] }, '摘要应随输入重新计算，而不是常量');
+  const car = K.calculate({ ...K.DEFAULTS, commute: 'gasoline', distanceKm: 20, occupants: 1 }), carSummary = D.summarize(car);
+  assert.strictEqual(carSummary.largest, car.largest.name);
+  assert.strictEqual(carSummary.direct, car.direct_gha.toFixed(3));
+  assert.strictEqual(carSummary.modules[2].gha, car.modules[2].gha.toFixed(3));
+  assert.notStrictEqual(carSummary.modules[2].share, '0.0%', '出行变化后构成应同步');
+  assert.strictEqual(D.summarize(null), null);
+  assert.strictEqual(D.summarize({}), null);
   assert.throws(() => D.make(), /需要浏览器 DOM/);
+  assert.throws(() => D.make({ result: base }), /需要浏览器 DOM/);
   assert.strictEqual(D.running(), 0);
   assert.ok(D.STEP_MS >= 3000, '自动播放每类至少停留 3 秒，便于课堂讲解');
 });

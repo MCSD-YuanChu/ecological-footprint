@@ -7,11 +7,12 @@ const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const PARAMS_VERSION = '2026.12.15.1';
-const APP_VERSION = '2026.12.16.8';
+const APP_VERSION = '2026.12.16.9';
 const DEVTOOLS = process.env.EF_DEVTOOLS || 'http://127.0.0.1:9222';
 const FD_NAMES = ['建设用地', '碳足迹', '林地', '草地', '耕地', '渔业用地'];
 const FD_SCOPE = '完整生态足迹的六类组成示意，不是你的可核算足迹；图中区域大小只作示意，不代表比例。';
 const FD_FILM_FILE = nodePath.join(__dirname, '..', 'assets', 'ecological-footprint-diagram-animation.webp');
+const FD_RESULT_LINE = (direct, planets) => `当前你的结果：可核算足迹 ${direct} gha/年 · ${planets} 个地球当量。只含食物、家庭能源和出行，不能与六类示意相加。`;
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -203,6 +204,28 @@ async function main() {
 
     // 2b. 结果页生态足迹示意图：位置、冻结图片、六类图解、播放与暂停、计时器清理、减少动态效果与 390px 布局
     const fdQ = `const card = document.querySelector('[data-footprint-diagram]'); const q = (r) => card.querySelector('[data-role="' + r + '"]');`;
+    // 图解卡里的“你的计算结果”与顶部主卡、构成卡逐项对照；数值不用 data-metric，避免与主卡重复抓取
+    const fdResult = `(() => { const band = q('fd-result-data'), lines = q('fd-explorer-result').textContent + q('fd-film-result').textContent, top = (m) => document.querySelector('#classroom-result [data-metric="' + m + '"]').textContent;
+      const rows = [...document.querySelectorAll('#classroom-result .composition .bar-row')];
+      return { direct: q('fd-result-direct').textContent, planets: q('fd-result-planets').textContent, largest: q('fd-result-largest').textContent,
+        modules: ['food', 'housing', 'transport'].map((id) => { const li = q('fd-result-module-' + id); return [li.querySelector('.fd-result-name').textContent, li.querySelector('.fd-result-gha').textContent, li.querySelector('.fd-result-share').textContent]; }),
+        segs: [...band.querySelectorAll('.stack-seg')].map((s) => [s.dataset.module, s.style.width]),
+        composition: rows.map((row) => [row.querySelector('.bar-label span').textContent, row.querySelector('.bar-label strong').textContent, row.querySelector('.bar-share').textContent]),
+        compositionWidths: rows.map((row, i) => [['food', 'housing', 'transport'][i], row.querySelector('.bar-fill').style.width]),
+        metric: [top('direct'), top('planets')], largestTop: document.querySelector('#classroom-result .ledger-direct .ledger-foot').textContent,
+        explorer: q('fd-explorer-result').textContent, explorerInPlayer: !!q('fd-explorer-result').closest('.fd-explorer'), film: q('fd-film-result').textContent, filmInDetails: !!q('fd-film-result').closest('details[data-role="fd-film-box"]'),
+        bandFirst: card.querySelector('.fd-body').firstElementChild === band, cardMetrics: card.querySelectorAll('[data-metric]').length,
+        scope: ['只含你填写的食物、家庭能源和出行', '不是完整生态足迹', '不能与六类地类的概念示意相加', '随你的输入重新计算'].every((t) => band.textContent.includes(t)),
+        noReference: !/3\\.57|全国|NEFBA/.test(band.textContent + lines) }; })()`;
+    const checkFdResult = (res, expected, label) => {
+      assert.deepStrictEqual({ direct: res.direct, planets: res.planets, largest: res.largest, modules: res.modules }, expected, label + '：图解卡结果数据应为当前 ClassroomResult');
+      assert.deepStrictEqual([res.direct, res.planets], res.metric, label + '：结果数据应与顶部主卡 data-metric 一致');
+      assert.strictEqual(res.largestTop, '最大直接项：' + res.largest, label + '：最大直接项应与主卡一致');
+      assert.deepStrictEqual(res.modules, res.composition, label + '：三项构成应与构成卡逐项一致');
+      assert.deepStrictEqual(res.segs, res.compositionWidths, label + '：构成条宽度应与构成卡一致');
+      assert.deepStrictEqual([res.explorer, res.film], [FD_RESULT_LINE(res.direct, res.planets), FD_RESULT_LINE(res.direct, res.planets)], label + '：六类图解播放区与动画短片里应显示同一份当前结果');
+      assert.deepStrictEqual({ explorerInPlayer: res.explorerInPlayer, filmInDetails: res.filmInDetails, bandFirst: res.bandFirst, cardMetrics: res.cardMetrics, scope: res.scope, noReference: res.noReference }, { explorerInPlayer: true, filmInDetails: true, bandFirst: true, cardMetrics: 0, scope: true, noReference: true }, label + '：结果数据的位置、边界说明与不含全国参照');
+    };
     const fd = await evaluate(`(async () => {
       ${fdQ}
       const cards = [...document.querySelectorAll('#classroom-result > section.card')], at = cards.indexOf(card);
@@ -214,7 +237,8 @@ async function main() {
         img: { src: img.getAttribute('src'), natural: [img.naturalWidth, img.naturalHeight], attrs: [img.getAttribute('width'), img.getAttribute('height'), img.getAttribute('loading')], alt: img.alt },
         caption: q('fd-caption').textContent.trim(), steps: [0, 1, 2, 3, 4, 5].map((i) => q('fd-step-' + i).querySelector('.fd-step-name').textContent),
         text: q('fd-step-text').textContent, live: q('fd-step-text').getAttribute('aria-live'), count: q('fd-count').textContent, play: q('fd-play').textContent.trim(),
-        playing: card.classList.contains('is-playing'), prevDisabled: q('fd-prev').disabled, noValues: !/%|gha/.test(card.innerText),
+        playing: card.classList.contains('is-playing'), prevDisabled: q('fd-prev').disabled,
+        conceptNoValues: (() => { const c = card.cloneNode(true); c.querySelectorAll('[data-role="fd-result-data"], [data-role="fd-explorer-result"], [data-role="fd-film-result"]').forEach((n) => n.remove()); return !/%|gha/.test(c.textContent); })(),
         film: { src: film.getAttribute('src'), alt: film.alt, inDetails: !!filmBox, open: !!(filmBox && filmBox.open), summary: filmBox ? filmBox.querySelector('summary').textContent.trim() : '' } };
     })()`);
     assert.strictEqual(fd.total, 1, '结果页应只有一张生态足迹示意图');
@@ -227,7 +251,9 @@ async function main() {
     assert.deepStrictEqual(fd.steps, FD_NAMES);
     assert.strictEqual(fd.text, '建设用地：表示交通设施、住房、工业建筑物、水电库区等人类基础设施所占用的土地面积。');
     assert.deepStrictEqual({ live: fd.live, count: fd.count, play: fd.play, playing: fd.playing, prevDisabled: fd.prevDisabled }, { live: 'polite', count: '1 / 6', play: '播放六类图解', playing: false, prevDisabled: true }, '图解默认停在第 1 类且不自动播放');
-    assert.ok(fd.noValues, '图解卡不应出现百分比或 gha 数值');
+    assert.ok(fd.conceptNoValues, '六类图解、图片说明与短片说明不应出现百分比或 gha 数值；数值只出现在“你的计算结果”');
+    const fdData = await evaluate(`(() => { ${fdQ} return ${fdResult}; })()`);
+    checkFdResult(fdData, { direct: '0.820', planets: '0.55', largest: '食物', modules: [['食物', '0.581 gha', '70.9%'], ['家庭能源', '0.238 gha', '29.1%'], ['出行', '0.000 gha', '0.0%']] }, '默认输入');
     assert.deepStrictEqual({ src: fd.film.src, inDetails: fd.film.inDetails, open: fd.film.open }, { src: 'assets/ecological-footprint-diagram-animation.webp', inDetails: true, open: false });
     assert.ok(fd.film.alt.includes('面积不按比例') && fd.film.summary.includes('动画短片'));
     const fdThird = await evaluate(`(async () => { ${fdQ} q('fd-step-2').click(); await new Promise((r) => setTimeout(r, 150)); return { text: q('fd-step-text').textContent, count: q('fd-count').textContent, current: q('fd-step-2').getAttribute('aria-current'), others: [0, 1, 3, 4, 5].filter((i) => q('fd-step-' + i).hasAttribute('aria-current')).length, spot: q('fd-spot-2').classList.contains('is-current'), spots: card.querySelectorAll('.fd-spot.is-current').length, land: card.dataset.current }; })()`);
@@ -276,7 +302,7 @@ async function main() {
     }
     await evaluate(`document.documentElement.dataset.theme = '${theme0}'; document.documentElement.dataset.projection = '${projection0}'; window.scrollTo(0, 0); true`);
     await viewport(1440, 1000);
-    pass('结果页生态足迹示意图：冻结原图、六类图解、播放暂停与计时器清理、揭晓前与教师面板不出现、390px 不溢出', { image: fd.img.natural, steps: fd.steps.length, third: fdThird.count, autoplay: [fdStart.count, fdAdvanced.count], paused_running: fdPaused.running, after_rerender_running: 0, reduced_motion: fdCalm.playDisabled, film: fdFilm, layout: fdLayout });
+    pass('结果页生态足迹示意图：冻结原图、本次计算结果数据、六类图解、播放暂停与计时器清理、揭晓前与教师面板不出现、390px 不溢出', { result: { direct: fdData.direct, planets: fdData.planets, largest: fdData.largest, modules: fdData.modules }, image: fd.img.natural, steps: fd.steps.length, third: fdThird.count, autoplay: [fdStart.count, fdAdvanced.count], paused_running: fdPaused.running, after_rerender_running: 0, reduced_motion: fdCalm.playDisabled, film: fdFilm, layout: fdLayout });
 
     // 3. 向导结果里应用有限行动并撤销，切换到教师面板后输入保持
     await evaluate(`document.querySelector('.action-card [data-action="meat"]').click(); true`); await sleep(400);
@@ -284,8 +310,12 @@ async function main() {
     assert.ok(afterMeat.direct < 0.82);
     assert.deepStrictEqual(afterMeat.actions, [], '畜肉降档后不应再出现畜肉或节电行动');
     assert.ok(afterMeat.toast.includes('已应用'));
+    const fdMeat = await evaluate(`(() => { ${fdQ} return ${fdResult}; })()`);
+    checkFdResult(fdMeat, { direct: '0.725', planets: '0.49', largest: '食物', modules: [['食物', '0.487 gha', '67.1%'], ['家庭能源', '0.238 gha', '32.9%'], ['出行', '0.000 gha', '0.0%']] }, '畜肉降档后');
     await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(400);
     assert.strictEqual(await evaluate(`__efTest.metric('direct')`), 0.82, '撤销后回到原值');
+    const fdUndo = await evaluate(`(() => { ${fdQ} return ${fdResult}; })()`);
+    checkFdResult(fdUndo, { direct: '0.820', planets: '0.55', largest: '食物', modules: [['食物', '0.581 gha', '70.9%'], ['家庭能源', '0.238 gha', '29.1%'], ['出行', '0.000 gha', '0.0%']] }, '撤销后');
     await evaluate(`document.querySelector('.action-card [data-action="meat"]').click(); true`); await sleep(500);
     await load('#/classroom');
     const reloaded = await evaluate(`({ phase: document.getElementById('classroom-body').dataset.phase, direct: __efTest.metric('direct') })`);
@@ -314,7 +344,7 @@ async function main() {
     const lowUi = await evaluate(`__efTest.metric('planets')`);
     assert.ok(lowUi < 1, '教师面板逐项选最低应低于 1 个地球，实际 ' + lowUi);
     await evaluate(`__efTest.click('恢复全国参考示例'); true`); await sleep(300);
-    pass('有限行动的应用、撤销与模式切换', { after_meat_direct: afterMeat.direct, remaining_actions: afterMeat.actions });
+    pass('有限行动的应用、撤销与模式切换', { after_meat_direct: afterMeat.direct, remaining_actions: afterMeat.actions, diagram_result_after_meat: [fdMeat.direct, fdMeat.planets, fdMeat.modules[0]], diagram_result_after_undo: [fdUndo.direct, fdUndo.planets] });
 
     // 4. 教师面板：双账、扩展数据、方案表与有限行动（原第 1 条路径）
     const planetsBefore = await evaluate(`__efTest.metric('planets')`);
