@@ -257,6 +257,11 @@ test('区域六类：页面口径下缺地类不用已知小计判断压力，�
   assert.deepStrictEqual(Regional.regionalFootprint(fuel(0), cityOpts).ef_production.missing, []);
   assert.strictEqual(Contributions.regionalSixClasses(fuel(5), cityOpts).rows.find((row) => row.land === 'carbon').production.status, 'missing');
   assert.ok(Regional.regionalFootprint(fuel(5), cityOpts).ef_production.missing.some((key) => key.startsWith('otheroil')));
+  const orchardInput = { ...cityInput(), areas: { ...cityInput().areas, orchard: null } }, orchardResult = Regional.regionalFootprint(orchardInput, cityOpts);
+  const orchardSix = Contributions.regionalSixClasses(orchardInput, cityOpts);
+  assert.strictEqual(orchardResult.bc.gha, null); assert.strictEqual(orchardSix.totals.supply.total_gha, null);
+  near(orchardResult.bc.known_gha, orchardSix.totals.supply.known_gha, 1e-12);
+  assert.ok(orchardResult.bc.known_gha > 0 && orchardSix.rows.find(row => row.land === 'crop').supply.known_gha > 0);
 });
 
 test('跨尺度对照：同城两份不同个人答案只改变本人列，城市总量、人均与国家列不变', () => {

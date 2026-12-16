@@ -25,7 +25,7 @@
 | 7 | `core/national.js`、`economic_account.js`、`observation.js`、`footprint_intensity.js`、`decoupling.js`、`scenario.js`、`scale.js`、`pressure.js`、`environmental.js`、`sector.js`、`transition.js` | 国家账户、实测日、经济强度/脱钩/情景、年/日展示、压力、独立环境指标、产业归属与转型现金流 |
 | 8 | `calc.js`、`cases.js`、`classroom.js` | 旧计算 facade、论文算例和课堂纯函数适配器 |
 | 9 | `store.js`、`result_center.js` | 存档降级与不可变结果快照 |
-| 10 | `ui.js`、`pages/helpers.js`、`pages/*_page.js` | 共用 DOM 组件、结果跳转、独立页面与响应式表格 |
+| 10 | `ui.js`、`pages/helpers.js`、`pages/regional_extensions.js`、`pages/*_page.js` | 共用 DOM 组件、区域扩展组装、结果跳转、独立页面与响应式表格；扩展模块先于区域页加载 |
 | 11 | `export_service.js`、`print_service.js`、`app_shell.js` | 导出、打印、路由和工具栏 |
 | 12 | `footprint_diagram.js`、`classroom_ui.js`、`app.js` | 课堂示意图、课堂 UI 和唯一组合根 |
 
@@ -61,7 +61,7 @@ accounts_2026 → params_registry → params facade
                                       └─ store 防抖保存
 ```
 
-- `personalInventory(input, opts)` 计算食物、家庭能源、交通的活动量、排放和清单结果；`personalFootprint` 再加入固定国家基线和校准分摊。课堂只取自己可核算的三项，不包含个人研究版的固定基线或校准差额。
+- `personalInventory(input, opts)` 计算食物、家庭能源、交通的活动量、排放和清单结果；`personalFootprint` 对未申报的林建范围保留全国参照，对本人原木/实际占地单列并排除可识别重叠。课堂复用贡献核心，保留原三项可比口径，同时展示木纸、占地及六类缺项；不使用个人校准差额。
 - 个人 `by_land[land]` 含 `direct_gha`、`allocation_gha`、`total_gha`、`share` 和 `method`。校准差额按中国 2023 年消费六类构成分摊；这是本项目估算，不是官方个人分解。负差额有显式状态和警告，不静默生成负地类。
 - `nationalAccount` 直接适配账户分项。国家分项同时提供总量 `gha_by_land` 和人均 `percapita_by_land`，人口只乘一次；国家压力默认消费口径，城市压力默认生产口径。
 - `bc.gha_by_land.carbon` 为 `null`/`not_applicable`，因为承载力没有独立碳吸收地供给；森林承载力只计一次。
@@ -77,7 +77,7 @@ accounts_2026 → params_registry → params facade
 
 ## 6. 路由、存档与版本
 
-六个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/cases`、`#/params`、`#/about`。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`。新增 `regionalScale` 和 `period` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
+六个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/cases`、`#/params`、`#/about`。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`、`observations`。`regionalScale`、`period` 与实测日开关 `personalObserved`、`regionalObserved` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
 
 - 界面版本：`calculator/package.json`、`src/version.js`；`src/app.js` 使用版本模块，`tools/browser_check.cjs` 读取 `package.json`，测试防止漂移。
 - 参数版本：`src/params_registry.js` 的 `VERSION`、浏览器检查与文档同步。
