@@ -93,7 +93,7 @@ node --test
 ## 参数版本
 
 - 参数库版本：`2026.12.17.1`（旧课堂消费份额参数已停用，仅保留方法史记录）。
-- 界面版本：`2026.12.17.5`（`package.json`、`src/version.js` 与页脚显示；导出 JSON 的 `appVersion`；浏览器检查读取 `package.json`）。
+- 界面版本：`2026.12.17.6`（`package.json`、`src/version.js` 与页脚显示；导出 JSON 的 `appVersion`；浏览器检查读取 `package.json`）。
 - 官方统计基线：国家统计局《中国统计年鉴2025》表 6-4、6-9、6-14（2024 食品消费）和表 9-13（2023 人均生活用电 997 kWh、天然气 43.4 m³、液化石油气 17.3 kg、煤炭 31 kg），均已核读官方原表。食品量不含在外饮食，且不是高中生专属均值。
 - 账户基线：约克大学与冰岛大学为 FoDaFo 编制的 2026 版国家生态足迹与生物承载力账户公开工作簿，覆盖 1961—2025 年。
 - 2023 年是工作簿中分地类数据完整的最后一个年份；2024、2025 年质量标记为 `E`（估计）。
@@ -127,12 +127,12 @@ calculator/
 │   ├── footprint_diagram.js   课堂生态足迹示意图与动画
 │   ├── classroom_ui.js        高中课堂版双模式界面
 │   └── app.js                 唯一依赖装配与启动组合根
-├── tests/                     167 项 node:test 测试（核心、属性、经济、课堂、个人、区域、贡献、实测日、环境、产业、现金流、样式与架构合同）
+├── tests/                     174 项 node:test 测试（核心、属性、经济、课堂、个人、区域、贡献、实测日、环境、产业、现金流、样式与架构合同）
 ├── tools/
 │   ├── build_accounts.js      baselines JSON → accounts_2026.js
 │   ├── build_economic.js      经济审核 JSON → economic_accounts.js
 │   ├── verify_economic.js     经济来源、版本、哈希与 NEFBA 对照校验
-│   └── browser_check.cjs      Chromium DevTools 三十二条路径验证
+│   └── browser_check.cjs      Chromium DevTools 三十三条路径验证
 ├── data/                      NEFBA 工作簿、基线 JSON 与 economic/；MEE 文件仅本地保留
 ├── screenshots/               浏览器验证截图
 ```
@@ -190,7 +190,7 @@ node --test
 
 ## 浏览器验证
 
-`tools/browser_check.cjs` 通过 Chromium DevTools 协议验证三十二条路径，并记录脚本异常与 `console.error`。原有十二条路径的行为全部保留，并新增以下检查：
+`tools/browser_check.cjs` 通过 Chromium DevTools 协议验证三十三条路径，并记录脚本异常与 `console.error`。原有十二条路径的行为全部保留，并新增以下检查：
 
 - 页面标签的键盘操作与 hash 路由；
 - 学生向导完整流程，以及揭晓前不出现结果数值、不能导出；
