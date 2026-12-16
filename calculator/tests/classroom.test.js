@@ -350,7 +350,7 @@ test('课堂验收：只调电量，只改碳足迹与家庭能源，手算步�
 test('课堂六类守恒：完整输入时六类总量与可核算足迹相同，教师端与学生端共用同一模型', () => {
   const input = { ...K.DEFAULTS, commute: 'ev', distanceKm: 8, occupants: 2, longTrips: 1, longMode: 'bus', longRoundTripKm: 800, paperKg: 0, timberM3: 0.05, builtLandM2: 600, landUsers: 60, fish: 0.8 };
   const r = K.calculate(input), view = K.scenarios(input);
-  assert.strictEqual(r.six.complete, true); assert.strictEqual(r.six.total_gha, r.direct_gha); assert.deepStrictEqual(r.six.missing, []);
+  assert.strictEqual(r.six.complete, true); assert.strictEqual(r.six.total_gha, r.direct_gha, '本例未修约总和与活动组修约合计的末位恰好一致'); assert.deepStrictEqual(r.six.missing, []);
   near(r.six.lands.reduce((sum, l) => sum + l.gha, 0), r.direct_gha, 3e-4);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(view.current.six)), JSON.parse(JSON.stringify(r.six)), '向导与教师面板都调用同一个 scenarios/calculate');
   const contributions = personalContributions(K.contributionInput(input), { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }).activity;
@@ -360,6 +360,25 @@ test('课堂六类守恒：完整输入时六类总量与可核算足迹相同�
   assert.strictEqual(ci.transport.ev_kWh, ci.transport.car_km * 0.16); assert.strictEqual(ci.transport.rail_pkm, 0); assert.strictEqual(ci.transport.bus_pkm, 800);
   near(view.combined.directSaved, view.actions.reduce((sum, a) => sum + a.directSaved, 0), 0.0002, '新增项不影响行动卡可加性');
   for (const a of view.actions) assert.deepStrictEqual(landOf(a.result, 'forest').gha, landOf(r, 'forest').gha, '原三项行动卡不改动新增项');
+});
+
+test('课堂六类总量：按未修约贡献求和后修约到 4 位，可核算足迹、原三项与活动组仍按修约后相加', () => {
+  const r4 = (x) => Math.round(x * 1e4) / 1e4, exactOf = (list) => list.reduce((sum, i) => sum + i.gha, 0);
+  const input = { ...K.DEFAULTS, commute: 'ev', distanceKm: 3, occupants: 2, longTrips: 1, longMode: 'bus', longRoundTripKm: 800, monthlyKWh: 60, paperKg: 0, timberM3: 0.1, builtLandM2: 120, landUsers: 60, fish: 0.8 };
+  const r = K.calculate(input), known = r.six.lands.flatMap((l) => l.items).filter((i) => i.status === 'known');
+  near(exactOf(known), 0.7461886, 1e-7);
+  assert.strictEqual(r.six.complete, true);
+  assert.strictEqual(r.six.total_gha, 0.7462, '六类总量 = 未修约贡献之和再修约，不是 0.7463');
+  assert.strictEqual(r.six.total_gha, r4(exactOf(known))); assert.strictEqual(r.six.known_gha, r.six.total_gha);
+  assert.strictEqual(r.direct_gha, 0.7463, '可核算足迹保持各活动组先修约再相加'); assert.strictEqual(r.total_gha, 0.7463); assert.strictEqual(r.accounted_gha, 0.7463);
+  assert.deepStrictEqual(r.modules.map((m) => [m.id, m.gha]), [['food', 0.5445], ['housing', 0.1093], ['transport', 0.0273], ['wood', 0.0645], ['land', 0.0007]]);
+  for (const m of r.modules) assert.strictEqual(m.gha, r4(exactOf(known.filter((i) => i.module === m.id))), '活动组口径不变：' + m.name);
+  assert.strictEqual(r.comparable_gha, 0.6811, '原三项口径不变'); assert.strictEqual(r.comparable_gha, r4(0.5445 + 0.1093 + 0.0273));
+  assert.strictEqual(r.six.total_gha.toFixed(4), '0.7462', '显示仍为 4 位');
+  const pending = K.calculate({ ...input, landUsers: null }), pendingKnown = pending.six.lands.flatMap((l) => l.items).filter((i) => i.status === 'known');
+  assert.strictEqual(pending.six.complete, false); assert.strictEqual(pending.six.total_gha, null, '有待补时完整总量仍为 null');
+  assert.strictEqual(pending.six.known_gha, 0.7455); assert.strictEqual(pending.six.known_gha, r4(exactOf(pendingKnown)));
+  assert.strictEqual(pending.direct_gha, 0.7456); assert.strictEqual(pending.comparable_gha, 0.6811);
 });
 
 test('课堂题目地类提示与答案摘要', () => {

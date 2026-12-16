@@ -232,8 +232,10 @@
   function sixOf(items, s, dir) {
     const lands = L.LANDS.map((land) => landOf(land, items, s, dir));
     const missing = lands.flatMap((l) => l.missing.map((m) => ({ ...m, land: l.id, landName: l.name })));
-    const known = items.filter((i) => i.status === 'known').length, complete = missing.length === 0;
-    return { lands, known_gha: dir, total_gha: complete ? dir : null, complete, status: complete ? 'known' : 'missing', missing,
+    const knownItems = items.filter((i) => i.status === 'known'), known = knownItems.length, complete = missing.length === 0;
+    // 六类总量按未修约贡献直接求和，不沿用活动组先修约再相加的 dir，因此可能与可核算足迹差末位
+    const exactKnown = r4(knownItems.reduce((acc, i) => acc + i.gha, 0));
+    return { lands, known_gha: exactKnown, total_gha: complete ? exactKnown : null, complete, status: complete ? 'known' : 'missing', missing,
       coverage: known + missing.length ? known / (known + missing.length) : null, note: VIEW_NOTE };
   }
   const landValueText = (l) => (l.status === 'missing' ? (l.gha === null ? '待补' : `已知 ${fx(l.gha, 3)} gha，另有待补`) : `${(l.gha || 0).toFixed(3)} gha`);
