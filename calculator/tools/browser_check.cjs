@@ -673,11 +673,14 @@ async function main() {
     assert.deepStrictEqual(triState, [null, 0, null, 15.1, 'national', 100]);
     const missingTransit = await evaluate(`(() => {
       const read = () => window.EF.app.results().personal.result;
-      for (const label of ['轨道交通', '高铁', '民航']) __efTest.set(label, 0);
-      const partial = read(); __efTest.set('公交', 0); const complete = read();
-      return [partial.total_gha, partial.missing.includes('transport.bus_pkm'), partial.pressure.pressure_ratio, complete.total_gha > 0, complete.options.oceanMode];
+      for (const label of ['小汽车里程', '轨道交通', '高铁', '民航']) __efTest.set(label, 0);
+      const partial = read(); __efTest.set('公交', 0);
+      __efTest.set('小汽车里程', ''); const missingCar = read();
+      __efTest.set('小汽车里程', 0); const complete = read();
+      return [partial.total_gha, partial.missing.includes('transport.bus_pkm'), partial.pressure.pressure_ratio,
+        missingCar.total_gha, missingCar.missing.includes('transport.car_km'), missingCar.pressure.status, complete.total_gha > 0, complete.options.oceanMode];
     })()`);
-    assert.deepStrictEqual(missingTransit, [null, true, null, true, 'account']);
+    assert.deepStrictEqual(missingTransit, [null, true, null, null, true, 'missing-demand', true, 'account']);
     const pDetailed = await evaluate(`({ text: __efTest.text('#personal-result'), total: __efTest.kpi('#personal-result') })`);
     assert.ok(pDetailed.text.includes('食物（清单法）') && pDetailed.text.includes('参数快照'));
     assert.ok(pDetailed.total > 0);

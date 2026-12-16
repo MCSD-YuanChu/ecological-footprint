@@ -29,9 +29,9 @@ test('教材名称映射到历史 ID，实际供给仅五类', () => {
   assert.ok(L.LAND_META.carbon.aliases.includes('森林碳吸收'));
   assert.ok(L.LAND_META.fishing.aliases.includes('渔场'));
 });
-test('详细客运与实际电量清空后暂停校准和跨尺度比较，确认零后恢复', () => {
+test('详细交通与实际电量清空后暂停校准和跨尺度比较，确认零后恢复', () => {
   const { forPersonal } = require('../src/core/pressure.js');
-  for (const field of ['bus_pkm', 'rail_pkm', 'hsr_pkm', 'air_pkm', 'electricity_kWh']) {
+  for (const field of ['car_km', 'bus_pkm', 'rail_pkm', 'hsr_pkm', 'air_pkm', 'electricity_kWh']) {
     const input = complete(), electric = field === 'electricity_kWh', group = electric ? 'housing' : 'transport';
     input.quick = { electricity: 1 };
     input[group][field] = null;
@@ -57,14 +57,30 @@ test('详细客运与实际电量清空后暂停校准和跨尺度比较，确�
     assert.equal(r.direct.known_gha, zero.direct.gha);
     assert.ok(zero.allocation.applied_gha > 0);
   }
-  const quick = { food: { mode: 'quick' }, quick: { electricity: 1 }, transport: { bus_pkm: null } };
+  const quick = { food: { mode: 'quick' }, quick: { electricity: 1 }, transport: { car_km: null, bus_pkm: null } };
   assert.equal(Personal.personalFootprint(quick).total_gha, 3.57);
   assert.equal(Personal.personalFootprint({ ...quick, electricityMode: 'actual', housing: { electricity_kWh: null } }).total_gha, null);
+  const omitted = complete(); delete omitted.transport.car_km;
+  assert.ok(Personal.personalFootprint(omitted).total_gha > 0);
+  // 同一用例随区域模块集成后，再检查实际跨尺度列。
+  if (Regional.crossScaleComparison) {
+    const country = require('../src/core/national.js').nationalAccount({ country: 'china', year: 2023 });
+    const city = { result: Regional.regionalFootprint({ population: 3 }) };
+    for (const carKm of [null, 0]) {
+      const input = complete(); input.transport.car_km = carKm; input.scalableShare = 0.27;
+      const result = Personal.personalFootprint(input); result.pressure = forPersonal(result);
+      const person = Regional.crossScaleComparison({ personal: { input, result, options: result.options }, city, country }).columns.person;
+      assert.equal(person.status, carKm === null ? 'partial' : 'complete');
+      assert.equal(person.per_capita, carKm === null ? null : result.total_gha);
+      assert.equal(person.snapshot.options.scalableShare, 0.27);
+    }
+  }
 });
 
 test('跨尺度读取个人快照可按已解析选项 JSON 往返复算', () => {
-  const input = complete();
-  for (const overrides of [{}, { eqfSet: 'legacy-1999', yieldSet: 'legacy-1990s', oceanMode: 'anthro', gridFactor: 0.42, eqfScale: 1.1, S: 0.9 }]) {
+  for (const [share, overrides] of [[undefined, {}], [0.27, { eqfSet: 'legacy-1999', yieldSet: 'legacy-1990s', oceanMode: 'anthro', gridFactor: 0.42, eqfScale: 1.1, S: 0.9 }]]) {
+    const input = complete();
+    if (share !== undefined) input.scalableShare = share;
     const result = Personal.personalFootprint(input, overrides);
     const snapshot = JSON.parse(JSON.stringify({ input, result }));
     const options = snapshot.result.options;
@@ -72,6 +88,7 @@ test('跨尺度读取个人快照可按已解析选项 JSON 往返复算', () =>
     assert.equal(options.yieldSet, overrides.yieldSet ?? 'fao-2024');
     assert.equal(options.oceanMode, overrides.oceanMode ?? 'account');
     assert.equal(options.gridFactor, overrides.gridFactor ?? P.ELECTRICITY.national.value);
+    assert.equal(options.scalableShare, input.scalableShare ?? P.SERVICE.scalableShare.value);
     const replay = Personal.personalFootprint(snapshot.input, options);
     assert.deepEqual(replay.by_land, result.by_land);
     assert.equal(replay.total_gha, result.total_gha);
