@@ -155,26 +155,52 @@
     const bioOpts = { eqfSet, yieldSet, yieldOverrides: opts.yieldOverrides, eqfScale: scale };
     const bio = bioFootprint(input.bio || [], bioOpts), energy = energyFootprint(input.energy || {}, opts);
     const builtFactor = bcFactor(yfSet, opts, 'built'), builtHa = isNum(input.builtUp_ha) ? reqNN(input.builtUp_ha, 'builtUp_ha') : null;
-    const warnings = [], missing = [], prod = { ...bio.gha_by_land, carbon: bio.gha_by_land.carbon + energy.gha };
-    if (builtHa !== null) prod.built += builtHa * builtFactor; else missing.push('builtUp_ha');
+    const productionMissing = [...bio.missing, ...energy.missing];
+    if (!input.bio?.length) productionMissing.push('bio');
+    if (energy.boundary === 'primary' && !Object.values(input.energy?.fuels || {}).some(isNum)) productionMissing.push('fuels');
+    const prod = { ...bio.gha_by_land, carbon: bio.gha_by_land.carbon + energy.gha };
+    if (builtHa !== null) prod.built += builtHa * builtFactor; else productionMissing.push('builtUp_ha');
+    const warnings = new Set([...bio.warnings, ...energy.warnings]), tradeMissing = [];
+    const yields = new Map();
+    const collectYields = items => {
+      for (const it of items) {
+        if (yields.has(it.product)) continue;
+        const entry = isNum(opts.yieldOverrides?.[it.product])
+          ? { id: `yield.override.${it.product}`, value: it.yield, unit: it.unit + '/hm2', dataYear: null, source: '用户手动指定', url: '', confidence: 'low' }
+          : { ...P.yieldOf(yieldSet, it.product).entry };
+        yields.set(it.product, entry);
+      }
+    };
+    collectYields(bio.items);
     let consumption = null;
-    if ((input.bioImports && input.bioImports.length) || (input.bioExports && input.bioExports.length)) {
-      consumption = addLands(addLands(prod, bioFootprint(input.bioImports || [], bioOpts).gha_by_land, 1), bioFootprint(input.bioExports || [], bioOpts).gha_by_land, -1);
-      warnings.push('消费口径只调整了生物资源项；能源与隐含碳的调入调出未调整，不能称为完整消费足迹。');
+    if (input.bioImports?.length || input.bioExports?.length) {
+      const trade = key => {
+        const flows = bioFootprint(input[key], bioOpts);
+        collectYields(flows.items);
+        for (const w of flows.warnings) warnings.add(w);
+        for (const m of flows.missing) tradeMissing.push(`${key}.${m}`);
+        return flows.gha_by_land;
+      };
+      const imports = trade('bioImports'), exports = trade('bioExports');
+      if (!tradeMissing.length) {
+        consumption = addLands(addLands(prod, imports), exports, -1);
+        warnings.add('消费口径只调整了生物资源项，能源与隐含碳的调入调出未调整，不能称为完整消费足迹。');
+      }
     }
     const bc = biocapacity(input.areas || {}, { eqfSet, yfSet, eqfScale: scale, population: pop });
+    const canCompare = bc.gha_total !== null && !productionMissing.length;
     const efTotal = sumLands(prod), efcTotal = consumption ? sumLands(consumption) : null, carbonShare = efTotal > 0 ? prod.carbon / efTotal : null;
     const out = {
       name: input.name || '', year: input.year || null, population: pop, boundary: consumption ? 'production+consumption' : 'production',
-      ef_production: { gha_by_land: roundLands(prod), gha: r(efTotal), per_capita: r(efTotal / pop) },
+      ef_production: { missing: productionMissing, gha_by_land: roundLands(prod), gha: r(efTotal), per_capita: r(efTotal / pop) },
       ef_consumption: consumption ? { gha_by_land: roundLands(consumption), gha: r(efcTotal), per_capita: r(efcTotal / pop) } : null,
       bc: { known_gha: r(bc.known_gha), missing: bc.missing, gha_by_land: roundLands(bc.gha_by_land), gha: r(bc.gha_total), per_capita: r(bc.gha_per_capita), per_capita_deducted: r(bc.gha_per_capita_deducted), factor_by_land: bc.factor_by_land },
-      deficit_per_capita: bc.gha_total === null ? null : r(efTotal / pop - bc.gha_per_capita), deficit_per_capita_deducted: bc.gha_total === null ? null : r(efTotal / pop - bc.gha_per_capita_deducted),
+      deficit_per_capita: !canCompare ? null : r(efTotal / pop - bc.gha_per_capita), deficit_per_capita_deducted: !canCompare ? null : r(efTotal / pop - bc.gha_per_capita_deducted),
       carbon_share: carbonShare === null ? null : r(carbonShare),
       carbon: { co2_t: r(energy.co2_t), K: r(energy.K), K_low: r(energy.K_low), K_high: r(energy.K_high), gha: r(energy.gha), gha_low: r(energy.gha_low), gha_high: r(energy.gha_high) },
-      bio_items: bio.items, energy_detail: energy, coverage: { bio_items: bio.items.length, fuels: energy.byFuel.length, missing: missing.concat(bc.missing, bio.missing, energy.missing) },
-      warnings: warnings.concat(bio.warnings, energy.warnings), eqfSet, yfSet, yieldSet,
-      params: cachedSnap(`r|${eqfSet}|${yfSet}|${yieldSet}`, [`yield.${yieldSet}.sugar`, ...LAND5.map((l) => `eqf.${eqfSet}.${l}`), ...['crop', 'forest', 'grazing', 'fishing'].map((l) => `yf.${yfSet}.${l}`), 'carbon.S', 'carbon.S.low', 'carbon.S.high', 'carbon.ocean.account', 'carbon.ocean.anthro']),
+      bio_items: bio.items, energy_detail: energy, coverage: { bio_items: bio.items.length, fuels: energy.byFuel.length, missing: productionMissing.concat(bc.missing, tradeMissing) },
+      warnings: [...warnings], eqfSet, yfSet, yieldSet,
+      params: [...yields.values(), ...cachedSnap(`r|${eqfSet}|${yfSet}`, [...LAND5.map((l) => `eqf.${eqfSet}.${l}`), ...['crop', 'forest', 'grazing', 'fishing'].map((l) => `yf.${yfSet}.${l}`), 'carbon.S', 'carbon.S.low', 'carbon.S.high', 'carbon.ocean.account', 'carbon.ocean.anthro'])],
     };
     Object.defineProperty(out, '_raw', { value: { efTotal, bcTotal: bc.gha_total, carbonGha: energy.gha, builtGha: builtHa !== null ? builtHa * builtFactor : 0, co2_t: energy.co2_t } });
     return out;
@@ -182,7 +208,11 @@
   function regionalSensitivity(input, opts = {}) {
     const base = regionalFootprint(input, opts), { efTotal, bcTotal, carbonGha, builtGha, co2_t } = base._raw;
     const pop = base.population, nonC = efTotal - carbonGha, scale = scaleOf(opts), areas = input.areas || {};
-    const row = (label, ef, bc, c, p = pop) => ({ label, ef_per_capita: r(ef / p), bc_per_capita: bcTotal === null ? null : r(bc / p), bc_deducted: bcTotal === null ? null : r(bc * 0.88 / p), deficit: bcTotal === null ? null : r((ef - bc * 0.88) / p), carbon_share: ef > 0 ? r(c / ef) : null });
+    const row = (label, ef, bc, c, p = pop) => ({
+      label, ef_per_capita: r(ef / p), carbon_share: ef > 0 ? r(c / ef) : null,
+      bc_per_capita: bc === null ? null : r(bc / p), bc_deducted: bc === null ? null : r(bc * 0.88 / p),
+      deficit: bc === null || base.ef_production.missing.length ? null : r((ef - bc * 0.88) / p)
+    });
     const kAnthro = carbonK({ ...opts, oceanMode: 'anthro' }).K;
     const bioLeg = bioGhaScalar(input.bio, base.eqfSet, 'legacy-1990s', opts.yieldOverrides, scale);
     const legO = { ...opts, eqfSet: 'legacy-1999', yfSet: 'italy-1999' }, c99 = co2_t * carbonK(legO).K;
@@ -191,8 +221,8 @@
     const bc99 = biocapacity(areas, legO).gha_total;
     return { base, rows: [
       { label: '基准', ef_per_capita: base.ef_production.per_capita, bc_per_capita: base.bc.per_capita, bc_deducted: base.bc.per_capita_deducted, deficit: base.deficit_per_capita_deducted, carbon_share: base.carbon_share },
-      row('均衡因子 −10%', efTotal * 0.9, bcTotal * 0.9, carbonGha * 0.9),
-      row('均衡因子 +10%', efTotal * 1.1, bcTotal * 1.1, carbonGha * 1.1),
+      row('均衡因子 −10%', efTotal * 0.9, bcTotal === null ? null : bcTotal * 0.9, carbonGha * 0.9),
+      row('均衡因子 +10%', efTotal * 1.1, bcTotal === null ? null : bcTotal * 1.1, carbonGha * 1.1),
       row('森林固碳率取上界 1.10（碳足迹最小）', nonC + base.energy_detail.gha_low, bcTotal, base.energy_detail.gha_low),
       row('森林固碳率取下界 0.36（碳足迹最大）', nonC + base.energy_detail.gha_high, bcTotal, base.energy_detail.gha_high),
       row('海洋吸收份额改用人为排放口径', nonC + co2_t * kAnthro, bcTotal, co2_t * kAnthro),
@@ -277,8 +307,8 @@
     const elecKWh = isNum(h.electricity_kWh) ? h.electricity_kWh : (isNum(input.quick && input.quick.electricity) ? NAT_ELEC * hh * input.quick.electricity : null);
     const housingFuels = {}, assumedFuels = [];
     for (const [id, field] of [['naturalgas', 'naturalGas_m3'], ['lpg', 'lpg_kg'], ['rawcoal', 'coal_kg']]) {
-      if (isNum(h[field])) housingFuels[id] = reqNN(h[field], field) / 1000;
-      else if (input.quick) {
+      if (h[field] != null) housingFuels[id] = reqNN(h[field], field) / 1000;
+      else {
         housingFuels[id] = NAT_FUELS[id] * hh;
         assumedFuels.push(P.fuel(id).name);
       }
@@ -322,7 +352,7 @@
       allocation: { scalable_share: scalable, goods_level: goodsLevel, ratio: r(ratio), scaled_gha: r(scaled), fixed_gha: r(fixedAlloc), note: '社会分摊与未覆盖项：账户人均消费足迹减去清单法覆盖的国家人均值；其中一部分按个人消费比例缩放，其余按国家人均固定。GFN 未公开政府与军队的分摊公式，此处为可调假设。' },
       total_gha: r(total), planets: r(planets), overshoot_day_of_year: planets > 1 ? Math.max(1, Math.floor(365 / planets)) : null, world_biocapacity_per_capita: WORLD_BC,
       coverage: total > 0 ? r((variableUser + BUILT_FIXED + FOREST_FIXED) / total) : null, warnings, missing,
-      params: cachedSnap(`p|${eqfSet}|${yieldSet}`, [`yield.${yieldSet}.sugar`, `eqf.${eqfSet}.crop`, `eqf.${eqfSet}.forest`, `eqf.${eqfSet}.grazing`, `eqf.${eqfSet}.fishing`, 'carbon.S', 'carbon.ocean.account', 'acct.world.2025.biocap_percapita', 'acct.china.2023.efc_percapita', 'base.residential_electricity_percapita', 'base.residential_naturalgas_percapita', 'base.residential_lpg_percapita', 'base.residential_coal_percapita', 'base.household_size', 'service.scalable_share'])
+      params: cachedSnap(`p|${eqfSet}|${yieldSet}`, [...plan.rows.map(row => P.yieldOf(yieldSet, row.id).entry.id), `eqf.${eqfSet}.crop`, `eqf.${eqfSet}.forest`, `eqf.${eqfSet}.grazing`, `eqf.${eqfSet}.fishing`, 'carbon.S', 'carbon.ocean.account', 'acct.world.2025.biocap_percapita', 'acct.china.2023.efc_percapita', 'base.residential_electricity_percapita', 'base.residential_naturalgas_percapita', 'base.residential_lpg_percapita', 'base.residential_coal_percapita', 'base.household_size', 'service.scalable_share'])
     };
   }
 

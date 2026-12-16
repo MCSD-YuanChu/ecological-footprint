@@ -69,7 +69,8 @@ test('属性测试 [Bug #1]：regionalFootprint 对 eqfScale 满足严格一次�
     const scaled = C.regionalFootprint(inp, { ...opts, eqfScale: lambda });
     near(scaled._raw.efTotal, base._raw.efTotal * lambda, Math.max(1e-6, base._raw.efTotal * lambda * 1e-11), 'EF 1-齐次');
     near(scaled._raw.bcTotal, base._raw.bcTotal * lambda, Math.max(1e-6, base._raw.bcTotal * lambda * 1e-11), 'BC 1-齐次');
-    near(scaled.deficit_per_capita, C.round((base._raw.efTotal - base._raw.bcTotal) * lambda / base.population), 1e-4, '赤字 1-齐次');
+    if (base.deficit_per_capita === null) assert.strictEqual(scaled.deficit_per_capita, null);
+    else near(scaled.deficit_per_capita, C.round((base._raw.efTotal - base._raw.bcTotal) * lambda / base.population), 1e-4, '赤字 1-齐次');
     if (base.ef_consumption) {
       near(scaled.ef_consumption.gha, C.round(base.ef_consumption.gha * lambda), Math.max(1e-3, Math.abs(base.ef_consumption.gha * lambda) * 1e-4 + 2e-4), '消费足迹 1-齐次');
     }
@@ -291,7 +292,8 @@ test('隐式不变量 [等价性]：代数快速 regionalSensitivity 与 10 次�
       near(fast[idx].ef_per_capita, ref.ef_production.per_capita, 1e-4, `row ${idx} ef`);
       near(fast[idx].bc_per_capita, ref.bc.per_capita, 1e-4, `row ${idx} bc`);
       near(fast[idx].bc_deducted, ref.bc.per_capita_deducted, 1e-4, `row ${idx} bc_ded`);
-      near(fast[idx].deficit, ref.deficit_per_capita_deducted, 1e-4, `row ${idx} deficit`);
+      if (ref.deficit_per_capita_deducted === null) assert.strictEqual(fast[idx].deficit, null);
+      else near(fast[idx].deficit, ref.deficit_per_capita_deducted, 1e-4, `row ${idx} deficit`);
       if (ref.carbon_share === null) assert.strictEqual(fast[idx].carbon_share, null);
       else near(fast[idx].carbon_share, ref.carbon_share, 1e-4, `row ${idx} carbon_share`);
     });

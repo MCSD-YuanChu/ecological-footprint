@@ -163,7 +163,7 @@
     const bcFixSum = C.sumLands(bcFix);
     const lands2003 = Object.fromEntries(C.LANDS.map(l => [l, d.ef[l][3]])), ef2003 = C.sumLands(lands2003);
     return [
-      { id: 's0', label: year + ' 年分项复算（表 3）', why: '按表 3 分项相加，另列刊载合计。表 2 面积与因子只对应 2003 年。', ef_per_capita: r(efSum, 4), published_ef: d.ef.total[i], bc_per_capita: year === 2003 ? t2.total : null, bc_deducted: d.bc[i], deficit: year === 2003 ? r(efSum - t2.total, 4) : null, deficit_deducted: r(efSum - d.bc[i], 4), by_land: scaleLands(ef, 1), bc_by_land: year === 2003 ? scaleLands(bcGha, 1 / pop2003) : null, notes: [`表 3 分项和 ${r(efSum, 4)}，转录合计 ${d.ef.total[i]}。`, `表 2 合计 ${t2.total} gha/人（扣 12% 前），转录扣除后 ${t2.deducted}。`, '表 2 给出各地类总面积，乘产量因子和均衡因子后求和即为总承载力，除以人口才得人均值。'] },
+      { id: 's0', label: year + ' 年分项复算（表 3）', why: '按表 3 分项相加，另列刊载合计。表 2 面积与因子只对应 2003 年。', ef_per_capita: r(efSum, 4), published_ef: d.ef.total[i], bc_per_capita: year === 2003 ? t2.total : null, bc_deducted: d.bc[i], deficit: year === 2003 ? r(efSum - t2.total, 4) : null, deficit_deducted: r(efSum - d.bc[i], 4), by_land: scaleLands(ef, 1), bc_by_land: year === 2003 ? scaleLands(bcGha, 1 / pop2003) : null, notes: [`表 3 分项和 ${r(efSum, 4)}，转录合计 ${d.ef.total[i]}。`, `表 3 的 ${year} 年可利用承载力为 ${d.bc[i]} gha/人。`] },
       noteStep('s1', '分项与合计核对', '逐年检查表 3 的分项和与合计。', d.years.map((y, k) => { const s = C.LANDS.reduce((a, l) => a + d.ef[l][k], 0); return `${y} 年：分项和 ${r(s, 3)}，转录合计 ${d.ef.total[k]}，差 ${r(s - d.ef.total[k], 3)}`; }).concat(['2005 年差 0.035，不能用四舍五入解释；其余年份差值的绝对值不超过 0.002。'])),
       { id: 's2', label: '2003 年表 2 牧草地均衡因子 1.35 → 0.47', why: '表 1 给出牧草地均衡因子 0.47，表 2 的牧草地一行却用 1.35（林地值）；按表 1 改正。', ef_per_capita: r(ef2003, 4), bc_per_capita: r(bcFixSum / pop2003, 4), bc_deducted: r(bcFixSum * 0.88 / pop2003, 4), deficit: r(ef2003 - bcFixSum / pop2003, 4), deficit_deducted: r(ef2003 - bcFixSum * 0.88 / pop2003, 4), by_land: scaleLands(lands2003, 1), bc_by_land: scaleLands(bcFix, 1 / pop2003), notes: [`牧草地承载力由 ${r(bcGha.grazing / pop2003, 4)} 降为 ${r(bcFix.grazing / pop2003, 4)} gha/人。`, '总量变化很小（草地面积仅 99.69 公顷），但这是仅凭转录即可确认的内部矛盾。'] },
       noteStep('s3', '2003 年占比核对', '第 7541 页正文写耕地与草地各占 30.5% 和 42.4%，建筑用地与化石燃料用地分别占 0.1% 和 3.3%。', [`耕地 0.403 ÷ 1.318 = ${r(0.403 / 1.318 * 100, 1)}%（正文 30.5%，差异可由舍入解释）。`, `草地 0.559 ÷ 1.318 = ${r(0.559 / 1.318 * 100, 1)}%（转录 42.4%，一致）。`, `建筑用地 0.003 ÷ 1.318 = ${r(0.003 / 1.318 * 100, 2)}%（转录 0.1%）。`, `化石燃料用地 0.044 ÷ 1.318 = ${r(0.044 / 1.318 * 100, 1)}%（转录 3.3%，一致）。`]),
@@ -193,10 +193,10 @@
   function reproduce(id, opts) {
     const c = CASES[id];
     if (!c) throw new Error('未知算例 ' + id);
-    const y = opts && opts.year !== undefined ? opts.year : '';
-    const key = id + '|' + y;
+    const year = c.meta.years?.find(y => y === Number(opts?.year));
+    const key = id + '|' + (year ?? '');
     if (cache[key]) return JSON.parse(JSON.stringify(cache[key]));
-    const out = { id, meta: c.meta, steps: c.steps ? c.steps(opts && opts.year) : [], series: c.series ? c.series() : null };
+    const out = { id, meta: c.meta, steps: c.steps ? c.steps(year) : [], series: c.series ? c.series() : null };
     if (c.meta.evidence) out.evidence = c.meta.evidence;
     if (id === 'sanming2020') out.comparison = sanmingComparison();
     if (id === 'sanming2023_landbase') {

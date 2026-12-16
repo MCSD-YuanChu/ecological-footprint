@@ -380,7 +380,10 @@ async function main() {
     await evaluate(`__efTest.set('畜肉（猪牛羊）食用频率', 1.8); true`); await sleep(200);
     const pHigh = await evaluate(`__efTest.kpi('#personal-result')`);
     assert.ok(pHigh > pTotal, '提高肉类消费应提高足迹');
-    await evaluate(`__efTest.choose('家庭用电口径', 'actual'); __efTest.set('家庭年用电量', 6000); __efTest.choose('食物数据来源', 'detailed'); true`); await sleep(200);
+    await evaluate(`__efTest.choose('家庭用电口径', 'actual'); true`); await sleep(200);
+    const emptyMeter = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.by_module.housing.electricity_kWh, r.missing.includes('electricity'), r.by_module.housing.assumed_fuels.length])`);
+    assert.deepStrictEqual(emptyMeter, [null, true, 3]);
+    await evaluate(`__efTest.set('家庭年用电量', 6000); __efTest.choose('食物数据来源', 'detailed'); true`); await sleep(200);
     await evaluate(`(() => { ['粮食（原粮）', '肉类'].forEach((name, i) => { const row = document.querySelector('#personal-form tr[data-product="' + name + '"]'); if (!row) throw new Error('找不到食品：' + name); const el = row.querySelector('input'); el.value = String([100, 20][i]); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('blur')); }); return true; })()`); await sleep(300);
     const pDetailed = await evaluate(`({ text: __efTest.text('#personal-result'), total: __efTest.kpi('#personal-result') })`);
     assert.ok(pDetailed.text.includes('食物（清单法）') && pDetailed.text.includes('参数快照'));
@@ -392,6 +395,12 @@ async function main() {
     const printed = await evaluate(`window.__printed = 0; window.print = () => { window.__printed += 1; }; document.getElementById('btn-print').click(); ({ printed: window.__printed, length: document.getElementById('print-area').innerText.length })`);
     assert.strictEqual(printed.printed, 1);
     assert.ok(printed.length > 100);
+    for (const set of ['legacy-1990s', 'fao-2024']) {
+      await evaluate(`__efTest.set('世界单产集', '${set}', '#personal-form'); true`);
+      const sugar = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.yieldSet, r.params.find(p => p.id === 'yield.' + r.yieldSet + '.sugar').value, r.by_module.food.items.find(i => i.product === 'sugar').yield])`);
+      assert.strictEqual(sugar[0], set);
+      assert.strictEqual(sugar[1], sugar[2]);
+    }
     pass('个人 JSON 导出与打印', { exported: pExport, printed });
 
     // 10. 区域（原第 7—8 条路径）+ 预置撤销
@@ -404,9 +413,9 @@ async function main() {
     const landPrint = await evaluate(`(() => { document.getElementById('btn-print').click(); return document.getElementById('print-area').innerText; })()`);
     assert.ok(landPrint.includes('已知地类小计') && landPrint.includes('暂不计算总承载力和赤字'));
     await evaluate(`__efTest.set('水域（渔场/内陆水域）', '0'); true`); await sleep(300);
-    const supplied = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(d => d.data.result.bc)`);
-    assert.strictEqual(supplied.per_capita, 1.6386);
-    assert.deepStrictEqual(supplied.missing, []);
+    const supplied = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.bc.per_capita, r.bc.missing, r.deficit_per_capita_deducted, r.ef_production.missing])`);
+    assert.deepStrictEqual(supplied, [1.6386, [], null, ['electricity', 'bio']]);
+    assert.ok((await evaluate(`__efTest.text('#regional-result')`)).includes('需求待补'));
     await evaluate('__efTest.closeToasts(); __efTest.click("清空"); true'); await sleep(300);
     await evaluate('__efTest.closeToasts(); __efTest.click("载入三明 2023 土地底表"); true'); await sleep(300);
     await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(300);
@@ -422,7 +431,10 @@ async function main() {
     await shot('03-regional-production');
     pass('区域生产口径（三明 2020 预置）与撤销', { has_sensitivity: true, has_duplicate_warning: true, undo: true });
     await evaluate(`document.querySelector('#regional-form [data-section=trade]').open = true; __efTest.click('添加调入行'); true`); await sleep(200);
-    await evaluate(`(() => { const el = document.querySelector('#regional-form [data-list=imports] input'); el.value = '100000000'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('blur')); return true; })()`); await sleep(400);
+    await evaluate(`__efTest.set('数量（kg 或 m³）', 0, '#regional-form [data-list=imports]'); true`); await sleep(300);
+    const zeroTrade = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => r.ef_consumption?.gha === r.ef_production.gha)`);
+    assert.ok(zeroTrade, '显式填 0 应保留消费口径');
+    await evaluate(`__efTest.set('数量（kg 或 m³）', 100000000, '#regional-form [data-list=imports]'); true`); await sleep(300);
     rText = await evaluate(`__efTest.text('#regional-result')`);
     assert.ok(rText.includes('消费口径人均足迹'));
     assert.ok(rText.includes('只调整了生物资源项'));
@@ -445,6 +457,11 @@ async function main() {
     await evaluate(`document.querySelector('[data-case=changting2000_2005]').click(); true`); await sleep(250);
     caseText = await evaluate(`__efTest.text('#tab-cases')`);
     assert.ok(caseText.includes('2005 年差 0.035') && caseText.includes('残差自由度为零'));
+    await evaluate(`__efTest.choose('年份', '2005'); true`);
+    assert.ok((await evaluate(`__efTest.text('#case-result')`)).includes('2005 年可利用承载力为 0.693'));
+    await evaluate(`document.querySelector('[data-case=sanming2023_landbase]').click(); true`);
+    const casePrint = await evaluate(`(() => { document.getElementById('btn-print').click(); return document.getElementById('print-area').innerText; })()`);
+    assert.ok(casePrint.includes('已知地类承载力小计') && casePrint.includes('缺水域面积'));
     pass('长汀算例内部一致性检查', { has_2005_difference: true, has_regression_caveat: true });
 
     // 12. 参数库（原第 11 条路径）：检索时焦点不丢失

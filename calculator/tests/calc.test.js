@@ -294,3 +294,63 @@ test('三明统计年鉴禽蛋对照保留项目转录，规上工业能源单�
   assert.strictEqual(K.SANMING.bio.find(x => x.product === "eggs").amount, 70093910);
   assert.strictEqual(comparison.industrial_kWh, 10445390000);
 });
+
+test('个人实际用电与快速问卷的燃料估算一致，混合用量逐项处理', () => {
+  const housing = { electricity_kWh: 1994, naturalGas_m3: 0, lpg_kg: 50, coal_kg: null };
+  const actual = C.personalFootprint({ householdSize: 2, housing });
+  const quick = C.personalFootprint({ householdSize: 2, housing, quick: { goods: 1 } });
+  assert.deepStrictEqual(actual.by_module.housing, quick.by_module.housing);
+  assert.deepStrictEqual(actual.by_module.housing.assumed_fuels, [P.fuel('rawcoal').name]);
+  const fuels = actual.by_module.housing.detail.byFuel;
+  assert.deepStrictEqual(fuels.map(f => [f.fuelId, f.amount]), [['lpg', 0.05], ['rawcoal', 0.062]]);
+  for (const coal_kg of [-1, NaN, Infinity, '0']) {
+    assert.throws(() => C.personalFootprint({ housing: { ...housing, coal_kg }, quick: {} }), /coal_kg/);
+  }
+});
+
+test('区域食糖调入调出保留估算依据，手动单产快照不污染默认参数', () => {
+  const sugar = [{ product: 'sugar', amount: 10 }];
+  const input = { population: 100, bioImports: sugar, bioExports: sugar };
+  const regional = opts => C.regionalFootprint(input, opts);
+  const estimate = P.get('yield.fao-2024.sugar');
+  assert.strictEqual(regional().warnings.filter(w => w === estimate.note).length, 1);
+  const manual = regional({ yieldOverrides: { sugar: 1000 } });
+  const snapshot = manual.params.filter(p => p.id.endsWith('.sugar'));
+  assert.deepStrictEqual(snapshot.map(p => p.value), [1000]);
+  assert.match(snapshot[0].source, /手动|用户/);
+  assert.ok(!manual.warnings.includes(estimate.note));
+  assert.ok(regional().params.some(p => p.id === estimate.id && p.value === estimate.value));
+  const legacy = regional({ yieldSet: 'legacy-1990s' });
+  assert.ok(legacy.params.some(p => p.id === 'yield.legacy-1990s.sugar' && p.value === 4997));
+  const incomplete = C.regionalFootprint({ ...input, bioImports: [{ product: 'sugar', amount: null }] });
+  assert.strictEqual(incomplete.ef_consumption, null);
+  assert.ok(incomplete.coverage.missing.some(m => m.includes('bioImports') && m.includes('sugar')));
+});
+
+test('土地齐全时可单列承载力，需求缺项时所有情景暂停赤字，补零后恢复', () => {
+  const input = { population: 100, areas: { ...K.SANMING2023.areas, fishing: 0 }, builtUp_ha: 0,
+    bio: [{ product: 'grain', amount: 0 }], energy: { boundary: 'terminal', electricity_kWh: 0 } };
+  for (const partial of [{ energy: { boundary: 'terminal' } }, { energy: { boundary: 'primary' } },
+    { bio: [] }, { bio: [{ product: 'grain', amount: null }] }, { builtUp_ha: null }]) {
+    const { base, rows } = C.regionalSensitivity({ ...input, ...partial });
+    assert.ok(base.bc.gha > 0 && base.coverage.missing.length > 0);
+    assert.strictEqual(base.deficit_per_capita, null);
+    assert.strictEqual(base.deficit_per_capita_deducted, null);
+    assert.ok(rows.every(r => r.bc_deducted > 0 && r.deficit === null));
+  }
+  const full = C.regionalSensitivity(input);
+  assert.deepStrictEqual(full.base.coverage.missing, []);
+  assert.ok(full.rows.every(r => r.deficit === -r.bc_deducted));
+});
+
+test('长汀的年份输入和缓存保持一致，分项说明随年份更新', () => {
+  const id = 'changting2000_2005';
+  for (const [i, year] of K.CHANGTING.years.entries()) {
+    const { steps } = K.reproduce(id, { year: String(year) });
+    assert.deepStrictEqual(steps, K.reproduce(id, { year }).steps);
+    assert.strictEqual(steps[0].published_ef, K.CHANGTING.ef.total[i]);
+    assert.strictEqual(steps[0].bc_deducted, K.CHANGTING.bc[i]);
+    assert.ok(steps[0].notes.join('').includes(String(K.CHANGTING.bc[i])));
+    assert.strictEqual(steps[0].bc_by_land === null, year !== 2003);
+  }
+});
