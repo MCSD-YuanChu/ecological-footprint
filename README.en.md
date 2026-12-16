@@ -18,7 +18,7 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
 - **Data and verification**: 254 sourced parameters, 66 unit & property tests (including 5 diagram contract tests), and 20 Chromium interaction paths.
 
-Current versions: interface `2026.12.16.11`, parameters `2026.12.15.2`.
+Current versions: interface `2026.12.16.12`, parameters `2026.12.15.2`.
 
 The personal calculator marks household fuels estimated from national averages. Enter zero for an unused fuel. Sugar uses an estimated refined-sugar yield. Missing land areas suppress total biocapacity and deficit. The case studies distinguish project transcriptions from public yearbook data.
 

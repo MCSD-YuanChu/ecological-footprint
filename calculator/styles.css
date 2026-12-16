@@ -325,18 +325,37 @@ a { color: var(--brand); text-underline-offset: 2px; } a:hover { color: var(--br
 .fd-playback { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-left: auto; }
 .fd-motion-note { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
 .fd-film-box .disclosure-body { justify-items: stretch; }
-.fd-film { display: block; width: 100%; max-width: 42rem; height: auto; margin-inline: auto; overflow: hidden; background: #f7f5ed; border: 1px solid var(--line); border-radius: var(--r-md); }
+.fd-film { display: block; width: 100%; max-width: 100%; height: auto; margin-inline: auto; overflow: hidden; background: #f7f5ed; border: 1px solid var(--line); border-radius: var(--r-md); }
 .fd-film-fallback { margin: 0; padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); color: var(--ink-2); background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
+.fd-film-mobile { display: none; margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.fd-film-mobile strong { color: var(--ink); }
+.fd-film-food { --fd-c: var(--c-food); } .fd-film-housing { --fd-c: var(--c-housing); } .fd-film-transport { --fd-c: var(--c-transport); }
+.fd-film-panel, .fd-film-card-bg { fill: #fffdf6; fill-opacity: .95; stroke-width: 1.5; }
+.fd-film-panel { stroke: #1b7a50; } .fd-film-card-bg { stroke: var(--fd-c); }
+.fd-film-dot { fill: var(--fd-c); }
+.fd-film-leader path { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.fd-film-leader-halo { stroke: #fffdf6; stroke-width: 5.5; stroke-opacity: .9; } .fd-film-leader-line { stroke: var(--fd-c); stroke-width: 2.4; }
+.fd-film-pin-dot { fill: var(--fd-c); stroke: #fffdf6; stroke-width: 2.5; }
+.fd-film-pulse { fill: none; stroke: var(--fd-c); stroke-width: 2; opacity: 0; }
+.fd-film-pin-dot, .fd-film-pulse { transform-box: fill-box; transform-origin: center; }
 .fd-film-bar-fill { transform-box: fill-box; transform-origin: left center; }
 .fd-film-box[open] .fd-film-bar-fill { animation: fd-film-bar-grow .9s var(--ease) both; animation-delay: var(--fd-delay, 0ms); }
 .fd-film-box[open] .fd-film-reveal { animation: fd-film-reveal .6s var(--ease) both; animation-delay: var(--fd-delay, 0ms); }
+.fd-film-box[open] .fd-film-pin-dot { animation: fd-film-pop .4s var(--ease) both; animation-delay: var(--fd-delay, 0ms); }
+.fd-film-box[open] .fd-film-pulse { animation: fd-film-pulse 1.4s ease-out 3 both; animation-delay: var(--fd-delay, 0ms); }
+.fd-film-box[open] .fd-film-leader path { animation: fd-film-draw .5s var(--ease) both; animation-delay: calc(var(--fd-delay, 0ms) + 80ms); }
+.fd-film-box[open] .fd-film-card { animation: fd-film-reveal .6s var(--ease) both; animation-delay: calc(var(--fd-delay, 0ms) + 250ms); }
 @keyframes fd-film-bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes fd-film-reveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fd-film-pop { from { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.25); } to { opacity: 1; transform: scale(1); } }
+@keyframes fd-film-pulse { from { opacity: .85; transform: scale(.7); } to { opacity: 0; transform: scale(2.3); } }
+@keyframes fd-film-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .fd-film-box[open] .fd-film-bar-fill, .fd-film-box[open] .fd-film-reveal { animation: none; }
+  .fd-film-box[open] .fd-film-bar-fill, .fd-film-box[open] .fd-film-reveal, .fd-film-box[open] .fd-film-pin-dot, .fd-film-box[open] .fd-film-pulse, .fd-film-box[open] .fd-film-leader path, .fd-film-box[open] .fd-film-card { animation: none; }
 }
 @media (max-width: 47.5rem) {
-  .fd-mobile-result { display: block; }
+  .fd-mobile-result, .fd-film-mobile { display: block; }
+  .fd-film-box .fd-film { width: calc(100% + 2 * var(--sp-4)); max-width: none; margin-inline: calc(-1 * var(--sp-4)); border-inline: 0; border-radius: 0; }
   .fd-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fd-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
   .fd-playback { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; margin-left: 0; }

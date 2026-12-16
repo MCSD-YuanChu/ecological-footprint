@@ -7,7 +7,7 @@ const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const PARAMS_VERSION = '2026.12.15.2';
-const APP_VERSION = '2026.12.16.11';
+const APP_VERSION = '2026.12.16.12';
 const DEVTOOLS = process.env.EF_DEVTOOLS || `http://127.0.0.1:${process.env.EF_DEBUG_PORT || 9222}`;
 const FD_NAMES = ['建设用地', '碳足迹', '林地', '草地', '耕地', '渔业用地'];
 const FD_SCOPE = '完整生态足迹的六类组成示意，不是你的可核算足迹；图中区域大小只作示意，不代表比例。';
@@ -242,7 +242,7 @@ async function main() {
         text: q('fd-step-text').textContent, live: q('fd-step-text').getAttribute('aria-live'), count: q('fd-count').textContent, play: q('fd-play').textContent.trim(),
         playing: card.classList.contains('is-playing'), prevDisabled: q('fd-prev').disabled,
         conceptNoValues: EF.footprintDiagram.ITEMS.every((it) => !/%|gha/.test(it.name + it.desc)) && !/%|gha/.test(q('fd-caption').textContent),
-        film: { tag: film.tagName.toLowerCase(), inDetails: !!filmBox, open: !!(filmBox && filmBox.open), state: film.dataset.filmState, viewBox: film.getAttribute('viewBox'), illustration: film.querySelector('[data-role=fd-film-illustration]').getAttribute('href'), summary: filmBox ? filmBox.querySelector('summary').textContent.trim() : '' } };
+        film: { tag: film.tagName.toLowerCase(), inDetails: !!filmBox, open: !!(filmBox && filmBox.open), state: film.dataset.filmState, viewBox: film.getAttribute('viewBox'), illustration: film.querySelector('[data-role=fd-film-illustration]').getAttribute('href'), imageBox: ['x', 'y', 'width', 'height'].map((a) => film.querySelector('[data-role=fd-film-illustration]').getAttribute(a)), overlay: { exists: !!film.querySelector('[data-role=fd-film-overlay]'), totalInOverlay: !!film.querySelector('[data-role=fd-film-overlay] [data-role=fd-film-total]'), modulesInOverlay: ['food', 'housing', 'transport'].every((id) => !!film.querySelector('[data-role=fd-film-overlay] [data-role=fd-film-module-' + id + ']')) }, summary: filmBox ? filmBox.querySelector('summary').textContent.trim() : '' } };
     })()`);
     assert.strictEqual(fd.total, 1, '结果页应只有一张生态足迹示意图');
     assert.ok(fd.before && fd.after, '图解卡应位于“自己算的足迹由哪些部分构成？”之后、“没有算的部分（不估算）”之前');
@@ -255,7 +255,7 @@ async function main() {
     assert.ok(fd.conceptNoValues, '六类释义与范围说明不应出现百分比或 gha 数值；数值应在图解和动画内');
     const fdData = await evaluate(`(() => { ${fdQ} return ${fdResult}; })()`);
     checkFdResult(fdData, { total: '0.820', planets: '0.55', largest: '食物', modules: [['食物', '0.582 gha', '70.9%'], ['家庭能源', '0.238 gha', '29.1%'], ['出行', '0.000 gha', '0.0%']] }, '默认输入');
-    assert.deepStrictEqual({ tag: fd.film.tag, inDetails: fd.film.inDetails, open: fd.film.open, state: fd.film.state, viewBox: fd.film.viewBox, illustration: fd.film.illustration }, { tag: 'svg', inDetails: true, open: false, state: 'paused', viewBox: '0 0 800 900', illustration: 'assets/ecological-footprint-diagram.png' }, '动画应是含原图的 SVG，并在折叠时暂停');
+    assert.deepStrictEqual({ tag: fd.film.tag, inDetails: fd.film.inDetails, open: fd.film.open, state: fd.film.state, viewBox: fd.film.viewBox, illustration: fd.film.illustration, imageBox: fd.film.imageBox, overlay: fd.film.overlay }, { tag: 'svg', inDetails: true, open: false, state: 'paused', viewBox: '0 0 960 640', illustration: 'assets/ecological-footprint-diagram.png', imageBox: ['0', '0', '960', '640'], overlay: { exists: true, totalInOverlay: true, modulesInOverlay: true } }, '动画应是含原图与图内数据层的 SVG，并在折叠时暂停');
     assert.ok(fd.film.summary.includes('动画短片'));
     const fdThird = await evaluate(`(async () => { ${fdQ} q('fd-step-2').click(); await new Promise((r) => setTimeout(r, 150)); return { text: q('fd-step-text').textContent, count: q('fd-count').textContent, current: q('fd-step-2').getAttribute('aria-current'), others: [0, 1, 3, 4, 5].filter((i) => q('fd-step-' + i).hasAttribute('aria-current')).length, spot: q('fd-spot-2').classList.contains('is-current'), spots: card.querySelectorAll('.fd-spot.is-current').length, land: card.dataset.current }; })()`);
     assert.deepStrictEqual(fdThird, { text: '林地：表示生产木材、纸浆、薪柴等林木产品所需的林地面积。', count: '3 / 6', current: 'step', others: 0, spot: true, spots: 1, land: 'forest' }, '点第 3 类后文案、计数与高亮应同步');
@@ -285,6 +285,7 @@ async function main() {
     await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
     const fdCalm = await evaluate(`(async () => { ${fdQ} const s = { playDisabled: q('fd-play').disabled, note: !q('fd-motion-note').hidden }; q('fd-replay').click(); s.afterReplay = ${fdState}; q('fd-step-4').click(); s.text = q('fd-step-text').textContent; s.count = q('fd-count').textContent; await new Promise((r) => setTimeout(r, 300)); s.running = EF.footprintDiagram.running(); const box = q('fd-film-box'); box.open = true; await new Promise((r) => setTimeout(r, 150)); s.filmState = q('fd-film-svg').dataset.filmState; box.open = false; return s; })()`);
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
     assert.deepStrictEqual(fdCalm, { playDisabled: true, note: true, afterReplay: { count: '1 / 6', play: '播放六类图解', playing: false, running: 0 }, text: '耕地：表示用来种植人类消费的作物、油料、橡胶以及生产牲畜饲料等农产品所需的农田面积。', count: '5 / 6', running: 0, filmState: 'static' }, '减少动态效果时不自动播放，动画直接显示最终数据');
     let fdFilm = 'pending';
     const film = await evaluate(`(async () => {
@@ -293,14 +294,14 @@ async function main() {
       await sleep(120);
       const start = { state: f.dataset.filmState, illustration: f.querySelector('[data-role=fd-film-illustration]').getAttribute('href'), total: f.querySelector('[data-role=fd-film-total]').textContent };
       for (let i = 0; i < 80 && f.dataset.filmState !== 'complete'; i++) await sleep(100);
-      const end = { state: f.dataset.filmState, total: f.querySelector('[data-role=fd-film-total]').textContent, planets: f.querySelector('[data-role=fd-film-planets]').textContent, largest: f.querySelector('[data-role=fd-film-largest]').textContent, modules: ['food', 'housing', 'transport'].map((id) => [f.querySelector('[data-role=fd-film-gha-' + id + ']').textContent, f.querySelector('[data-role=fd-film-share-' + id + ']').textContent]), bars: ['food', 'housing', 'transport'].map((id) => f.querySelector('[data-role=fd-film-bar-' + id + ']').getAttribute('width')) };
+      const end = { state: f.dataset.filmState, total: f.querySelector('[data-role=fd-film-total]').textContent, planets: f.querySelector('[data-role=fd-film-planets]').textContent, largest: f.querySelector('[data-role=fd-film-largest]').textContent, modules: ['food', 'housing', 'transport'].map((id) => [f.querySelector('[data-role=fd-film-gha-' + id + ']').textContent, f.querySelector('[data-role=fd-film-share-' + id + ']').textContent]), bars: ['food', 'housing', 'transport'].map((id) => f.querySelector('[data-role=fd-film-bar-' + id + ']').getAttribute('width')), overlayInside: (() => { const o = f.querySelector('[data-role=fd-film-overlay]').getBoundingClientRect(), r = f.getBoundingClientRect(); return o.left >= r.left - 2 && o.right <= r.right + 2 && o.top >= r.top - 2 && o.bottom <= r.bottom + 2; })() };
       box.open = false;
       await sleep(100);
       return { start, end, closed: f.dataset.filmState };
     })()`);
     assert.ok(['playing', 'complete'].includes(film.start.state), '动画打开后应开始播放：' + JSON.stringify(film));
-    assert.deepStrictEqual({ state: film.end.state, total: film.end.total, planets: film.end.planets, largest: film.end.largest, modules: film.end.modules }, { state: 'complete', total: '0.820', planets: '0.55', largest: '食物', modules: [['0.582 gha', '70.9%'], ['0.238 gha', '29.1%'], ['0.000 gha', '0.0%']] }, '动画播放结束后应显示当前结果');
-    assert.deepStrictEqual(film.end.bars, fdData.bars.map(([, width]) => (width * 354 / 454).toFixed(2)), '动画条宽应使用与图解相同的真实占比');
+    assert.deepStrictEqual({ state: film.end.state, total: film.end.total, planets: film.end.planets, largest: film.end.largest, modules: film.end.modules, overlayInside: film.end.overlayInside }, { state: 'complete', total: '0.820', planets: '0.55', largest: '食物', modules: [['0.582 gha', '70.9%'], ['0.238 gha', '29.1%'], ['0.000 gha', '0.0%']], overlayInside: true }, '动画播放结束后应在图内显示当前结果');
+    assert.deepStrictEqual(film.end.bars, fdData.bars.map(([, width]) => (width * 90 / 454).toFixed(2)), '动画条宽应使用与图解相同的真实占比');
     assert.strictEqual(film.start.illustration, 'assets/ecological-footprint-diagram.png');
     assert.strictEqual(film.closed, 'paused', '关闭动画后应暂停并重置');
     fdFilm = film.end.state;
