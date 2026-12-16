@@ -657,8 +657,10 @@ async function main() {
     const pHigh = await evaluate(`__efTest.kpi('#personal-result')`);
     assert.ok(pHigh > pTotal, '提高肉类消费应提高足迹');
     await evaluate(`__efTest.choose('家庭用电口径', 'actual'); true`); await sleep(200);
-    const emptyMeter = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.by_module.housing.electricity_kWh, r.missing.includes('electricity'), r.by_module.housing.assumed_fuels.length, r.planets, r.overshoot_day_of_year])`);
-    assert.deepStrictEqual(emptyMeter, [null, true, 3, null, null]);
+    const emptyMeter = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.by_module.housing.electricity_kWh, r.missing.includes('electricity'), r.by_module.housing.assumed_fuels.length, r.planets, r.overshoot_day_of_year, r.total_gha, r.direct.gha, r.allocation.applied_gha, r.pressure.pressure_ratio])`);
+    assert.deepStrictEqual(emptyMeter, [null, true, 3, null, null, null, null, null, null]);
+    const missingMeterPrint = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return document.querySelector('#print-area .kpi-v').textContent; })()`);
+    assert.strictEqual(missingMeterPrint, '—');
     assert.ok((await evaluate(`__efTest.text('#personal-result')`)).includes('待补数据'), '居住能源缺项时地球当量和超载日应待补');
     await evaluate(`__efTest.set('家庭年用电量', 6000); __efTest.choose('食物数据来源', 'detailed'); true`); await sleep(200);
     await evaluate(`(() => { ['粮食（原粮）', '肉类'].forEach((name, i) => { const row = document.querySelector('#personal-form tr[data-product="' + name + '"]'); if (!row) throw new Error('找不到食品：' + name); const el = row.querySelector('input'); el.value = String([100, 20][i]); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('blur')); }); return true; })()`); await sleep(300);
@@ -669,6 +671,13 @@ async function main() {
       return [blank.amount, zero.amount, cleared.amount, national.amount, national.source, window.EF.app.results().personal.result.by_module.food.items[0].amount];
     })()`);
     assert.deepStrictEqual(triState, [null, 0, null, 15.1, 'national', 100]);
+    const missingTransit = await evaluate(`(() => {
+      const read = () => window.EF.app.results().personal.result;
+      for (const label of ['轨道交通', '高铁', '民航']) __efTest.set(label, 0);
+      const partial = read(); __efTest.set('公交', 0); const complete = read();
+      return [partial.total_gha, partial.missing.includes('transport.bus_pkm'), partial.pressure.pressure_ratio, complete.total_gha > 0, complete.options.oceanMode];
+    })()`);
+    assert.deepStrictEqual(missingTransit, [null, true, null, true, 'account']);
     const pDetailed = await evaluate(`({ text: __efTest.text('#personal-result'), total: __efTest.kpi('#personal-result') })`);
     assert.ok(pDetailed.text.includes('食物（清单法）') && pDetailed.text.includes('参数快照'));
     assert.ok(pDetailed.total > 0);
