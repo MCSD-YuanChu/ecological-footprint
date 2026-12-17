@@ -32,7 +32,7 @@ const FUEL_IDS_WITH_NCV = P.FUELS.filter((f) => f.ncvEntry.value !== null).map((
 function genClassroomInput(r) {
   return {
     area: pick(r, ['national', 'urban', 'rural']),
-    meat: uniform(r, 0, 3), animal: uniform(r, 0, 3), plant: uniform(r, 0, 3),
+    ...Object.fromEntries(CR.FOOD_ITEMS.map((f) => [f.key, uniform(r, 0, 3)])),
     commute: pick(r, ['walk', 'bus', 'rail', 'gasoline', 'ev']),
     distanceKm: uniform(r, 0, 100), schoolDays: uniform(r, 0, 366), occupants: randInt(r, 1, 8),
     monthlyKWh: uniform(r, 0, 5000), householdSize: randInt(r, 1, 15), homeNights: uniform(r, 0, 7),
@@ -265,7 +265,7 @@ test('隐式不变量 [等价性]：classroom 可核算足迹与 personalFootpri
     near(fast.modules[1].gha, p.by_module.housing.gha, 1e-4, 'housing');
     near(fast.modules[2].gha, p.by_module.transport.gha, 1e-4, 'transport');
     assert.strictEqual(fast.national_reference.gha, P.value('acct.china.2023.efc_percapita'));
-    assert.strictEqual(fast.unaccounted.length, 4);
+    assert.strictEqual(fast.unaccounted.length, 5);
     const json = JSON.parse(JSON.stringify(fast));
     assert.ok(!('personal' in json) && !('estimates' in json));
   }

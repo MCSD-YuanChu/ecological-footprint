@@ -6,6 +6,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const D = require('../src/footprint_diagram.js');
 const K = require('../src/classroom.js');
+// 示意图摘要的固定数值按全国居民参照核对（课堂默认参照已改为城镇居民）
+const NAT = { ...K.DEFAULTS, area: 'national' };
 
 const ROOT = path.join(__dirname, '..');
 const FROZEN_SHA256 = '2379eb0fd2243c3e1860665de07452b02fbab3d59cb812f47b361a39f3cc4ea7';
@@ -38,7 +40,7 @@ test('生态足迹示意图：六类释义保持概念性，结果边界明确�
     assert.ok(!/你|可核算|gha/.test(it.desc), '释义不应指向学生结果：' + it.name);
   }
   assert.ok(!/[0-9０-９%％]/.test(D.SCOPE_NOTE + D.IMAGE.alt));
-  assert.strictEqual(D.RESULT_SCOPE, '只含你填写并能复算的项目，不是完整生态足迹；图上的六类数值和活动构成是同一批贡献的两种分法，不能相加，也不能与六类地类的概念示意相加。');
+  assert.strictEqual(D.RESULT_SCOPE, '只含页面设置和固定默认值中能按公式复算的项目，不是完整生态足迹；图上的六类数值和活动构成是同一批贡献的两种分法，不能相加，也不能与六类地类的概念示意相加。');
   assert.ok(!/[0-9０-９%％]|3\.57|全国/.test(D.RESULT_SCOPE), '结果说明不应写死数值或引入全国参照');
   assert.strictEqual(D.SCALE_NOTE, '比例说明：图中六块区域的大小不按比例；六类数字标签大小固定，只写数值；只有活动构成卡里的短条长度按数值比例绘制。');
   assert.ok(!/[0-9０-９%％]/.test(D.SCALE_NOTE) && D.SCALE_NOTE.includes('不按比例') && D.SCALE_NOTE.includes('按数值比例'), '图解应同时写明哪些按比例、哪些不按比例');
@@ -58,22 +60,22 @@ test('生态足迹示意图：原图为冻结版本 1536×1024，各类高亮框
 
 test('生态足迹示意图：在 Node 中只提供数据与结果摘要，摘要随 ClassroomResult 变化，构建 DOM 时明确报错', () => {
   const pick = (s) => ({ direct: s.direct, planets: s.planets, largest: s.largest, headline: s.headline, modules: s.modules.map((m) => [m.id, m.name, m.gha, m.share]) });
-  const base = K.calculate(K.DEFAULTS), PENDING = [['wood', '木材纸品', '—', '—'], ['land', '住房占地', '—', '—']];
+  const base = K.calculate(NAT), PENDING = [['wood', '木材纸品', '—', '—'], ['land', '住房占地', '—', '—']];
   assert.deepStrictEqual([base.direct_gha, base.planets], [0.8199, 0.5540]);
   assert.deepStrictEqual(pick(D.summarize(base)), { direct: '0.820', planets: '0.55', largest: '食物', headline: '可核算足迹 0.820 gha/年 · 0.55 个地球当量', modules: [['food', '食物', '0.582', '70.9%'], ['housing', '家庭能源', '0.238', '29.1%'], ['transport', '出行', '0.000', '0.0%'], ...PENDING] });
   assert.deepStrictEqual(D.summarize(base).lands.map((l) => [l.id, l.tag, l.status]), [['crop', '0.220 gha', 'known'], ['forest', '待补', 'missing'], ['grazing', '0.176 gha', 'known'], ['fishing', '0.185 gha', 'known'], ['built', '待补', 'missing'], ['carbon', '0.238 gha', 'known']], '六类标签直接来自 ClassroomResult.six');
   assert.strictEqual(D.summarize(base).lands[4].text, '待补（住房实际占地未填写）');
   assert.strictEqual(D.summarize(base).complete, false);
-  const partial = D.summarize(K.calculate({ ...K.DEFAULTS, timberM3: 0.05, paperKg: 3 })).lands[1];
+  const partial = D.summarize(K.calculate({ ...NAT, timberM3: 0.05, paperKg: 3 })).lands[1];
   assert.deepStrictEqual([partial.tag, partial.text], ['0.032+待补', '已知 0.032 gha，另有待补（纸品缺换算系数）']);
   assert.strictEqual(D.summarize({ modules: [] }).lands, null, '没有六类字段的旧快照仍可摘要');
   D.summarize(base).modules.forEach((m, i) => { assert.strictEqual(m.ratio, base.modules[i].share ?? 0, '构成条宽度应直接来自 share，待补组为 0 宽：' + m.name); });
   const baseSummary = D.summarize(base);
   assert.deepStrictEqual([baseSummary.directValue, baseSummary.planetsValue], [base.direct_gha, base.planets], '动画数字应从当前结果的原始数值生成');
   assert.deepStrictEqual(baseSummary.modules.map((m) => [m.ghaValue, m.shareValue]), base.modules.map((m) => [m.gha, m.share]), '三项原始数值应直接来自当前结果');
-  const noMeat = K.calculate({ ...K.DEFAULTS, meat: 0 });
+  const noMeat = K.calculate({ ...NAT, meat: 0 });
   assert.deepStrictEqual(pick(D.summarize(noMeat)), { direct: '0.662', planets: '0.45', largest: '食物', headline: '可核算足迹 0.662 gha/年 · 0.45 个地球当量', modules: [['food', '食物', '0.424', '64.0%'], ['housing', '家庭能源', '0.238', '36.0%'], ['transport', '出行', '0.000', '0.0%'], ...PENDING] }, '摘要应随输入重新计算，而不是常量');
-  const car = K.calculate({ ...K.DEFAULTS, commute: 'gasoline', distanceKm: 20, occupants: 1 }), carSummary = D.summarize(car);
+  const car = K.calculate({ ...NAT, commute: 'gasoline', distanceKm: 20, occupants: 1 }), carSummary = D.summarize(car);
   assert.strictEqual(carSummary.largest, car.largest.name);
   assert.strictEqual(carSummary.direct, car.direct_gha.toFixed(3));
   assert.strictEqual(carSummary.modules[2].gha, car.modules[2].gha.toFixed(3));
