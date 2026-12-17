@@ -193,7 +193,7 @@
       });
     }
     const elecLevel = Classroom.electricityLevel(s.monthlyKWh);
-    if (elecLevel.id === 'high' || elecLevel.id === 'very-high') {
+    if (elecLevel.id === 'high' || elecLevel.id === 'heavy') {
       tips.push({
         id: 'power',
         priority: 'high',
@@ -265,7 +265,7 @@
   const CITY_POLICY_PRESETS = Object.freeze([
     Object.freeze({ id: 'baseline', label: '现状基准', personal: null, policy: { cleanEnergyPct: 0, industrySavePct: 0, landRecyclePct: 0, ecoRestorePct: 0 } }),
     Object.freeze({ id: 'personal-only', label: '仅个人极致低碳', personal: { grain: 0.5, vegetables: 1, fruit: 0.5, meat: 0, fish: 0, commute: 'walk', longMode: 'none', monthlyKWh: 125, monthlyWaterM3: 8 }, policy: { cleanEnergyPct: 0, industrySavePct: 0, landRecyclePct: 0, ecoRestorePct: 0 } }),
-    Object.freeze({ id: 'city-combo', label: '个人 + 城市综合转型', personal: { grain: 1, vegetables: 1, fruit: 1, meat: 0.5, fish: 0.5, commute: 'rail', longMode: 'rail', monthlyKWh: 187, monthlyWaterM3: 12 }, policy: { cleanEnergyPct: 65, industrySavePct: 40, landRecyclePct: 30, ecoRestorePct: 20 } })
+    Object.freeze({ id: 'city-combo', label: '个人 + 城市综合转型', personal: { grain: 1, vegetables: 1, fruit: 1, meat: 0.5, fish: 0.5, commute: 'rail', longMode: 'hsr', monthlyKWh: 187, monthlyWaterM3: 12 }, policy: { cleanEnergyPct: 65, industrySavePct: 40, landRecyclePct: 30, ecoRestorePct: 20 } })
   ]);
   function normalizeCityPolicy(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};

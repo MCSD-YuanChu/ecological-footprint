@@ -116,7 +116,6 @@
       const s25 = E.getModernSectorShares('year2025');
       const efPieCard = U.card({
         title: '2003 年长汀生态足迹占比',
-        
         icon: 'layers',
         class: 'econ-card'
       }, [
@@ -129,7 +128,6 @@
       ]);
       const sectorPieCard = U.card({
         title: '2025 年长汀三次产业结构占比',
-        
         icon: 'compass',
         class: 'econ-card'
       }, [

@@ -325,9 +325,9 @@
       ]));
     }
     function resetAll() {
-      const before = restore(committedInput), next = restore(null);
+      const before = cloneInput(), next = restore(null);
       input = { ...next.input, policy: { ...Simple.DEFAULT_CITY_POLICY } }; residentsError = null; renderForm(); refreshNow();
-      notify('已恢复默认设置。', { action: { label: '撤销', run: () => { input = before.input; residentsError = null; renderForm(); refreshNow(); } } });
+      notify('已恢复默认设置。', { action: { label: '撤销', run: () => { input = before; residentsError = null; renderForm(); refreshNow(); } } });
     }
 
     const partValues = (part) => el('dl', { class: 'srg-mini' }, [el('div', null, [el('dt', { text: '人均' }), el('dd', null, [el('strong', { text: fmt(part.per_capita, 3) }), ' gha/年'])]), el('div', null, [el('dt', { text: '全市' }), el('dd', null, [el('strong', { text: ghaText(part.gha) }), ' gha/年'])])]);

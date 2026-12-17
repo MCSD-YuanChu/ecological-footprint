@@ -44,4 +44,4 @@
 - `calculator/src/simple_regional_ui.js` & `calculator/src/footprint_diagram.js`：上下单页布局，居民生活与城市基础单行滑杆纵向合并；左侧放大使用生态足迹示意图展示六类 EF vs BC 供需对照，右侧上下叠放全市能源饼图与生态赤字来源饼图；去掉底部估算说明与黄框。
 - `calculator/src/pages/economy_page.js`：纯 SVG 饼图（去「饼图」二字）、同类指标分组柱状图与底部大字结论、顺滑可拖动万元 GDP 探究器与赤字超限警示、放大加粗「推断：……」结论、全宽放大「过去 vs. 现在」与「发展建议」重点板块。
 - `calculator/src/app.js`、`calculator/src/app_shell.js`、`calculator/styles.css`：顶栏新增纯字体缩放滑杆（`--font-scale`，`85%`–`180%`，默认 `150%`），不触发浏览器整体缩放，容器自适应换行与撑高；投屏宽幅去留白。
-- `calculator/tests/changting_economy.test.js`：新增简略个人/区域、长汀经济分析、万元 GDP 探究器、城市政策转型与生态赤字超限警示测试，全量测试共 208 项全部通过。
+- `calculator/tests/changting_economy.test.js`：新增简略个人/区域、长汀经济分析、万元 GDP 探究器、城市政策转型与生态赤字超限警示测试，全量测试共 210 项全部通过。

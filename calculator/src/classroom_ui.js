@@ -153,11 +153,11 @@
     }
 
     const POWER_SCENE_TEXT = {
-      low: '很少开空调或电暖器，大功率电器用得少',
-      light: '偶尔开空调或电暖器，日常家电使用适中',
+      light: '很少开空调或电暖器，大功率电器用得少',
+      low: '偶尔开空调或电暖器，日常家电使用适中',
       medium: '夏冬两季常开空调，正常使用热水器与家电',
       high: '空调、电暖器或电热水器经常长时间开启',
-      very_high: '多台空调或电暖器长时间开，大功率电器多'
+      heavy: '多台空调或电暖器长时间开，大功率电器多'
     };
     function energyFields() {
       const powerCtrl = optionGroup('monthlyKWh', '家庭用电档位（3 人户参考）', LEVELS.map((l) => ({

@@ -81,7 +81,7 @@ accounts_2026 → params_registry → params facade
 
 ## 6. 路由、存档与版本
 
-六个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/cases`、`#/params`、`#/about`。`app_shell.js` 按偏好 `edition` 显示简略版（个人、区域）或详细版（另含个人研究版、算例复现、参数库、说明）；个人和区域容器分别挂载 `[data-edition-view]` 两个独立视图，切换后重新发布当前可见视图快照。直接打开详细版页面的 hash 时自动切到详细版。顶栏只保留版本切换，导出与打印通过 `EF.app.exportResult()`、`EF.app.printResult()` 脚本接口读取同一快照。详细课堂分区保存 `{ v: 2, input }`，恢复时只取界面可调字段，其余按默认值。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`、`observations`、`simplePersonal`、`simpleRegional`；简略输入与详细输入互不覆盖。`regionalScale`、`period` 与实测日开关 `personalObserved`、`regionalObserved` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
+七个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/economy`、`#/cases`、`#/params`、`#/about`。`app_shell.js` 按偏好 `edition` 显示简略版（个人、区域、经济）或详细版（另含个人研究版、算例复现、参数库、说明）；个人和区域容器分别挂载 `[data-edition-view]` 两个独立视图，切换后重新发布当前可见视图快照。直接打开详细版页面的 hash 时自动切到详细版。顶栏只保留版本切换，导出与打印通过 `EF.app.exportResult()`、`EF.app.printResult()` 脚本接口读取同一快照。详细课堂分区保存 `{ v: 2, input }`，恢复时只取界面可调字段，其余按默认值。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`、`observations`、`simplePersonal`、`simpleRegional`；简略输入与详细输入互不覆盖。`regionalScale`、`period` 与实测日开关 `personalObserved`、`regionalObserved` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
 
 - 界面版本：`calculator/package.json`、`src/version.js`；`src/app.js` 使用版本模块，`tools/browser_check.cjs` 读取 `package.json`，测试防止漂移。
 - 参数版本：`src/params_registry.js` 的 `VERSION`、浏览器检查与文档同步。
