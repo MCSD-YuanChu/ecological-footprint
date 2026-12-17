@@ -7,7 +7,7 @@
 
   const SCOPE_NOTE = '完整生态足迹的六类组成示意，不是你的可核算足迹；图中区域大小只作示意，不代表比例。';
   const IMAGE = Object.freeze({ src: 'assets/ecological-footprint-diagram.png', width: 1536, height: 1024, alt: '生态足迹示意图：六类组成，面积不按比例。图中依次标注建设用地、碳足迹、林地、草地、耕地和渔业用地及其释义。' });
-  const RESULT_SCOPE = '只含你填写并能复算的项目，不是完整生态足迹；图上的六类数值和活动构成是同一批贡献的两种分法，不能相加，也不能与六类地类的概念示意相加。';
+  const RESULT_SCOPE = '只含页面设置和固定默认值中能按公式复算的项目，不是完整生态足迹；图上的六类数值和活动构成是同一批贡献的两种分法，不能相加，也不能与六类地类的概念示意相加。';
   const SCALE_NOTE = '比例说明：图中六块区域的大小不按比例；六类数字标签大小固定，只写数值；只有活动构成卡里的短条长度按数值比例绘制。';
   const RESULT_LIVE = '随你的输入重新计算';
   const IDLE_NOTE = '点“播放动画”：先依次认识六类组成和你的各类数值，最后把你的活动构成标到图上。';
@@ -36,6 +36,10 @@
   const TAG = Object.freeze({ width: 104, height: 26 });
   const SCENES = Object.freeze([...ITEMS.map((it) => it.id), 'result']);
   const STEP_MS = 3000;
+  // 简略版紧凑图：保留原图标签框的绿色标题（约占图高 HEAD 百分比），用卡片盖住下方释义，改写当前占比
+  const COMPACT = Object.freeze({ head: 5.6, side: 0.3, bottom: 0.45 });
+  const COMPACT_NOTE = '百分比为各类占你估算总足迹的比例；图中区域大小只作示意，不按比例。';
+  const LAND_COLORS = Object.freeze({ built: '#8a6d4f', carbon: '#6b7a8f', forest: '#2f7d4f', grazing: '#9cbf5a', crop: '#c59b3c', fishing: '#4f8fc9' });
   const RING_PAD = [1, 1.6];
   const GLYPHS = { play: '<path d="M8 5.5v13l10.5-6.5z"/>', pause: '<path d="M9 5.5v13M15 5.5v13"/>' };
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -80,10 +84,25 @@
     };
   }
 
-  /** opts.result：当前 ClassroomResult，提供时把结果画进动画；opts.stepMs：播放时每类停留的毫秒数，默认 STEP_MS */
+  /** 紧凑图的覆盖卡位置：原标签框去掉标题后的释义区域，单位与 box 相同（图宽或图高的百分比） */
+  const compactBody = (box) => { const [l, t, w, h] = box; return [l + COMPACT.side, t + COMPACT.head, w - 2 * COMPACT.side, h - COMPACT.head - COMPACT.bottom]; };
+
+  /** result：带 total_gha 与 by_land[地类].total_gha / share 的估算结果（如简略版个人结果）；只格式化，不重新计算占比。没有六类时返回 null */
+  function compactSummary(result) {
+    if (!result || !result.by_land || typeof result.by_land !== 'object') return null;
+    const { fmt, pct } = (root && root.EF && root.EF.ui) || PLAIN_FORMAT;
+    const lands = ITEMS.map((it) => {
+      const row = result.by_land[it.id] || null, gha = row && isNum(row.total_gha) ? row.total_gha : null, share = row && isNum(row.share) ? row.share : null;
+      return { id: it.id, name: it.name, ghaValue: gha, shareValue: share, gha: gha === null ? '—' : `${fmt(gha, 3)} gha`, share: pct(share, 1), ratio: share === null ? 0 : Math.max(0, Math.min(1, share)) };
+    });
+    return { total: fmt(result.total_gha, 3), totalValue: isNum(result.total_gha) ? result.total_gha : null, lands };
+  }
+
+  /** opts.result：当前 ClassroomResult，提供时把结果画进动画；opts.stepMs：播放时每类停留的毫秒数，默认 STEP_MS；opts.variant 为 'compact' 时改画静态紧凑图（需要 compactSummary 能读的结果） */
   function make(opts = {}) {
     const doc = root && root.document, U = root && root.EF && root.EF.ui;
     if (!doc || !U) throw new Error('footprintDiagram.make() 需要浏览器 DOM 和 EF.ui');
+    if (opts.variant === 'compact') return makeCompact(doc, U, opts);
     const { el, icon } = U, stepMs = opts.stepMs > 0 ? opts.stepMs : STEP_MS, summary = summarize(opts.result);
     const scenes = summary ? SCENES : SCENES.slice(0, ITEMS.length);
     const glyph = (name) => { const s = el('span', { class: 'icon', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[name]}</svg>`; return s; };
@@ -308,7 +327,47 @@
     show(-1); syncButtons();
     return node;
   }
+  /** 简略版静态紧凑图：不播放动画、不显示六类释义，把各类当前占比写在原释义位置 */
+  function makeCompact(doc, U, opts) {
+    const { el } = U, summary = compactSummary(opts.result), sx = VIEW.width / 100, sy = VIEW.height / 100;
+    const S = (tag, attrs, kids) => {
+      const n = doc.createElementNS(SVG_NS, tag);
+      for (const k in attrs || {}) { const v = attrs[k]; if (v == null || v === false) continue; if (k === 'text') n.textContent = v; else n.setAttribute(k, String(v)); }
+      (kids || []).forEach((c) => { if (c) n.appendChild(c); });
+      return n;
+    };
+    const landOf = (id) => (summary ? summary.lands.find((l) => l.id === id) : null);
+    const cards = ITEMS.map((it) => {
+      const land = landOf(it.id), [bl, bt, bw, bh] = compactBody(it.box), x = bl * sx, y = bt * sy, w = bw * sx, h = bh * sy, r = 12;
+      const tall = h >= 70, size = tall ? Math.min(36, h * 0.4) : 26, barH = 6, block = tall ? size + 27 + barH : size + 6 + barH;
+      const top = y + (h - block) / 2, base = top + size * 0.82, barY = top + block - barH, track = w - 28;
+      return S('g', { class: 'fd-c-card', 'data-role': 'fd-c-' + it.id, 'data-land': it.id }, [
+        S('path', { class: 'fd-c-bg', d: `M${x.toFixed(1)} ${y.toFixed(1)}H${(x + w).toFixed(1)}V${(y + h - r).toFixed(1)}Q${(x + w).toFixed(1)} ${(y + h).toFixed(1)} ${(x + w - r).toFixed(1)} ${(y + h).toFixed(1)}H${(x + r).toFixed(1)}Q${x.toFixed(1)} ${(y + h).toFixed(1)} ${x.toFixed(1)} ${(y + h - r).toFixed(1)}Z` }),
+        S('text', { x: (x + 14).toFixed(1), y: base.toFixed(1), class: 'fd-num fd-c-share', 'data-role': 'fd-c-share-' + it.id, 'font-size': size.toFixed(1), 'font-weight': 800, text: land ? land.share : '—' }),
+        S('text', { x: (tall ? x + 14 : x + w - 14).toFixed(1), y: (tall ? top + size + 17 : base).toFixed(1), class: 'fd-num fd-c-gha', 'text-anchor': tall ? 'start' : 'end', 'font-size': 17, text: land ? land.gha : '—' }),
+        S('rect', { class: 'fd-c-track', x: (x + 14).toFixed(1), y: barY.toFixed(1), width: track.toFixed(1), height: barH, rx: barH / 2 }),
+        S('rect', { class: 'fd-c-fill', 'data-share': land ? (land.ratio * 100).toFixed(1) + '%' : '0%', x: (x + 14).toFixed(1), y: barY.toFixed(1), width: ((land ? land.ratio : 0) * track).toFixed(2), height: barH, rx: barH / 2, fill: LAND_COLORS[it.id] })
+      ]);
+    });
+    const titleId = U.nextId('fd-svg-title'), descId = U.nextId('fd-svg-desc');
+    const listText = summary ? summary.lands.map((l) => `${l.name} ${l.share}（${l.gha}）`).join('；') : '暂无结果';
+    const svg = S('svg', { class: 'fd-svg fd-compact-svg', 'data-role': 'fd-svg', viewBox: `0 0 ${VIEW.width} ${VIEW.height}`, role: 'img', 'aria-labelledby': `${titleId} ${descId}`, preserveAspectRatio: 'xMidYMid meet' }, [
+      S('title', { id: titleId, text: summary ? `生态足迹示意图：估算总足迹 ${summary.total} gha/年的六类占比` : '生态足迹示意图：六类组成' }),
+      S('desc', { id: descId, text: `${listText}。${COMPACT_NOTE}` }),
+      S('rect', { x: 0, y: 0, width: VIEW.width, height: VIEW.height, fill: '#f7f5ed' }),
+      S('image', { href: IMAGE.src, 'data-role': 'fd-illustration', x: 0, y: 0, width: VIEW.width, height: VIEW.height, preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' }),
+      S('g', { class: 'fd-c-cards', 'aria-hidden': 'true' }, cards)
+    ]);
+    const list = el('ul', { class: 'fd-compact-list', 'data-role': 'fd-compact-list', 'aria-hidden': 'true' }, ITEMS.map((it) => {
+      const land = landOf(it.id);
+      return el('li', { 'data-land': it.id }, [el('span', { class: 'dot', style: `background:${LAND_COLORS[it.id]}` }), el('span', { text: it.name }), el('strong', { text: land ? land.share : '—' }), el('small', { text: land ? land.gha : '—' })]);
+    }));
+    const node = U.card({ title: '生态足迹示意图', sub: COMPACT_NOTE, icon: 'map', class: 'footprint-diagram fd-compact' }, [el('figure', { class: 'fd-figure' }, [el('div', { class: 'fd-stage' }, [svg]), list])]);
+    const title = node.querySelector('h3'); title.id = U.nextId('fd-title');
+    node.setAttribute('aria-labelledby', title.id); node.setAttribute('data-footprint-diagram', 'compact');
+    return node;
+  }
   const mount = (container, opts) => { const node = make(opts); container.appendChild(node); return node; };
 
-  return { SCOPE_NOTE, RESULT_SCOPE, SCALE_NOTE, IMAGE, ITEMS, TAG, SCENES, STEP_MS, RESULT_MS, summarize, make, mount, running: () => active.size };
+  return { SCOPE_NOTE, RESULT_SCOPE, SCALE_NOTE, IMAGE, ITEMS, TAG, SCENES, STEP_MS, RESULT_MS, COMPACT, COMPACT_NOTE, LAND_COLORS, summarize, compactSummary, compactBody, make, mount, running: () => active.size };
 }));
