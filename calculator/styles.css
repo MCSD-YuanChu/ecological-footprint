@@ -488,7 +488,7 @@ code { font-family: var(--font-mono); }
 .econ-bar-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .econ-bar-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; } .econ-bar-axis { stroke: var(--line-strong); stroke-width: 1.4; }
 .econ-bar-tick, .econ-bar-unit { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
-.econ-bar-cat { font-size: 11.5px; font-weight: 650; fill: var(--ink); } .econ-bar-val { font-size: 10.5px; font-weight: 750; fill: var(--ink); font-variant-numeric: tabular-nums; } .econ-bar-miss { font-size: 10px; fill: var(--muted); }
+.econ-bar-cat { font-size: 11.5px; font-weight: 650; fill: var(--ink); } .econ-bar-val { font-size: 10.5px; font-weight: 750; fill: var(--ink); font-variant-numeric: tabular-nums; } .econ-bar-val.is-dense { font-size: 9px; } .econ-bar-miss { font-size: 10px; fill: var(--muted); }
 .econ-sim-body { display: grid; gap: var(--sp-4); }
 .econ-sim-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-2) var(--sp-4); }
 .econ-sim-bases, .econ-sim-presets { display: flex; flex-wrap: wrap; gap: var(--sp-2); }

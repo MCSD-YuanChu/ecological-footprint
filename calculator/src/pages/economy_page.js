@@ -64,6 +64,8 @@
       const barGap = 4;
       const innerW = Math.min(groupW * 0.72, series.length * 36);
       const barW = Math.max(10, (innerW - barGap * (series.length - 1)) / series.length);
+      // 柱距小于数值标签宽度时缩小字号，并把相邻柱的标签错开一行，避免数字连成一串
+      const dense = barW + barGap < 26;
 
       const gridNodes = ticks.flatMap((t) => {
         const y = padT + plotH - (t / yMax) * plotH;
@@ -83,7 +85,8 @@
             const h = Math.max(2, (val / yMax) * plotH);
             const y = padT + plotH - h;
             barNodes.push(svgEl('rect', { x: x.toFixed(1), y: y.toFixed(1), width: barW.toFixed(1), height: h.toFixed(1), rx: 3, style: `fill:${s.color}` }, [svgEl('title', null, `${g.label} · ${s.label}：${fmt(val, digits)}${s.unit || ''}`)]));
-            barNodes.push(svgEl('text', { x: (x + barW / 2).toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle', class: 'econ-bar-val' }, fmt(val, digits)));
+            const labelY = y - 4 - (dense && si % 2 === 1 ? 10 : 0);
+            barNodes.push(svgEl('text', { x: (x + barW / 2).toFixed(1), y: labelY.toFixed(1), 'text-anchor': 'middle', class: dense ? 'econ-bar-val is-dense' : 'econ-bar-val' }, fmt(val, digits)));
           } else {
             barNodes.push(svgEl('text', { x: (x + barW / 2).toFixed(1), y: (padT + plotH - 4).toFixed(1), 'text-anchor': 'middle', class: 'econ-bar-miss' }, '—'));
           }
