@@ -14,13 +14,14 @@
     Object.freeze({ key: 'land', title: '土地面积（折算承载力）', sub: '所选年份各地类面积折算的年度生物承载力（未扣 12%），单位 gha。', icon: 'globe' })
   ]);
   const LAND_COLORS = Object.freeze({
-    crop: '#c59b3c',
-    grazing: '#8fb84a',
-    fishing: '#4f8fc9',
-    forest: '#2b8a6e',
-    built: '#8c6bb1',
-    carbon: '#5c6f84'
+    crop: 'var(--land-crop)',
+    grazing: 'var(--land-grazing)',
+    fishing: 'var(--land-fishing)',
+    forest: 'var(--land-forest)',
+    built: 'var(--land-built)',
+    carbon: 'var(--land-carbon)'
   });
+  const ENERGY_COLORS = Object.freeze(['var(--series-5)', 'var(--series-3)', 'var(--series-2)', 'var(--series-1)']);
   const AXIS_STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const isNum = (x) => typeof x === 'number' && isFinite(x);
@@ -354,7 +355,7 @@
     /** 图 2：能源足迹 · 全市分项构成（纯 SVG 环形饼图，仅展示全市能源 4 项） */
     function energyChartCard(energyModel) {
       const items = energyModel.items || [];
-      const colors = ['#c0392b', '#d97706', '#2e86ab', '#1b725c'];
+      const colors = ENERGY_COLORS;
       const size = 200, cx = 100, cy = 100, rOut = 82, rIn = 44;
       const total = items.reduce((s, it) => s + (it.value > 0 ? it.value : 0), 0);
       const svg = svgEl(doc, 'svg', { viewBox: `0 0 ${size} ${size}`, class: 'econ-pie-svg', role: 'img', 'aria-label': '能源足迹全市分项构成' });
@@ -367,13 +368,13 @@
         angle = a1;
         const color = colors[idx % colors.length];
         if (sweep >= Math.PI * 1.999) {
-          svg.appendChild(svgEl(doc, 'circle', { cx, cy, r: (rOut + rIn) / 2, fill: 'none', stroke: color, 'stroke-width': rOut - rIn }));
+          svg.appendChild(svgEl(doc, 'circle', { cx, cy, r: (rOut + rIn) / 2, fill: 'none', style: `stroke:${color}`, 'stroke-width': rOut - rIn }));
         } else {
           const [x0, y0] = polar(rOut, a0), [x1, y1] = polar(rOut, a1);
           const [x2, y2] = polar(rIn, a1), [x3, y3] = polar(rIn, a0);
           const large = sweep > Math.PI ? 1 : 0;
           const d = `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${rOut} ${rOut} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L ${x2.toFixed(2)} ${y2.toFixed(2)} A ${rIn} ${rIn} 0 ${large} 0 ${x3.toFixed(2)} ${y3.toFixed(2)} Z`;
-          svg.appendChild(svgEl(doc, 'path', { d, fill: color, stroke: 'var(--surface, #fff)', 'stroke-width': '1.5' }));
+          svg.appendChild(svgEl(doc, 'path', { d, style: `fill:${color};stroke:var(--surface)`, 'stroke-width': '1.5' }));
         }
       });
       svg.appendChild(svgEl(doc, 'text', { x: cx, y: cy - 3, 'text-anchor': 'middle', class: 'econ-pie-center-val' }, ghaText(total)));
@@ -408,22 +409,22 @@
         const sweep = (it.value / total) * Math.PI * 2;
         const a0 = angle, a1 = angle + sweep;
         angle = a1;
-        const color = LAND_COLORS[it.land] || '#5c6f84';
+        const color = LAND_COLORS[it.land] || LAND_COLORS.carbon;
         if (sweep >= Math.PI * 1.999) {
-          svg.appendChild(svgEl(doc, 'circle', { cx, cy, r: (rOut + rIn) / 2, fill: 'none', stroke: color, 'stroke-width': rOut - rIn }));
+          svg.appendChild(svgEl(doc, 'circle', { cx, cy, r: (rOut + rIn) / 2, fill: 'none', style: `stroke:${color}`, 'stroke-width': rOut - rIn }));
         } else {
           const [x0, y0] = polar(rOut, a0), [x1, y1] = polar(rOut, a1);
           const [x2, y2] = polar(rIn, a1), [x3, y3] = polar(rIn, a0);
           const large = sweep > Math.PI ? 1 : 0;
           const d = `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${rOut} ${rOut} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L ${x2.toFixed(2)} ${y2.toFixed(2)} A ${rIn} ${rIn} 0 ${large} 0 ${x3.toFixed(2)} ${y3.toFixed(2)} Z`;
-          svg.appendChild(svgEl(doc, 'path', { d, fill: color, stroke: 'var(--surface, #fff)', 'stroke-width': '1.5' }));
+          svg.appendChild(svgEl(doc, 'path', { d, style: `fill:${color};stroke:var(--surface)`, 'stroke-width': '1.5' }));
         }
       });
       svg.appendChild(svgEl(doc, 'text', { x: cx, y: cy - 3, 'text-anchor': 'middle', class: 'econ-pie-center-val' }, ghaText(total)));
       svg.appendChild(svgEl(doc, 'text', { x: cx, y: cy + 14, 'text-anchor': 'middle', class: 'econ-pie-center-lbl' }, mode === 'deficit' ? '超载合计(gha)' : '总足迹(gha)'));
 
       const legend = el('ul', { class: 'econ-pie-legend' }, items.map((it) => el('li', null, [
-        el('span', { class: 'econ-swatch', style: `background:${LAND_COLORS[it.land] || '#5c6f84'}` }),
+        el('span', { class: 'econ-swatch', style: `background:${LAND_COLORS[it.land] || LAND_COLORS.carbon}` }),
         el('span', { class: 'econ-leg-name', text: it.label }),
         el('span', { class: 'econ-leg-val', text: `${ghaText(it.value)} gha（${(it.share * 100).toFixed(1)}%）` })
       ])));

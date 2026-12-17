@@ -1,4 +1,4 @@
-/* 应用外壳：路由、偏好、详细版 / 简略版切换和页面生命周期，不含页面公式。 */
+/* 应用外壳：路由、偏好、主题、详细版 / 简略版切换和页面生命周期，不含页面公式。 */
 (function (root) {
   'use strict';
   function create(deps) {
@@ -8,6 +8,7 @@
     const TABS = [['classroom', '个人', 'school', false], ['personal', '个人研究版', 'user', true], ['regional', '区域', 'map', false], ['economy', '经济', 'compass', false], ['cases', '算例复现', 'book', true], ['params', '参数库', 'database', true], ['about', '说明', 'info', true]].map(([id, label, ic, detailed]) => ({ id, label, icon: ic, detailed }));
     const TAB_IDS = TABS.map((tab) => tab.id), TAB_KIND = { classroom: 'classroom', personal: 'personal', regional: 'regional', cases: 'case' };
     const EDITIONS = [['detailed', '详细版'], ['simple', '简略版']];
+    const THEMES = [['auto', '跟随系统', 'auto'], ['light', '浅色', 'sun'], ['dark', '深色', 'moon']];
     const state = { tab: null, rendered: { classroom: true } }, tabButtons = {}, tb = {};
     let saveStatus = { kind: 'idle', savedAt: null, persistent: true };
     const tabFromHash = () => { const match = /^#\/([a-z]+)$/.exec(window.location.hash || ''); return match && TAB_IDS.includes(match[1]) ? match[1] : null; };
@@ -19,6 +20,23 @@
       return resultCenter.target(null);
     };
     const updateHeaderHeight = () => { const header = document.getElementById('app-header'); if (header) html.style.setProperty('--header-h', header.offsetHeight + 'px'); };
+    const themeIndex = () => Math.max(0, THEMES.findIndex((item) => item[0] === prefs.theme));
+    /** 主题只改根节点属性和按钮文案，不重新挂载页面，问卷进度与滑杆状态保持不变 */
+    function applyTheme() {
+      const [id, label, ic] = THEMES[themeIndex()], next = THEMES[(themeIndex() + 1) % THEMES.length][1];
+      html.setAttribute('data-theme', id);
+      if (!tb.theme) return;
+      const old = tb.theme.querySelector('.icon');
+      if (old) tb.theme.replaceChild(icon(ic), old);
+      tb.theme.querySelector('.btn-text').textContent = label;
+      tb.theme.setAttribute('title', `主题：${label}（点击切换为${next}）`);
+      tb.theme.setAttribute('aria-label', `主题：${label}，点击切换为${next}`);
+    }
+    function cycleTheme() {
+      prefs.theme = THEMES[(themeIndex() + 1) % THEMES.length][0];
+      applyTheme(); savePrefs();
+      U.toast('主题：' + THEMES[themeIndex()][1], { id: 'theme' });
+    }
     function applyEdition() {
       html.setAttribute('data-edition', prefs.edition);
       document.querySelectorAll('[data-edition-view]').forEach((node) => { node.hidden = node.dataset.editionView !== prefs.edition; });
@@ -54,11 +72,12 @@
       const FONT_MIN = 85, FONT_MAX = 180, FONT_DEF = 150;
       const clampFont = (v) => Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(Number(v || FONT_DEF) / 5) * 5));
       const fontReadout = el('button', { type: 'button', class: 'font-scale-val', title: '点击恢复默认字号 150%', 'aria-label': '恢复默认字号' });
-      const fontRange = el('input', { type: 'range', class: 'font-scale-range', min: FONT_MIN, max: FONT_MAX, step: 5, value: clampFont(prefs.fontScale), 'aria-label': '全局字体大小调节' });
+      const fontRange = el('input', { type: 'range', class: 'range font-scale-range', min: FONT_MIN, max: FONT_MAX, step: 5, value: clampFont(prefs.fontScale), 'aria-label': '全局字体大小调节' });
       const applyFontScale = (v, persist) => {
         const pct = clampFont(v);
         html.style.setProperty('--font-scale', (pct / 100).toFixed(2));
         fontRange.value = String(pct);
+        fontRange.style.setProperty('--fill', ((pct - FONT_MIN) / (FONT_MAX - FONT_MIN) * 100).toFixed(2) + '%');
         fontReadout.textContent = pct + '%';
         prefs.fontScale = pct;
         if (persist) savePrefs();
@@ -72,9 +91,10 @@
         fontRange,
         fontReadout
       ]);
+      tb.theme = U.button({ icon: 'auto', text: '跟随系统', kind: 'ghost', class: 'theme-toggle', attrs: { id: 'btn-theme', 'data-role': 'theme' }, onClick: cycleTheme });
       tb.edition = U.segmented({ label: '界面版本', value: prefs.edition, options: EDITIONS, onChange: setEdition });
       tb.edition.node.classList.add('edition-switch'); tb.edition.node.setAttribute('data-role', 'edition');
-      bar.append(fontCtrl, tb.edition.node); applyEdition(); applyFontScale(prefs.fontScale, false);
+      bar.append(fontCtrl, tb.theme, tb.edition.node); applyTheme(); applyEdition(); applyFontScale(prefs.fontScale, false);
       const skip = document.querySelector('.skip-link'); if (skip) skip.addEventListener('click', (event) => { event.preventDefault(); document.getElementById('main').focus(); });
       window.addEventListener('hashchange', () => { const tab = tabFromHash(); if (tab) activate(tab); });
       const saved = prefs.tab && !(isDetailed(prefs.tab) && prefs.edition !== 'detailed') ? prefs.tab : 'classroom';
@@ -85,7 +105,7 @@
       window.addEventListener('pagehide', flushSave); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
       store.notices.forEach((notice) => U.toast(notice, { kind: 'warn', timeout: 8000 }));
     }
-    return { init, go, activate, setEdition, updateExportState() {}, setSaveStatus(status) { saveStatus = status; }, getSaveStatus: () => ({ ...saveStatus }), getTarget: exportTarget, getTab: () => state.tab };
+    return { init, go, activate, setEdition, cycleTheme, updateExportState() {}, setSaveStatus(status) { saveStatus = status; }, getSaveStatus: () => ({ ...saveStatus }), getTarget: exportTarget, getTab: () => state.tab };
   }
   root.EF = root.EF || {}; root.EF.appShell = { create };
 }(typeof window !== 'undefined' ? window : this));

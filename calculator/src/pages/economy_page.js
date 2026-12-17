@@ -8,7 +8,9 @@
     const U = EF.ui, E = EF.core.changtingEconomy;
     const { el, fmt, pct, icon } = U;
     const SVG_NS = 'http://www.w3.org/2000/svg';
-    const PIE_COLORS = ['#1b725c', '#2e86ab', '#d97706', '#6b8e23', '#c0392b', '#6c757d'];
+    const PIE_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)', 'var(--series-6)'];
+    const FACTOR_COLORS = { techEfficiency: 'var(--series-1)', tertiaryShift: 'var(--series-2)', cleanEnergy: 'var(--series-3)', ecoYield: 'var(--series-4)', gdpGrowthPct: 'var(--series-5)' };
+    const paintRange = (input, def) => input.style.setProperty('--fill', ((Number(input.value) - def.min) / (def.max - def.min) * 100).toFixed(2) + '%');
 
     function svgEl(tag, attrs, kids) {
       const node = root.document.createElementNS(SVG_NS, tag);
@@ -35,7 +37,7 @@
           : `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${ix1.toFixed(2)} ${iy1.toFixed(2)} A ${inner} ${inner} 0 ${large} 0 ${ix2.toFixed(2)} ${iy2.toFixed(2)} Z`;
         angle += sweep;
         const color = item.color || PIE_COLORS[idx % PIE_COLORS.length];
-        return { ...item, share, color, path: svgEl('path', { d, fill: color, stroke: 'var(--surface, #fff)', 'stroke-width': 1.5 }, [svgEl('title', null, `${item.label}：${item.valueText}（${pct(share, 1)}）`)]) };
+        return { ...item, share, color, path: svgEl('path', { d, style: `fill:${color};stroke:var(--surface)`, 'stroke-width': 1.5 }, [svgEl('title', null, `${item.label}：${item.valueText}（${pct(share, 1)}）`)]) };
       });
       const svg = svgEl('svg', { class: 'econ-pie-svg', viewBox: '0 0 180 180', role: 'img', 'aria-label': items.map((x) => `${x.label} ${pct(total > 0 ? x.value / total : 0, 1)}`).join('，') }, [
         ...slices.map((s) => s.path),
@@ -80,7 +82,7 @@
           if (typeof val === 'number' && isFinite(val)) {
             const h = Math.max(2, (val / yMax) * plotH);
             const y = padT + plotH - h;
-            barNodes.push(svgEl('rect', { x: x.toFixed(1), y: y.toFixed(1), width: barW.toFixed(1), height: h.toFixed(1), rx: 3, fill: s.color }, [svgEl('title', null, `${g.label} · ${s.label}：${fmt(val, digits)}${s.unit || ''}`)]));
+            barNodes.push(svgEl('rect', { x: x.toFixed(1), y: y.toFixed(1), width: barW.toFixed(1), height: h.toFixed(1), rx: 3, style: `fill:${s.color}` }, [svgEl('title', null, `${g.label} · ${s.label}：${fmt(val, digits)}${s.unit || ''}`)]));
             barNodes.push(svgEl('text', { x: (x + barW / 2).toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle', class: 'econ-bar-val' }, fmt(val, digits)));
           } else {
             barNodes.push(svgEl('text', { x: (x + barW / 2).toFixed(1), y: (padT + plotH - 4).toFixed(1), 'text-anchor': 'middle', class: 'econ-bar-miss' }, '—'));
@@ -132,7 +134,7 @@
         class: 'econ-card'
       }, [
         svgPieChart(
-          s25.map((sec, i) => ({ label: sec.label, value: sec.value_yi, valueText: `${sec.value_yi} 亿元`, color: ['#6b8e23', '#2e86ab', '#1b725c'][i] })),
+          s25.map((sec, i) => ({ label: sec.label, value: sec.value_yi, valueText: `${sec.value_yi} 亿元`, color: ['var(--series-4)', 'var(--series-2)', 'var(--series-1)'][i] })),
           '2025 GDP',
           `${m25.gdp_yi} 亿`
         ),
@@ -154,7 +156,7 @@
 
     /** 按指标类型分组的柱状图（相邻柱子为同类指标对比）+ 图表下方大字结论 */
     function barComparisonSection() {
-      const regionColors = ['#c0392b', '#d97706', '#2e86ab', '#1b725c'];
+      const regionColors = ['var(--series-5)', 'var(--series-3)', 'var(--series-2)', 'var(--series-1)'];
       const regionSeries = E.COMPARE_2003.map((r, i) => ({ key: 'r' + i, label: r.name, color: regionColors[i % regionColors.length] }));
       const efVals = Object.fromEntries(E.COMPARE_2003.map((r, i) => ['r' + i, r.perCapitaEf]));
       const wyVals = Object.fromEntries(E.COMPARE_2003.map((r, i) => ['r' + i, r.wanYuan]));
@@ -176,7 +178,7 @@
 
       const histSeries = E.getHistorySeries();
       const wyMap = { 2001: 2.85, 2003: 2.58, 2005: 2.25 };
-      const yearColors = ['#94a3b8', '#64748b', '#3b82f6', '#2563eb', '#0f766e', '#1b725c'];
+      const yearColors = ['var(--seq-1)', 'var(--seq-2)', 'var(--seq-3)', 'var(--seq-4)', 'var(--seq-5)', 'var(--seq-6)'];
       const yearSeries = histSeries.map((r, i) => ({ key: 'y' + r.year, label: `${r.year}年`, color: yearColors[i % yearColors.length] }));
       const timelineCard = U.card({
         title: '长汀 2000—2005 同类指标逐年演变',
@@ -206,8 +208,8 @@
           maxVal: 100,
           digits: 1,
           series: [
-            { key: 'past', label: '过去（1985 年）', color: '#c0392b', unit: '%' },
-            { key: 'now', label: '现在（2025 年）', color: '#1b725c', unit: '%' }
+            { key: 'past', label: '过去（1985 年）', color: 'var(--series-5)', unit: '%' },
+            { key: 'now', label: '现在（2025 年）', color: 'var(--series-1)', unit: '%' }
           ],
           groups: [
             { label: '水土流失率', values: { past: 31.5, now: m25.soil_erosion_pct } },
@@ -227,9 +229,9 @@
           yUnit: '单位：万元/人',
           digits: 2,
           series: [
-            { key: 'y2003', label: '2003年（反推）', color: '#94a3b8' },
-            { key: 'y2024', label: '2024年（公报）', color: '#2e86ab' },
-            { key: 'y2025', label: '2025年（公报）', color: '#1b725c' }
+            { key: 'y2003', label: '2003年（反推）', color: 'var(--chart-base)' },
+            { key: 'y2024', label: '2024年（公报）', color: 'var(--series-2)' },
+            { key: 'y2025', label: '2025年（公报）', color: 'var(--series-1)' }
           ],
           groups: [
             { label: '人均 GDP (万元/人)', values: { y2003: 0.51, y2024: m24.gdp_per_capita_yuan / 10000, y2025: m25.gdp_per_capita_yuan / 10000 } }
@@ -354,7 +356,7 @@
 
       const allSliderDefs = [
         ...E.FACTOR_DEFS,
-        { id: 'gdpGrowthPct', label: 'GDP 规模扩张', unit: '%', min: 0, max: 100, step: 5, color: '#c0392b', desc: '模拟经济总量扩张速度，检验是否因扩张过快导致生态赤字过大' }
+        { id: 'gdpGrowthPct', label: 'GDP 规模扩张', unit: '%', min: 0, max: 100, step: 5, color: FACTOR_COLORS.gdpGrowthPct, desc: '模拟经济总量扩张速度，检验是否因扩张过快导致生态赤字过大' }
       ];
 
       function syncControls() {
@@ -366,6 +368,7 @@
           if (!ref) continue;
           const v = state[def.id];
           ref.input.value = String(v);
+          paintRange(ref.input, def);
           ref.badge.textContent = `${v > 0 ? '+' : ''}${v} ${def.unit}`;
         }
       }
@@ -393,6 +396,7 @@
         const badge = el('strong', { class: 'econ-sim-val', text: `${state[def.id] > 0 ? '+' : ''}${state[def.id]} ${def.unit}` });
         const inp = el('input', {
           type: 'range',
+          class: 'range',
           min: String(def.min),
           max: String(def.max),
           step: String(def.step),
@@ -400,10 +404,12 @@
           'aria-label': def.label,
           oninput: (ev) => {
             state[def.id] = Number(ev.target.value);
+            paintRange(ev.target, def);
             badge.textContent = `${state[def.id] > 0 ? '+' : ''}${state[def.id]} ${def.unit}`;
             updateResults();
           }
         });
+        paintRange(inp, def);
         sliderRefs[def.id] = { input: inp, badge };
         return el('label', { class: 'econ-sim-slider' }, [
           el('span', { class: 'econ-sim-s-head' }, [el('span', { text: def.label }), badge]),
@@ -423,7 +429,7 @@
             const isTop = idx === 0;
             return [
               svgEl('text', { x: padL - 8, y: y + 19, 'text-anchor': 'end', class: isTop ? 'econ-tornado-top-lbl' : 'econ-bar-cat' }, `${idx + 1}. ${item.label}`),
-              svgEl('rect', { x: padL, y: y + 6, width: w.toFixed(1), height: 20, rx: 4, fill: item.color, opacity: isTop ? '1' : '0.82' }),
+              svgEl('rect', { x: padL, y: y + 6, width: w.toFixed(1), height: 20, rx: 4, style: `fill:${FACTOR_COLORS[item.id] || item.color}`, opacity: isTop ? '1' : '0.82' }),
               svgEl('text', { x: (padL + w + 6).toFixed(1), y: y + 20, class: isTop ? 'econ-tornado-top-val' : 'econ-bar-val' }, `-${fmt(item.reductionGha, 3)} (${pct(item.reductionPct, 1)})`)
             ];
           })
@@ -467,8 +473,8 @@
             { label: '人均承载力 BC (gha/人)', values: { base: sim.baseline.bcPerCapita, cur: sim.simBcPerCapita } }
           ],
           series: [
-            { key: 'base', label: '基准情景', color: '#94a3b8' },
-            { key: 'cur', label: '当前模拟', color: isExcess ? '#c0392b' : '#1b725c' }
+            { key: 'base', label: '基准情景', color: 'var(--chart-base)' },
+            { key: 'cur', label: '当前模拟', color: isExcess ? 'var(--series-5)' : 'var(--series-1)' }
           ],
           yUnit: '同类指标对比',
           digits: 2

@@ -18,7 +18,7 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
 - **Data and verification**: 257 sourced parameters, 200 unit, property, style & architecture contract tests (including 7 diagram contract tests), and 31 Chromium interaction paths.
 
-Current versions: interface `2026.12.17.9`, parameters `2026.12.17.1`.
+Current versions: interface `2026.12.17.10`, parameters `2026.12.17.1`.
 
 The simple and detailed editions keep separate Personal and Regional inputs. The simple Personal page adjusts five food groups, travel mode and electricity, with all unasked items explicitly estimated from urban references and account calibration. Simple Regional is fixed to an annual city view, separates city-wide baseline from adjustable personal activity, and reports deficit or surplus. The detailed edition retains the full PR #24 classroom, research inventory, cross-scale regional accounting, observed days, economic extensions, cases, parameters and method pages. Detailed missing values remain explicit; carbon biocapacity is not applicable rather than zero.
 
