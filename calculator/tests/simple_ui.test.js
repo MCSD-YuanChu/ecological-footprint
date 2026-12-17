@@ -41,17 +41,19 @@ test('简略个人恢复只保留七个可见键，对齐刻度与用电档位�
   assert.deepEqual(PersonalUI.restore(null).input, Object.fromEntries(Simple.PERSONAL_INPUT_KEYS.map((key) => [key, Simple.normalizePersonal({})[key]])));
 });
 
-test('简略区域恢复：城市与年份来自 CITY_OPTIONS，人数为正整数，五类食物统一为一个倍数', () => {
+test('简略区域恢复：城市与年份来自 CITY_OPTIONS，人数为正整数，五类食物独立保存并恢复远程出行与用水档位', () => {
   const first = Simple.CITY_OPTIONS[0], def = RegionalUI.restore(null);
-  assert.deepEqual([def.input.city, def.input.year, def.foodScale], [first.id, first.years[0], 1]);
+  assert.deepEqual([def.input.city, def.input.year], [first.id, first.years[0]]);
   assert.equal(def.input.residents, Simple.cityYear(first.id, first.years[0]).population);
-  const fixed = RegionalUI.restore({ city: 'unknown', year: 1999, residents: 1.5, personal: { grain: 2, vegetables: 1, fruit: 1, meat: 1, fish: 1 } });
+  assert.equal(def.input.personal.longMode, Simple.DEFAULT_LONG_MODE);
+  assert.equal(def.input.personal.monthlyWaterM3, Simple.DEFAULT_WATER_M3);
+  const fixed = RegionalUI.restore({ city: 'unknown', year: 1999, residents: 1.5, personal: { grain: 2, vegetables: 1, fruit: 1, meat: 1, fish: 1, longMode: 'invalid', monthlyWaterM3: 23 } });
   assert.deepEqual([fixed.input.city, fixed.input.year, fixed.input.residents], [first.id, first.years[0], def.input.residents]);
-  assert.equal(fixed.foodScale, 1.2);
-  assert.ok(Simple.PERSONAL_FOOD_KEYS.every((key) => fixed.input.personal[key] === 1.2));
-  const kept = RegionalUI.restore({ city: 'sanming', year: 2023, residents: 1000, personal: { meat: 2, commute: 'ev' } });
-  assert.deepEqual([kept.input.year, kept.input.residents, kept.input.personal.commute], [2023, 1000, 'ev']);
-  assert.deepEqual(Object.keys(kept.input.personal), Simple.PERSONAL_INPUT_KEYS);
+  assert.deepEqual([fixed.input.personal.grain, fixed.input.personal.vegetables], [2, 1]);
+  assert.equal(fixed.input.personal.longMode, Simple.DEFAULT_LONG_MODE);
+  assert.equal(fixed.input.personal.monthlyWaterM3, 22);
+  const kept = RegionalUI.restore({ city: 'sanming', year: 2023, residents: 1000, personal: { meat: 2, commute: 'ev', longMode: 'air', monthlyWaterM3: 30 } });
+  assert.deepEqual([kept.input.year, kept.input.residents, kept.input.personal.commute, kept.input.personal.longMode, kept.input.personal.monthlyWaterM3], [2023, 1000, 'ev', 'air', 30]);
   assert.equal(Simple.regional(kept.input).residents, 1000);
   assert.match(RegionalUI.restore({ personal: { meat: 99 } }).error, /恢复默认值/);
 });

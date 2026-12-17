@@ -1,4 +1,4 @@
-/* 生态足迹计算器 · 简略版区域界面（simple_regional_ui.js）：城市 + 年份、城市基础与个人可调两部分，右侧对比 EF 与扣 12% 后的 BC 并画三张立体条形图；数值全部来自 EF.core.simple */
+/* 生态足迹计算器 · 简略版区域界面（simple_regional_ui.js）：五类食物独立滑杆、日常/远程代步方式、用电与用水档位；6地类EF/BC对照图、能源双视图切换、赤字来源饼图 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(null, require('./core/simple.js'), require('./classroom.js'));
   else { root.EF = root.EF || {}; root.EF.simpleRegionalUI = factory(root, null, null); }
@@ -6,15 +6,32 @@
   'use strict';
   const libs = () => ({ Simple: SimpleLib || root.EF.core.simple, K: ClassroomLib || root.EF.classroom });
   const SAVE_KEY = 'simpleRegional', FOOD_STEP = 0.1, FOOD_MAX = 3;
+  const FOOD_LABELS = Object.freeze({ grain: '主食', vegetables: '素菜', fruit: '水果', meat: '畜肉', fish: '海鲜' });
   const COMMUTE_ICONS = Object.freeze({ walk: 'walk', bus: 'bus', rail: 'train', gasoline: 'car', ev: 'plug' });
   const CHARTS = Object.freeze([
     Object.freeze({ key: 'bio', title: '生物资源足迹', sub: '食物与林产品对应的年度足迹，单位 gha。', icon: 'food' }),
-    Object.freeze({ key: 'energy', title: '能源足迹', sub: '能源消费与隐含碳对应的年度足迹，单位 gha。', icon: 'bolt' }),
+    Object.freeze({ key: 'energy', title: '能源足迹', sub: '能源消费、交通、用水能耗与隐含碳对应的年度足迹，单位 gha。', icon: 'bolt' }),
     Object.freeze({ key: 'land', title: '土地面积（折算承载力）', sub: '所选年份各地类面积折算的年度生物承载力（未扣 12%），单位 gha。', icon: 'globe' })
   ]);
+  const LAND_COLORS = Object.freeze({
+    crop: '#c59b3c',
+    grazing: '#8fb84a',
+    fishing: '#4f8fc9',
+    forest: '#2b8a6e',
+    built: '#8c6bb1',
+    carbon: '#5c6f84'
+  });
   const AXIS_STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+  const SVG_NS = 'http://www.w3.org/2000/svg';
   const isNum = (x) => typeof x === 'number' && isFinite(x);
   const snap = (x, step, max) => Math.min(max, Math.max(0, Math.round(x / step) * step));
+
+  function svgEl(doc, tag, attrs, text) {
+    const n = doc.createElementNS(SVG_NS, tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) n.setAttribute(k, String(v));
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
 
   /** 万 gha 显示：≥1 万时以“万”为单位，其余取整，只用于文字 */
   function ghaText(x) {
@@ -37,7 +54,7 @@
     });
   }
 
-  /** 只恢复城市、年份、核算人数和个人七项；五类食物在区域页统一为一个倍数 */
+  /** 恢复城市、年份、核算人数、独立五类食物、日常/远程代步工具、用电与用水档位 */
   function restore(saved) {
     const { Simple, K } = libs(), raw = saved && typeof saved === 'object' ? saved : {};
     const option = Simple.CITY_OPTIONS.find((c) => c.id === raw.city) || Simple.CITY_OPTIONS[0];
@@ -45,23 +62,33 @@
     const year = option.years.includes(savedYear) ? savedYear : option.years[0];
     const reference = Simple.cityYear(option.id, year).population;
     const residents = Number.isInteger(raw.residents) && raw.residents > 0 && raw.residents <= Simple.MAX_RESIDENTS ? raw.residents : reference;
+    const rawPersonal = raw.personal && typeof raw.personal === 'object' ? raw.personal : {};
     let personal, error = null;
-    try { personal = Simple.normalizePersonal(raw.personal && typeof raw.personal === 'object' ? raw.personal : {}); }
+    try { personal = Simple.normalizePersonal(rawPersonal); }
     catch (e) { personal = Simple.normalizePersonal({}); error = `本地保存的简略版区域设置无效（${e.message}），个人部分已恢复默认值。`; }
-    const foods = Simple.PERSONAL_FOOD_KEYS.map((k) => personal[k]);
-    const foodScale = Number(snap(foods.reduce((sum, x) => sum + x, 0) / foods.length, FOOD_STEP, FOOD_MAX).toFixed(1));
-    const next = { ...Object.fromEntries(Simple.PERSONAL_FOOD_KEYS.map((k) => [k, foodScale])), commute: personal.commute, monthlyKWh: K.electricityLevel(personal.monthlyKWh).monthlyKWh };
-    return { input: { city: option.id, year, residents, personal: next }, foodScale, error };
+    const foods = Object.fromEntries(Simple.PERSONAL_FOOD_KEYS.map((k) => [k, Number(snap(personal[k], FOOD_STEP, FOOD_MAX).toFixed(1))]));
+    const longMode = Simple.normalizeLongMode(rawPersonal.longMode);
+    const monthlyWaterM3 = Simple.waterLevel(rawPersonal.monthlyWaterM3).monthlyWaterM3;
+    const next = {
+      ...foods,
+      commute: personal.commute,
+      longMode,
+      monthlyKWh: K.electricityLevel(personal.monthlyKWh).monthlyKWh,
+      monthlyWaterM3
+    };
+    return { input: { city: option.id, year, residents, personal: next }, error };
   }
 
   function mount(container, hooks = {}) {
     const EF = root && root.EF, U = EF && EF.ui;
     if (!root || !root.document || !U) throw new Error('simpleRegionalUI.mount() 需要浏览器 DOM 和 EF.ui');
-    const { Simple, K } = libs(), { el, fmt, icon } = U, LEVELS = K.ELECTRICITY_LEVELS;
+    const doc = root.document;
+    const { Simple, K } = libs(), { el, fmt, icon } = U, LEVELS = K.ELECTRICITY_LEVELS, WATER_LEVELS = Simple.WATER_LEVELS;
     const first = restore(hooks.saved);
-    let input = first.input, foodScale = first.foodScale, result = null, computeError = null, residentsError = null, dragging = false, raf = null, saveWarned = false, residentsField = null, previousEf = null;
+    let input = first.input, result = null, computeError = null, residentsError = null, raf = null, saveWarned = false, residentsField = null, previousEf = null;
+    input.policy = Simple.normalizeCityPolicy(hooks.saved && hooks.saved.policy);
     const notify = (msg, o) => (hooks.notify ? hooks.notify(msg, o) : U.toast(msg, o));
-    const cloneInput = () => ({ ...input, personal: { ...input.personal } });
+    const cloneInput = () => ({ ...input, personal: { ...input.personal }, policy: { ...Simple.normalizeCityPolicy(input.policy) } });
     const reference = (city, year) => Simple.cityYear(city, year);
     let committedInput = null;
     function compute() {
@@ -103,13 +130,35 @@
     function setPersonal(patch) {
       const next = { ...input.personal, ...patch };
       if (Object.keys(patch).every((k) => input.personal[k] === patch[k])) return false;
-      try { Simple.normalizePersonal(next); input = { ...input, personal: next }; return true; } catch (e) { notify(e.message, { kind: 'warn' }); return false; }
+      try {
+        Simple.normalizePersonal(next);
+        next.longMode = Simple.normalizeLongMode(next.longMode);
+        next.monthlyWaterM3 = Simple.waterLevel(next.monthlyWaterM3).monthlyWaterM3;
+        input = { ...input, personal: next };
+        return true;
+      } catch (e) { notify(e.message, { kind: 'warn' }); return false; }
     }
     const onSlide = (toPatch) => (v, final) => {
-      dragging = !final;
       const changed = setPersonal(toPatch(v));
       if (final) { if (changed || raf !== null) refreshNow(); } else if (changed) schedule();
     };
+    function setPolicy(patch) {
+      const next = Simple.normalizeCityPolicy({ ...(input.policy || {}), ...patch });
+      if (Object.keys(next).every((k) => (input.policy || {})[k] === next[k])) return false;
+      input = { ...input, policy: next };
+      return true;
+    }
+    const onPolicySlide = (key) => (v, final) => {
+      const changed = setPolicy({ [key]: Number(v) });
+      if (final) { if (changed || raf !== null) refreshNow(); } else if (changed) schedule();
+    };
+    function applyCityPreset(preset) {
+      const nextPersonal = preset.personal ? { ...Simple.normalizePersonal(preset.personal) } : restore(null).input.personal;
+      const nextPolicy = Simple.normalizeCityPolicy(preset.policy);
+      input = { ...input, personal: nextPersonal, policy: nextPolicy };
+      renderForm();
+      refreshNow();
+    }
     /** 换城市或年份时，核算人数若仍是原底表人口，就跟随新底表人口；手动改过的人数保持不变 */
     function moveTo(city, year) {
       const option = Simple.CITY_OPTIONS.find((c) => c.id === city) || Simple.CITY_OPTIONS[0];
@@ -136,18 +185,58 @@
       return partCard('basic', 'map', '基本信息', '城市尺度 · 年度核算；暂只提供有土地底表的城市和年份。', [el('div', { class: 'row2' }, [city.node, year.node])]);
     }
     function baseCard() {
-      return partCard('base', 'database', '城市基础（自动估算）', '工业、公共电力、公共服务和公共设施等个人不可调部分，按国家账户人均估值自动估算，并按核算人数放大。', [baseSlot]);
+      return partCard('base', 'database', '城市基础（自动估算）', '工业、公共电力、燃气/LPG/煤炭等家庭杂项与公共服务不可调节，按国家账户人均估值自动估算并按核算人数放大。', [baseSlot]);
     }
     function personalCard() {
       const ref = reference(input.city, input.year);
       residentsField = U.numberField({ key: 'residents', label: '核算人数', unit: '人', value: input.residents, min: 1, max: Simple.MAX_RESIDENTS, integer: true, debounceMs: 300, hint: `默认取底表人口 ${ref.population.toLocaleString('zh-CN')} 人；个人部分与城市基础都按此人数放大。`, onChange: onResidents });
       const useReference = U.button({ text: '用底表人口', icon: 'reset', kind: 'link', size: 'sm', class: 'srg-use-reference', attrs: { 'data-role': 'simple-use-reference' }, onClick: () => { residentsField.setValue(ref.population); onResidents({ ok: true, value: ref.population }); } });
-      const food = U.slider({ key: 'foodScale', label: '人均食物（五类一起调）', min: 0, max: FOOD_MAX, step: FOOD_STEP, value: foodScale, format: (v) => `${Number(v).toFixed(1)} 倍城镇人均`, ticks: [[0, '0'], [1, '1 倍'], [2, '2 倍'], [3, '3 倍']], hint: '主食、素菜、水果、畜肉、海鲜按同一倍数调整；1 倍 = 2024 年城镇居民人均。', onInput: onSlide((v) => { foodScale = Number(v.toFixed(1)); return Object.fromEntries(Simple.PERSONAL_FOOD_KEYS.map((k) => [k, foodScale])); }) });
-      const commute = U.choiceCards({ key: 'commute', label: '常用出行方式', value: input.personal.commute, onChange: (v) => { if (setPersonal({ commute: v })) { refreshNow(); } }, options: K.OPTIONS.commute.map(([v, t]) => ({ value: v, title: t, icon: COMMUTE_ICONS[v] })) });
-      const levelIndex = LEVELS.findIndex((l) => l.id === K.electricityLevel(input.personal.monthlyKWh).id);
-      const power = U.slider({ key: 'monthlyKWh', label: '家庭用电档位', min: 0, max: LEVELS.length - 1, step: 1, value: levelIndex, format: (i) => `${LEVELS[i].label} · 约 ${Math.round(LEVELS[i].monthlyKWh)} kWh/月`, ticks: LEVELS.map((l, i) => [i, l.label]), tickButtons: true, onInput: onSlide((i) => ({ monthlyKWh: LEVELS[i].monthlyKWh })) });
-      return partCard('personal', 'user', '个人可调部分', '每位居民可以改变的食物、出行和家庭用电；结果按核算人数放大。', [
-        el('div', { class: 'srg-residents' }, [residentsField.node, useReference]), food.node, commute.node, power.node, personalSlot
+
+      const foodSliders = Simple.PERSONAL_FOOD_KEYS.map((key) => U.slider({
+        key,
+        label: `人均${FOOD_LABELS[key]}`,
+        min: 0, max: FOOD_MAX, step: FOOD_STEP,
+        value: input.personal[key],
+        format: (v) => `${Number(v).toFixed(1)} 倍城镇人均`,
+        ticks: [[0, '0'], [1, '1 倍'], [2, '2 倍'], [3, '3 倍']],
+        onInput: onSlide((v) => ({ [key]: Number(v.toFixed(1)) }))
+      }).node);
+
+      const dailyCommute = U.choiceCards({
+        key: 'commute',
+        label: '日常代步工具',
+        value: input.personal.commute,
+        onChange: (v) => { if (setPersonal({ commute: v })) refreshNow(); },
+        options: K.OPTIONS.commute.map(([v, t]) => ({ value: v, title: t, icon: COMMUTE_ICONS[v] }))
+      });
+
+      const longTravel = U.choiceCards({
+        key: 'longMode',
+        label: '远程代步工具',
+        value: input.personal.longMode,
+        onChange: (v) => { if (setPersonal({ longMode: v })) refreshNow(); },
+        options: Simple.LONG_MODE_OPTIONS.map((o) => ({ value: o.value, title: o.label, icon: o.icon }))
+      });
+
+      const elecIdx = LEVELS.findIndex((l) => l.id === K.electricityLevel(input.personal.monthlyKWh).id);
+      const power = U.slider({ key: 'monthlyKWh', label: '家庭用电档位', min: 0, max: LEVELS.length - 1, step: 1, value: elecIdx, format: (i) => `${LEVELS[i].label} · 约 ${Math.round(LEVELS[i].monthlyKWh)} 度/月`, ticks: LEVELS.map((l, i) => [i, l.label]), tickButtons: true, onInput: onSlide((i) => ({ monthlyKWh: LEVELS[i].monthlyKWh })) });
+
+      const waterDesc = el('p', { class: 'field-hint sp-level-desc', 'data-role': 'simple-water-desc' });
+      const waterIdx = WATER_LEVELS.findIndex((l) => l.id === Simple.waterLevel(input.personal.monthlyWaterM3).id);
+      const syncWater = (i) => { waterDesc.textContent = `${WATER_LEVELS[i].desc}（约 ${WATER_LEVELS[i].monthlyWaterM3} 吨/月）`; };
+      const water = U.slider({ key: 'monthlyWaterM3', label: '家庭用水档位', min: 0, max: WATER_LEVELS.length - 1, step: 1, value: waterIdx, format: (i) => `${WATER_LEVELS[i].label} · 约 ${WATER_LEVELS[i].monthlyWaterM3} 吨/月`, ticks: WATER_LEVELS.map((l, i) => [i, l.label]), tickButtons: true, onInput: (i, final) => { syncWater(i); onSlide((x) => ({ monthlyWaterM3: WATER_LEVELS[x].monthlyWaterM3 }))(i, final); } });
+      syncWater(waterIdx);
+
+      return partCard('personal', 'user', '个人可调部分', '五类食物分开调节；日常/远程代步工具按平均里程估算，家庭用水按能耗折算碳足迹。', [
+        el('div', { class: 'srg-residents' }, [residentsField.node, useReference]),
+        el('div', { class: 'srg-group-label', text: '饮食（1 倍 = 2024 年城镇居民人均消费量）' }),
+        el('div', { class: 'food-sliders' }, foodSliders),
+        dailyCommute.node,
+        longTravel.node,
+        power.node,
+        water.node,
+        waterDesc,
+        personalSlot
       ]);
     }
     function onResidents(res) {
@@ -155,11 +244,90 @@
       residentsError = null;
       input = { ...input, residents: res.value }; refreshNow();
     }
-    function renderForm() { U.clear(form); form.append(basicCard(), baseCard(), personalCard()); }
+    function renderForm() {
+      U.clear(form);
+      const option = Simple.CITY_OPTIONS.find((c) => c.id === input.city);
+      const ref = reference(input.city, input.year);
+      const city = U.selectField({ key: 'city', label: '城市', value: input.city, options: Simple.CITY_OPTIONS.map((c) => [c.id, c.name]), onChange: (v) => moveTo(v, input.year) });
+      const year = U.selectField({ key: 'year', label: '年份', value: input.year, options: option.years.map((y) => [y, `${y} 年`]), onChange: (v) => moveTo(input.city, Number(v)) });
+      residentsField = U.numberField({ key: 'residents', label: '核算人数', unit: '人', value: input.residents, min: 1, max: Simple.MAX_RESIDENTS, integer: true, debounceMs: 300, onChange: onResidents });
+      const useReference = U.button({ text: '用底表人口', icon: 'reset', kind: 'link', size: 'sm', class: 'srg-use-reference', attrs: { 'data-role': 'simple-use-reference' }, onClick: () => { residentsField.setValue(ref.population); onResidents({ ok: true, value: ref.population }); } });
+
+      const foodSliders = Simple.PERSONAL_FOOD_KEYS.map((key) => U.slider({
+        key,
+        label: FOOD_LABELS[key],
+        min: 0, max: FOOD_MAX, step: FOOD_STEP,
+        value: input.personal[key],
+        format: (v) => `${Number(v).toFixed(1)} 倍`,
+        ticks: [[0, '0'], [1, '1×'], [2, '2×'], [3, '3×']],
+        onInput: onSlide((v) => ({ [key]: Number(v.toFixed(1)) }))
+      }).node);
+
+      const dailyCommute = U.choiceCards({
+        key: 'commute',
+        label: '日常代步',
+        value: input.personal.commute,
+        onChange: (v) => { if (setPersonal({ commute: v })) refreshNow(); },
+        options: K.OPTIONS.commute.map(([v, t]) => ({ value: v, title: t, icon: COMMUTE_ICONS[v] }))
+      });
+      const longTravel = U.choiceCards({
+        key: 'longMode',
+        label: '远程代步',
+        value: input.personal.longMode,
+        onChange: (v) => { if (setPersonal({ longMode: v })) refreshNow(); },
+        options: Simple.LONG_MODE_OPTIONS.map((o) => ({ value: o.value, title: o.label, icon: o.icon }))
+      });
+
+      const elecIdx = LEVELS.findIndex((l) => l.id === K.electricityLevel(input.personal.monthlyKWh).id);
+      const power = U.slider({ key: 'monthlyKWh', label: '家庭用电', min: 0, max: LEVELS.length - 1, step: 1, value: elecIdx, format: (i) => `${LEVELS[i].label} · ${Math.round(LEVELS[i].monthlyKWh)}度/月`, ticks: LEVELS.map((l, i) => [i, l.label]), tickButtons: true, onInput: onSlide((i) => ({ monthlyKWh: LEVELS[i].monthlyKWh })) });
+
+      const waterIdx = WATER_LEVELS.findIndex((l) => l.id === Simple.waterLevel(input.personal.monthlyWaterM3).id);
+      const water = U.slider({ key: 'monthlyWaterM3', label: '家庭用水', min: 0, max: WATER_LEVELS.length - 1, step: 1, value: waterIdx, format: (i) => `${WATER_LEVELS[i].label} · ${WATER_LEVELS[i].monthlyWaterM3}吨/月`, ticks: WATER_LEVELS.map((l, i) => [i, l.label]), tickButtons: true, onInput: onSlide((x) => ({ monthlyWaterM3: WATER_LEVELS[x].monthlyWaterM3 })) });
+
+      const curPolicy = Simple.normalizeCityPolicy(input.policy);
+      const policySliders = Simple.CITY_POLICY_DEFS.map((def) => U.slider({
+        key: def.id,
+        label: def.label,
+        min: def.min, max: def.max, step: def.step,
+        value: curPolicy[def.id],
+        format: (v) => `${def.id === 'ecoRestorePct' ? '+' : '-'}${Math.round(v)}${def.unit}`,
+        ticks: [[def.min, `${def.min}${def.unit}`], [def.max, `${def.max}${def.unit}`]],
+        onInput: onPolicySlide(def.id)
+      }).node);
+
+      const presetBtns = el('div', { class: 'srg-preset-btns' }, Simple.CITY_POLICY_PRESETS.map((pr) => el('button', {
+        type: 'button',
+        class: 'btn btn-sm btn-ghost',
+        onclick: () => applyCityPreset(pr),
+        text: pr.label
+      })));
+
+      const personalSection = el('div', { class: 'srg-sec' }, [
+        el('div', { class: 'srg-sec-head' }, [el('h3', { class: 'srg-sec-title', text: '居民生活调整' })]),
+        el('div', { class: 'srg-food-row' }, foodSliders),
+        el('div', { class: 'srg-controls-bottom' }, [dailyCommute.node, longTravel.node, power.node, water.node])
+      ]);
+
+      const policySection = el('div', { class: 'srg-sec srg-sec-city' }, [
+        el('div', { class: 'srg-sec-head' }, [el('h3', { class: 'srg-sec-title', text: '城市基础转型（政策情景）' }), presetBtns]),
+        el('div', { class: 'srg-policy-grid' }, policySliders)
+      ]);
+
+      form.appendChild(el('section', { class: 'card srg-card srg-top-panel' }, [
+        el('div', { class: 'srg-meta-strip' }, [
+          city.node,
+          year.node,
+          el('div', { class: 'srg-residents-compact' }, [residentsField.node, useReference]),
+          el('div', { class: 'srg-parts-inline' }, [baseSlot, personalSlot])
+        ]),
+        personalSection,
+        policySection
+      ]));
+    }
     function resetAll() {
       const before = restore(committedInput), next = restore(null);
-      input = next.input; foodScale = next.foodScale; residentsError = null; renderForm(); refreshNow();
-      notify('已恢复默认设置。', { action: { label: '撤销', run: () => { input = before.input; foodScale = before.foodScale; residentsError = null; renderForm(); refreshNow(); } } });
+      input = { ...next.input, policy: { ...Simple.DEFAULT_CITY_POLICY } }; residentsError = null; renderForm(); refreshNow();
+      notify('已恢复默认设置。', { action: { label: '撤销', run: () => { input = before.input; residentsError = null; renderForm(); refreshNow(); } } });
     }
 
     const partValues = (part) => el('dl', { class: 'srg-mini' }, [el('div', null, [el('dt', { text: '人均' }), el('dd', null, [el('strong', { text: fmt(part.per_capita, 3) }), ' gha/年'])]), el('div', null, [el('dt', { text: '全市' }), el('dd', null, [el('strong', { text: ghaText(part.gha) }), ' gha/年'])])]);
@@ -174,29 +342,107 @@
         ])
       ]);
     }
-    function chartCard(model) {
-      const valueText = (item) => (item.value === null ? '—' : ghaText(item.value));
-      const label = `${model.title}（gha/年）：${model.items.map((item) => `${item.label} ${valueText(item)}`).join('，')}`;
-      const tickText = (t) => (t >= 1e4 ? `${Number((t / 1e4).toFixed(1))} 万` : String(Math.round(t)));
-      return U.card({ title: model.title, sub: model.sub, icon: model.icon, class: 'srg-chart-card' }, [
-        el('div', { class: 'srg-chart', role: 'group', 'aria-label': label, 'data-chart': model.key, style: `--cols:${Math.max(1, model.items.length)}` }, [
-          el('div', { class: 'srg-axis', 'aria-hidden': 'true' }, model.axis.ticks.map((t) => el('span', { class: 'srg-tick', style: `bottom:${(t / model.axis.max * 100).toFixed(2)}%`, text: tickText(t) }))),
-          el('div', { class: 'srg-plot' }, [
-            ...model.axis.ticks.slice(1).map((t) => el('span', { class: 'srg-grid', 'aria-hidden': 'true', style: `bottom:${(t / model.axis.max * 100).toFixed(2)}%` })),
-            ...model.items.map((item) => el('div', { class: 'srg-col', 'data-land': item.land }, [
-              el('div', { class: 'srg-bar3d' + (item.value ? '' : ' is-zero'), style: `--h:${item.pct.toFixed(2)}%`, 'data-value': String(item.value) }, [el('span', { class: 'srg-value', text: valueText(item) })])
-            ]))
-          ]),
-          el('div', { class: 'srg-labels', 'aria-hidden': 'true' }, model.items.map((item) => el('span', { class: 'srg-label', text: item.label })))
-        ])
+
+    /** 图 1：六类土地供需对照（EF vs BC），沿用生态足迹示意图并在六类框内叠加 EF/BC 对照 */
+    function supplyDemandCard(items) {
+      if (EF.footprintDiagram) {
+        return EF.footprintDiagram.make({ variant: 'supplyDemand', items, ghaText, title: '六类土地供需对照（EF vs BC）' });
+      }
+      return U.card({ title: '六类土地供需对照（EF vs BC）', icon: 'globe', class: 'srg-chart-card srg-sd-diagram' }, []);
+    }
+
+    /** 图 2：能源足迹 · 全市分项构成（纯 SVG 环形饼图，仅展示全市能源 4 项） */
+    function energyChartCard(energyModel) {
+      const items = energyModel.items || [];
+      const colors = ['#c0392b', '#d97706', '#2e86ab', '#1b725c'];
+      const size = 200, cx = 100, cy = 100, rOut = 82, rIn = 44;
+      const total = items.reduce((s, it) => s + (it.value > 0 ? it.value : 0), 0);
+      const svg = svgEl(doc, 'svg', { viewBox: `0 0 ${size} ${size}`, class: 'econ-pie-svg', role: 'img', 'aria-label': '能源足迹全市分项构成' });
+      let angle = -Math.PI / 2;
+      const polar = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+      items.forEach((it, idx) => {
+        if (!(it.value > 0) || !(total > 0)) return;
+        const sweep = (it.value / total) * Math.PI * 2;
+        const a0 = angle, a1 = angle + sweep;
+        angle = a1;
+        const color = colors[idx % colors.length];
+        if (sweep >= Math.PI * 1.999) {
+          svg.appendChild(svgEl(doc, 'circle', { cx, cy, r: (rOut + rIn) / 2, fill: 'none', stroke: color, 'stroke-width': rOut - rIn }));
+        } else {
+          const [x0, y0] = polar(rOut, a0), [x1, y1] = polar(rOut, a1);
+          const [x2, y2] = polar(rIn, a1), [x3, y3] = polar(rIn, a0);
+          const large = sweep > Math.PI ? 1 : 0;
+          const d = `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${rOut} ${rOut} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L ${x2.toFixed(2)} ${y2.toFixed(2)} A ${rIn} ${rIn} 0 ${large} 0 ${x3.toFixed(2)} ${y3.toFixed(2)} Z`;
+          svg.appendChild(svgEl(doc, 'path', { d, fill: color, stroke: 'var(--surface, #fff)', 'stroke-width': '1.5' }));
+        }
+      });
+      svg.appendChild(svgEl(doc, 'text', { x: cx, y: cy - 3, 'text-anchor': 'middle', class: 'econ-pie-center-val' }, ghaText(total)));
+      svg.appendChild(svgEl(doc, 'text', { x: cx, y: cy + 14, 'text-anchor': 'middle', class: 'econ-pie-center-lbl' }, '全市能源(gha)'));
+
+      const legend = el('ul', { class: 'econ-pie-legend' }, items.map((it, idx) => {
+        const share = total > 0 && it.value > 0 ? it.value / total : 0;
+        return el('li', null, [
+          el('span', { class: 'econ-swatch', style: `background:${colors[idx % colors.length]}` }),
+          el('span', { class: 'econ-leg-name', text: it.label }),
+          el('span', { class: 'econ-leg-val', text: `${ghaText(it.value)} gha（${(share * 100).toFixed(1)}%）` })
+        ]);
+      }));
+      return U.card({
+        title: '能源足迹 · 全市分项构成',
+        icon: 'bolt',
+        class: 'srg-chart-card'
+      }, [
+        el('div', { class: 'econ-pie-wrap', 'data-chart': 'energy' }, [svg, legend])
       ]);
     }
+
+    /** 图 3：生态赤字来源占比（SVG 环形饼图） */
+    function deficitPieCard(items, mode) {
+      const size = 200, cx = 100, cy = 100, rOut = 82, rIn = 44;
+      const total = items.reduce((s, it) => s + (it.value || 0), 0);
+      const svg = svgEl(doc, 'svg', { viewBox: `0 0 ${size} ${size}`, class: 'econ-pie-svg', role: 'img', 'aria-label': '生态赤字来源占比' });
+      let angle = -Math.PI / 2;
+      const polar = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+      items.forEach((it) => {
+        if (!(it.value > 0) || !(total > 0)) return;
+        const sweep = (it.value / total) * Math.PI * 2;
+        const a0 = angle, a1 = angle + sweep;
+        angle = a1;
+        const color = LAND_COLORS[it.land] || '#5c6f84';
+        if (sweep >= Math.PI * 1.999) {
+          svg.appendChild(svgEl(doc, 'circle', { cx, cy, r: (rOut + rIn) / 2, fill: 'none', stroke: color, 'stroke-width': rOut - rIn }));
+        } else {
+          const [x0, y0] = polar(rOut, a0), [x1, y1] = polar(rOut, a1);
+          const [x2, y2] = polar(rIn, a1), [x3, y3] = polar(rIn, a0);
+          const large = sweep > Math.PI ? 1 : 0;
+          const d = `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${rOut} ${rOut} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L ${x2.toFixed(2)} ${y2.toFixed(2)} A ${rIn} ${rIn} 0 ${large} 0 ${x3.toFixed(2)} ${y3.toFixed(2)} Z`;
+          svg.appendChild(svgEl(doc, 'path', { d, fill: color, stroke: 'var(--surface, #fff)', 'stroke-width': '1.5' }));
+        }
+      });
+      svg.appendChild(svgEl(doc, 'text', { x: cx, y: cy - 3, 'text-anchor': 'middle', class: 'econ-pie-center-val' }, ghaText(total)));
+      svg.appendChild(svgEl(doc, 'text', { x: cx, y: cy + 14, 'text-anchor': 'middle', class: 'econ-pie-center-lbl' }, mode === 'deficit' ? '超载合计(gha)' : '总足迹(gha)'));
+
+      const legend = el('ul', { class: 'econ-pie-legend' }, items.map((it) => el('li', null, [
+        el('span', { class: 'econ-swatch', style: `background:${LAND_COLORS[it.land] || '#5c6f84'}` }),
+        el('span', { class: 'econ-leg-name', text: it.label }),
+        el('span', { class: 'econ-leg-val', text: `${ghaText(it.value)} gha（${(it.share * 100).toFixed(1)}%）` })
+      ])));
+      const isDef = mode === 'deficit';
+      return U.card({
+        title: isDef ? '生态赤字来源占比' : '生态足迹构成占比',
+        icon: 'layers',
+        class: 'srg-chart-card'
+      }, [
+        el('div', { class: 'econ-pie-wrap', 'data-chart': 'deficit-pie' }, [svg, legend])
+      ]);
+    }
+
     function fillResults(target) {
       if (residentsError) target.appendChild(U.notice('warn', '核算人数无效', `${residentsError} 右侧保持上次有效结果。`));
       if (computeError) target.appendChild(U.notice('bad', '无法估算', computeError));
       if (!result) return;
       const r = result, efNode = el('strong', { 'data-metric': 'ef', text: ghaText(r.ef.gha) });
-      target.appendChild(U.card({ title: `${r.name} ${r.year} 年 · 足迹与承载力`, sub: `核算人数 ${r.residents.toLocaleString('zh-CN')} 人 · 年度 · 城市尺度`, icon: 'globe', class: 'srg-summary' }, [
+      target.appendChild(U.card({ title: `${r.name} ${r.year} 年 · 足迹与承载力（${r.residents.toLocaleString('zh-CN')} 人）`, icon: 'globe', class: 'srg-summary srg-summary-compact' }, [
         statusBanner(r),
         el('div', { class: 'srg-kpis' }, [
           el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef' }, [el('span', { class: 'kpi-k', text: '总生态足迹 EF' }), el('span', { class: 'kpi-v' }, [efNode]), el('span', { class: 'kpi-u', text: 'gha/年' })]),
@@ -211,20 +457,27 @@
             el('div', { 'data-part': 'base' }, [el('dt', { text: '城市基础' }), el('dd', null, [el('strong', { text: ghaText(r.base.gha) }), ' gha/年', el('small', { text: `人均 ${fmt(r.base.per_capita, 3)} gha` })])]),
             el('div', { 'data-part': 'personal' }, [el('dt', { text: '个人可调' }), el('dd', null, [el('strong', { text: ghaText(r.personal.gha) }), ' gha/年', el('small', { text: `人均 ${fmt(r.personal.per_capita, 3)} gha` })])])
           ])
-        ]),
-        el('p', { class: 'srg-scope', 'data-role': 'simple-regional-scope' }, [icon('info'), el('span', { text: '估算口径：城市基础按国家账户人均估值、个人部分按左侧设置缩放，二者乘以核算人数；承载力用所选年份土地底表，扣除 12% 生物多样性保护面积后判断赤字或盈余。' })]),
-        r.bc.estimatedAreas.includes('fishing') ? U.notice('warn', '水域面积为估算', `${r.year} 年底表缺水域面积，暂用 2020 年底表水域面积估算。`) : null,
-        (() => { const d = U.disclosure('估算说明', 'info', [el('ul', { class: 'sp-estimates' }, r.estimates.map((t) => el('li', { text: t })))]); d.setAttribute('data-key', 'estimates'); return d; })()
+        ])
       ]));
-      chartModel(r.charts).forEach((model) => target.appendChild(chartCard(model)));
+
+      const models = chartModel(r.charts);
+      const energyModel = models.find((m) => m.key === 'energy');
+      target.appendChild(el('div', { class: 'srg-charts-row srg-charts-asymmetric' }, [
+        r.charts.supply_demand ? supplyDemandCard(r.charts.supply_demand) : null,
+        el('div', { class: 'srg-charts-right' }, [
+          energyModel ? energyChartCard(energyModel) : null,
+          r.charts.deficit_share ? deficitPieCard(r.charts.deficit_share, r.charts.deficit_mode) : null
+        ])
+      ]));
+
       if (previousEf !== null && Math.abs(previousEf - r.ef.gha) > 1e-6) U.flash(efNode);
       previousEf = r.ef.gha;
     }
     function renderParts() {
       U.clear(baseSlot); U.clear(personalSlot);
       if (!result) return;
-      baseSlot.append(partValues(result.base));
-      personalSlot.append(el('p', { class: 'srg-part-title', text: '个人可调部分（按人数放大）' }), partValues(result.personal));
+      baseSlot.append(el('span', { class: 'srg-chip', text: `城市基础 ${ghaText(result.base.gha)} gha` }));
+      personalSlot.append(el('span', { class: 'srg-chip', text: `个人可调 ${ghaText(result.personal.gha)} gha` }));
     }
     function renderResult() {
       const top = pane.scrollTop, open = {};
@@ -237,8 +490,8 @@
 
     renderForm(); refreshNow();
     if (first.error) notify(first.error, { kind: 'warn' });
-    return { publish: publishNow, refresh, getState: () => ({ input: cloneInput(), foodScale }), getResult: () => result };
+    return { publish: publishNow, refresh, getState: () => ({ input: cloneInput() }), getResult: () => result };
   }
 
-  return { SAVE_KEY, CHARTS, COMMUTE_ICONS, restore, chartAxis, chartModel, ghaText, mount };
+  return { SAVE_KEY, CHARTS, FOOD_LABELS, COMMUTE_ICONS, restore, chartAxis, chartModel, ghaText, mount };
 }));

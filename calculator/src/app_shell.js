@@ -4,8 +4,8 @@
   function create(deps) {
     const { P, U, store, resultCenter, pages, classroom, prefs, savePrefs, appVersion } = deps;
     const { el, icon } = U, html = document.documentElement;
-    // 简略版只显示“个人”（高中课堂）和“区域”；详细版再显示个人研究版、算例复现、参数库和说明
-    const TABS = [['classroom', '个人', 'school', false], ['personal', '个人研究版', 'user', true], ['regional', '区域', 'map', false], ['cases', '算例复现', 'book', true], ['params', '参数库', 'database', true], ['about', '说明', 'info', true]].map(([id, label, ic, detailed]) => ({ id, label, icon: ic, detailed }));
+    // 简略版显示“个人”、“区域”和“经济”；详细版再显示个人研究版、算例复现、参数库和说明
+    const TABS = [['classroom', '个人', 'school', false], ['personal', '个人研究版', 'user', true], ['regional', '区域', 'map', false], ['economy', '经济', 'compass', false], ['cases', '算例复现', 'book', true], ['params', '参数库', 'database', true], ['about', '说明', 'info', true]].map(([id, label, ic, detailed]) => ({ id, label, icon: ic, detailed }));
     const TAB_IDS = TABS.map((tab) => tab.id), TAB_KIND = { classroom: 'classroom', personal: 'personal', regional: 'regional', cases: 'case' };
     const EDITIONS = [['detailed', '详细版'], ['simple', '简略版']];
     const state = { tab: null, rendered: { classroom: true } }, tabButtons = {}, tb = {};
@@ -51,9 +51,30 @@
       document.getElementById('brand-mark').appendChild(icon('leaf')); document.getElementById('app-version').textContent = appVersion; document.getElementById('version2').textContent = P.VERSION;
       const nav = document.getElementById('app-nav'), bar = document.getElementById('toolbar');
       TABS.forEach((tab) => { tabButtons[tab.id] = nav.appendChild(el('button', { type: 'button', class: 'nav-tab', role: 'tab', id: 'tab-btn-' + tab.id, 'aria-controls': 'tab-' + tab.id, 'aria-selected': 'false', tabindex: '-1', 'data-tab': tab.id, onclick: () => go(tab.id), onkeydown: (event) => { const list = visibleTabs(), index = list.findIndex((item) => item.id === tab.id), next = event.key === 'ArrowRight' ? (index + 1) % list.length : event.key === 'ArrowLeft' ? (index - 1 + list.length) % list.length : event.key === 'Home' ? 0 : event.key === 'End' ? list.length - 1 : null; if (next !== null) { event.preventDefault(); go(list[next].id); tabButtons[list[next].id].focus(); } } }, [icon(tab.icon), el('span', { text: tab.label })])); });
+      const FONT_MIN = 85, FONT_MAX = 180, FONT_DEF = 150;
+      const clampFont = (v) => Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(Number(v || FONT_DEF) / 5) * 5));
+      const fontReadout = el('button', { type: 'button', class: 'font-scale-val', title: '点击恢复默认字号 150%', 'aria-label': '恢复默认字号' });
+      const fontRange = el('input', { type: 'range', class: 'font-scale-range', min: FONT_MIN, max: FONT_MAX, step: 5, value: clampFont(prefs.fontScale), 'aria-label': '全局字体大小调节' });
+      const applyFontScale = (v, persist) => {
+        const pct = clampFont(v);
+        html.style.setProperty('--font-scale', (pct / 100).toFixed(2));
+        fontRange.value = String(pct);
+        fontReadout.textContent = pct + '%';
+        prefs.fontScale = pct;
+        if (persist) savePrefs();
+        updateHeaderHeight();
+      };
+      fontRange.addEventListener('input', () => applyFontScale(fontRange.value, false));
+      fontRange.addEventListener('change', () => applyFontScale(fontRange.value, true));
+      fontReadout.addEventListener('click', () => applyFontScale(FONT_DEF, true));
+      const fontCtrl = el('div', { class: 'font-scale-ctrl', 'data-role': 'font-scale' }, [
+        el('span', { class: 'font-scale-lbl', text: '字号' }),
+        fontRange,
+        fontReadout
+      ]);
       tb.edition = U.segmented({ label: '界面版本', value: prefs.edition, options: EDITIONS, onChange: setEdition });
       tb.edition.node.classList.add('edition-switch'); tb.edition.node.setAttribute('data-role', 'edition');
-      bar.append(tb.edition.node); applyEdition();
+      bar.append(fontCtrl, tb.edition.node); applyEdition(); applyFontScale(prefs.fontScale, false);
       const skip = document.querySelector('.skip-link'); if (skip) skip.addEventListener('click', (event) => { event.preventDefault(); document.getElementById('main').focus(); });
       window.addEventListener('hashchange', () => { const tab = tabFromHash(); if (tab) activate(tab); });
       const saved = prefs.tab && !(isDetailed(prefs.tab) && prefs.edition !== 'detailed') ? prefs.tab : 'classroom';
