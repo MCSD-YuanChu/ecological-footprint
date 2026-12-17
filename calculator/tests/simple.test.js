@@ -1,0 +1,97 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Simple = require('../src/core/simple.js');
+const Classroom = require('../src/classroom.js');
+const National = require('../src/core/national.js');
+const Lands = require('../src/core/land.js');
+
+test('简略个人只接收五类食物、出行方式和家庭用电，其余固定为城镇默认', () => {
+  const result = Simple.personal({ area: 'rural', grain: 1.2, poultry: 3, milk: 0, distanceKm: 99, schoolDays: 1, occupants: 9, householdSize: 8, homeNights: 1, monthlyGasM3: 999, commute: 'bus', monthlyKWh: 100 });
+  assert.equal(result.input.area, 'urban');
+  assert.equal(result.input.grain, 1.2);
+  assert.equal(result.input.commute, 'bus');
+  assert.equal(result.input.monthlyKWh, 100);
+  for (const key of ['poultry', 'eggs', 'milk', 'oilSugar']) assert.equal(result.input[key], Classroom.DEFAULTS[key]);
+  for (const key of ['distanceKm', 'schoolDays', 'occupants', 'householdSize', 'homeNights', 'monthlyGasM3']) assert.equal(result.input[key], Classroom.DEFAULTS[key]);
+});
+
+test('简略个人把未询问部分显式计入估算总量，活动分项不重复', () => {
+  const result = Simple.personal();
+  assert.ok(result.total_gha > result.direct_gha);
+  assert.ok(result.other_gha > 0);
+  assert.ok(Math.abs(result.modules.reduce((sum, item) => sum + item.gha, 0) - result.total_gha) < 1e-6);
+  assert.equal(result.modules.at(-1).id, 'estimated-other');
+  assert.ok(result.estimates.every((text) => text.includes('估算') || text.includes('默认')));
+  for (const land of Lands.LANDS) assert.ok(Number.isFinite(result.by_land[land].total_gha));
+});
+
+test('简略个人保留明确零值并仍给出其他部分估算', () => {
+  const result = Simple.personal({ grain: 0, vegetables: 0, fruit: 0, meat: 0, fish: 0, monthlyKWh: 0 });
+  assert.equal(result.input.grain, 0);
+  assert.equal(result.input.monthlyKWh, 0);
+  assert.ok(result.total_gha > 0);
+  assert.ok(result.other_gha > 0);
+});
+
+test('简略区域默认六类回到国家账户，基础项与个人项均不为负', () => {
+  const result = Simple.regional();
+  const national = National.nationalAccount({ year: 2023 }).ef_consumption;
+  for (const land of Lands.LANDS) {
+    assert.ok(Math.abs(result.ef.percapita_by_land[land] - national.percapita_by_land[land]) < 1e-6);
+    assert.ok(result.base.percapita_by_land[land] >= 0);
+    assert.ok(result.personal.percapita_by_land[land] >= 0);
+    assert.ok(Math.abs(result.base.gha_by_land[land] + result.personal.gha_by_land[land] - result.ef.gha_by_land[land]) < 2);
+  }
+  assert.ok(Math.abs(result.ef.per_capita - national.per_capita) < 1e-6);
+  assert.equal(result.presentation.period, 'year');
+  assert.equal(result.scale, 'city');
+  assert.equal(result.balance.deducted, true);
+  assert.ok(['deficit', 'surplus'].includes(result.balance.status));
+});
+
+test('简略区域个人与城市基础均按人数放大，土地承载力不随人数虚增', () => {
+  const one = Simple.regional();
+  const two = Simple.regional({ residents: one.residents * 2 });
+  assert.ok(Math.abs(two.ef.gha - one.ef.gha * 2) < 2);
+  assert.ok(Math.abs(two.base.gha - one.base.gha * 2) < 2);
+  assert.ok(Math.abs(two.personal.gha - one.personal.gha * 2) < 2);
+  assert.equal(two.bc.gha, one.bc.gha);
+  assert.ok(Math.abs(two.ef.per_capita - one.ef.per_capita) < 1e-6);
+});
+
+test('简略区域个人调整改变账户份额而不产生负值', () => {
+  const base = Simple.regional();
+  const changed = Simple.regional({ personal: { meat: 2, fish: 0, commute: 'gasoline', monthlyKWh: 400 } });
+  assert.notEqual(changed.ef.per_capita, base.ef.per_capita);
+  for (const land of Lands.LANDS) {
+    assert.ok(changed.ef.percapita_by_land[land] >= 0);
+    assert.ok(changed.personal.percapita_by_land[land] >= 0);
+  }
+});
+
+test('三明2023简略区域显式估算缺失水域并输出三组图表', () => {
+  const result = Simple.regional({ year: 2023 });
+  assert.deepEqual(result.bc.estimatedAreas, ['fishing']);
+  assert.ok(result.estimates.some((text) => text.includes('2020年底表水域')));
+  assert.equal(result.charts.bio.length, 4);
+  assert.equal(result.charts.energy.length, 1);
+  assert.equal(result.charts.land.length, 5);
+  assert.ok(Number.isFinite(result.balance.value_gha));
+});
+
+test('简略估算在食物、出行与用电极值组合下保持完整非负分项', () => {
+  for (const factor of [0, 3]) for (const commute of ['walk', 'gasoline', 'ev']) for (const monthlyKWh of [0, 1000]) {
+    const personal = { grain: factor, vegetables: factor, fruit: factor, meat: factor, fish: factor, commute, monthlyKWh };
+    const person = Simple.personal(personal), region = Simple.regional({ personal });
+    assert.ok(person.other_gha >= 0);
+    assert.ok(Math.abs(person.modules.reduce((sum, item) => sum + item.gha, 0) - person.total_gha) < 1e-6);
+    for (const land of Lands.LANDS) assert.ok(region.ef.percapita_by_land[land] >= 0);
+  }
+});
+
+test('简略区域拒绝无底表城市、年份和非正整数人数', () => {
+  assert.throws(() => Simple.regional({ city: 'unknown' }), /暂只提供/);
+  assert.throws(() => Simple.regional({ year: 2024 }), /暂只提供/);
+  for (const residents of [0, -1, 1.5, null]) assert.throws(() => Simple.regional({ residents }), /正整数/);
+});

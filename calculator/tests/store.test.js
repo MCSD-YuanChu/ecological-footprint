@@ -13,6 +13,8 @@ test('本地保存：分区往返读写，带版本号和时间', () => {
   const a = S.createStore({ storage, debounceMs: 0 });
   a.save('prefs', { theme: 'dark', projection: true });
   a.save('classroom', { input: { meat: 0.4 }, mode: 'wizard' });
+  a.save('simplePersonal', { grain: 1.2, commute: 'bus' });
+  a.save('simpleRegional', { city: 'sanming', year: 2020, residents: 100 });
   const raw = JSON.parse(storage.getItem(S.DEFAULT_KEY));
   assert.strictEqual(raw.schema, 1);
   assert.ok(typeof raw.savedAt === 'string');
@@ -20,6 +22,8 @@ test('本地保存：分区往返读写，带版本号和时间', () => {
   const loaded = b.load();
   assert.deepStrictEqual(loaded.prefs, { theme: 'dark', projection: true });
   assert.strictEqual(loaded.classroom.input.meat, 0.4);
+  assert.deepStrictEqual(loaded.simplePersonal, { grain: 1.2, commute: 'bus' });
+  assert.deepStrictEqual(loaded.simpleRegional, { city: 'sanming', year: 2020, residents: 100 });
   assert.throws(() => a.save('unknown', {}), /未知的保存分区/);
 });
 

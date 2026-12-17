@@ -4,7 +4,7 @@
   function create({ P, C, Cases, Classroom, U, Scale, observationReport, extensionsReport }) {
     const { el, fmt, pct } = U, scale = Scale || root.EF.core.scale;
     const extensionReport = extensionsReport || (root.EF && root.EF.pages && root.EF.pages.regionalExtensions ? root.EF.pages.regionalExtensions.report : null);
-    const labels = { classroom: '高中课堂版', personal: '个人研究版', regional: '区域', case: '算例复现' };
+    const labels = { classroom: '个人', personal: '个人研究版', regional: '区域', case: '算例复现' };
     const table = (head, rows) => U.dataTable(head, rows, { focusable: false });
     const landName = (land) => (C.LAND_DISPLAY_NAMES || C.LAND_NAMES)[land];
     function caseBiocapacity(res) {
@@ -160,14 +160,18 @@
       const r = target.entry.result, period = r.presentation && r.presentation.period === 'day' ? 'day' : 'year';
       area.append(el('h1', { text: '生态足迹计算结果 · ' + labels[target.kind] }), el('p', { class: 'mini', text: `界面版本 ${target.appVersion} · 参数版本 ${P.VERSION} · 生成时间 ${new Date().toISOString()} · 账户来源：${P.ACCOUNTS.meta.source} · 展示周期：${r.period === 'observed' ? r.presentation.label : period === 'day' ? '年平均日（年值 ÷ 365）' : '年度'}` }));
       if (r.period === 'observed') area.appendChild(observationReport(r));
-      else if (target.kind === 'classroom') {
+      else if (target.kind === 'classroom' && r.kind === 'simple-personal') {
+        area.append(el('h2', { text: '个人（简略版）：生态足迹估算' }), U.kpiGrid([{ k: '生态足迹（含估算）', v: fmt(r.total_gha, 3), u: 'gha/年' }, { k: '地球当量', v: fmt(r.planets, 2), u: '按世界人均生物承载力' }, { k: '全国人均消费参照', v: fmt(r.national_reference.per_capita, 3), u: 'gha/年' }]), table([{ label: '按活动看' }, { label: 'gha', num: true }, { label: '占总足迹', num: true }], r.modules.map((m) => [m.label, fmt(m.gha, 3), pct(m.share)])));
+      } else if (target.kind === 'classroom') {
         const scenarios = Classroom.scenarios(target.entry.input);
         const six = r.six, ghaText = (x) => (x.gha === null ? '待补' : fmt(x.gha, 3) + (x.status === 'missing' ? '（另有待补）' : ''));
-        area.append(el('h2', { text: '高中课堂版：可核算足迹' }), U.kpiGrid([{ k: '可核算足迹', v: fmt(r.direct_gha, 3), u: 'gha/年' }, { k: '地球当量', v: fmt(r.planets, 2), u: '按世界人均生物承载力' }, { k: '全国人均参照（非本人）', v: fmt(r.national_reference.gha, 3), u: 'gha/年' }]), table([{ label: '按活动看' }, { label: 'gha', num: true }, { label: '占可核算足迹', num: true }], r.modules.map((m) => [m.name, ghaText(m), m.gha === null ? '—' : pct(m.share)])));
+        area.append(el('h2', { text: '个人（高中课堂）：可核算足迹' }), U.kpiGrid([{ k: '可核算足迹', v: fmt(r.direct_gha, 3), u: 'gha/年' }, { k: '地球当量', v: fmt(r.planets, 2), u: '按世界人均生物承载力' }, { k: '全国人均参照（非本人）', v: fmt(r.national_reference.gha, 3), u: 'gha/年' }]), table([{ label: '按活动看' }, { label: 'gha', num: true }, { label: '占可核算足迹', num: true }], r.modules.map((m) => [m.name, ghaText(m), m.gha === null ? '—' : pct(m.share)])));
         if (six) area.append(el('h2', { text: '按教材六类看（与上表同一批贡献，不能相加）' }), table([{ label: '地类' }, { label: 'gha', num: true }, { label: '来自哪些答案' }, { label: '简单公式' }], six.lands.map((l) => [l.name, ghaText(l), l.answers.map((a) => `${a.label}：${a.text}`).join('；') || '—', [l.formula, ...l.items.filter((i) => i.status !== 'known' || i.gha > 0).map((i) => `${i.label}：${i.formula}`)].join('；')])), el('p', { class: 'mini', text: six.complete ? '完整六类目标：已完成。' : `完整六类目标：未完成。待补：${six.missing.map((m) => `${m.landName}·${m.label}（${m.reasonLabel}）`).join('、')}。待补项不填 0，也不按全国平均补。` }), el('p', { class: 'mini', text: six.note }));
-        area.append(el('p', { class: 'mini', text: `只含你填写、能按公式复算的项目；未计入项不按全国平均补。${r.comparable_gha != null ? `原三项（食物、家庭能源、出行）${fmt(r.comparable_gha, 3)} gha，与旧版同口径。` : ''}全国人均 ${fmt(r.national_reference.gha, 3)} gha 只作背景参照。` }));
+        area.append(el('p', { class: 'mini', text: `只含页面设置和固定默认值中能按公式复算的项目；木材纸品和住房占地课堂版不询问，保持待补；未计入项不按全国平均补。${r.comparable_gha != null ? `原三项（食物、家庭能源、出行）${fmt(r.comparable_gha, 3)} gha，与旧版同口径。` : ''}全国人均 ${fmt(r.national_reference.gha, 3)} gha 只作背景参照。` }));
         if (scenarios.actions.length) area.append(el('h2', { text: '方案情景对比' }), table([{ label: '方案' }, { label: '可核算足迹', num: true }, { label: '变化', num: true }], [['当前方案', fmt(scenarios.current.direct_gha, 3), '—'], ...[...scenarios.actions, ...(scenarios.actions.length > 1 ? [scenarios.combined] : [])].map((a) => [a.label, fmt(a.result.direct_gha, 3), U.signed(-a.directSaved, 3)])]));
         area.append(el('h2', { text: '数据来源与适用边界' }), table([{ label: '来源类型' }, { label: '发布者 / 资料' }, { label: '数据期' }, { label: '适用边界' }], r.sources.map((s) => [s.kind, `${s.publisher}：${s.table}`, s.dataYear, s.scope])));
+      } else if (target.kind === 'regional' && r.kind === 'simple-regional') {
+        area.append(el('h2', { text: `区域（简略版）：${r.name} ${r.year} 年度估算` }), U.kpiGrid([{ k: '生态足迹', v: fmt(r.ef.gha, 0), u: 'gha/年' }, { k: '承载力（扣 12%）', v: fmt(r.bc.gha_deducted, 0), u: 'gha/年' }, { k: '人均生态足迹', v: fmt(r.ef.per_capita, 4), u: 'gha/人·年' }, { k: '人均承载力（扣 12%）', v: fmt(r.bc.per_capita_deducted, 4), u: 'gha/人·年' }, { k: r.balance.status === 'deficit' ? '生态赤字' : '生态盈余', v: fmt(r.balance.absolute_gha, 0), u: 'gha/年' }]), table([{ label: '构成' }, { label: '总量（gha/年）', num: true }, { label: '人均（gha/人·年）', num: true }], [[r.base.label, fmt(r.base.gha, 0), fmt(r.base.per_capita, 4)], [r.personal.label, fmt(r.personal.gha, 0), fmt(r.personal.per_capita, 4)]]));
       } else if (target.kind === 'personal') printPersonal(area, r, period);
       else if (target.kind === 'regional') printRegional(area, r, period);
       else {

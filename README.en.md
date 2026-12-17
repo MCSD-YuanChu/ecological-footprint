@@ -16,19 +16,19 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 
 - **Calculator**: decoupled pure calculation services behind six pages: high-school classroom, personal, regional, case reproduction, parameter library, and method notes.
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
-- **Data and verification**: 257 sourced parameters, 183 unit, property, style & architecture contract tests (including 6 diagram contract tests), and 33 Chromium interaction paths.
+- **Data and verification**: 257 sourced parameters, 200 unit, property, style & architecture contract tests (including 7 diagram contract tests), and 31 Chromium interaction paths.
 
-Current versions: interface `2026.12.17.7`, parameters `2026.12.17.1`.
+Current versions: interface `2026.12.17.9`, parameters `2026.12.17.1`.
 
-The personal calculator shows six land categories with explicit modeled allocation, annual/average-day views, and traceable pressure indicators. Regional views cover person (regional per-capita), city, and China 2023. Household fuels estimated from national averages are marked; enter zero for an unused fuel. Missing land areas suppress total biocapacity and deficit; carbon biocapacity is not applicable rather than zero. The case studies distinguish project transcriptions from public yearbook data.
+The simple and detailed editions keep separate Personal and Regional inputs. The simple Personal page adjusts five food groups, travel mode and electricity, with all unasked items explicitly estimated from urban references and account calibration. Simple Regional is fixed to an annual city view, separates city-wide baseline from adjustable personal activity, and reports deficit or surplus. The detailed edition retains the full PR #24 classroom, research inventory, cross-scale regional accounting, observed days, economic extensions, cases, parameters and method pages. Detailed missing values remain explicit; carbon biocapacity is not applicable rather than zero.
 
 ## Pages
 
 | Page | What it does |
 |---|---|
-| High-school classroom | Four-step student wizard and real-time teacher dashboard; an accountable footprint, unaccounted-items note, action cards, scenario comparison, hand-calculation steps, source cards, and a classroom diagram that renders the current accountable footprint directly into the schematic and animation while keeping the six-part walkthrough; the national average appears only as a separate reference, with each reference option stating its per-capita amount |
+| Personal (high-school classroom) | Simple: five canteen sliders, travel and electricity, complete labeled estimates and a compact diagram. Detailed: the original nine foods, distance, defaults, activity/six-category views, actions, scenarios, diagram and sources. |
 | Personal | Quick questionnaire or detailed inventory; six-category footprint, Earths, overshoot day, pressure indicators, annual/average-day views, and carbon inventory |
-| Regional | Person (regional per-capita), city, and China 2023 views; production/consumption accounting, six-category supply and demand, pressure indicators, annual/average-day views, and sensitivity analysis |
+| Regional | Simple: annual city baseline plus population-scaled personal adjustments, deficit/surplus and three vertical bar charts. Detailed: person/city/China, production/consumption, six-category supply and demand, observed days, economic and independent extensions. |
 | Case reproduction | Original data and step-by-step corrections for Sanming 2020, Fujian 2006–2010, and Changting 2000–2005 |
 | Parameter library | 257 parameters with value, unit, data year, source, link, confidence, and notes; searchable and filterable |
 | About | Method, parameter versions, carbon conversion, personal allocation, regional boundaries, scope, and sources |
@@ -94,8 +94,8 @@ See [docs/README.md](docs/README.md) for the reading order. The calculator's own
 
 ## Development and verification
 
-- Unit, property, economic-data, style & architecture tests: `cd calculator && node --test` (currently 183).
-- Browser verification: `calculator/tools/browser_check.cjs` (currently 33 paths). It covers the classroom wizard, footprint diagram, teacher dashboard, local saving, themes, projection mode, 390 px layouts, six-category personal results, country and city economic intensity, decoupling, national scenarios with a user-defined footprint cap, average-day views, parameter search, and export.
+- Unit, property, economic-data, style & architecture tests: `cd calculator && node --test` (currently 200).
+- Browser verification: `calculator/tools/browser_check.cjs` (currently 31 paths). It covers both simple views, detailed/simple edition isolation, the detailed live classroom, footprint diagrams, local saving and legacy migration, dark theme, 390 px layouts, six-category personal results, regional and economic accounting, decoupling, scenarios, average-day and observed-day views, parameter search, export, and print.
 - Pushes to `main` deploy `calculator/` to GitHub Pages after all tests pass: <https://bin-bash-dev.github.io/ecological-footprint/>.
 - Module boundaries, script order, and state conventions: [ARCHITECTURE.md](ARCHITECTURE.md).
 - Change process, test requirements, and data rules: [CONTRIBUTING.md](CONTRIBUTING.md).
