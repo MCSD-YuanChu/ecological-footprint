@@ -3,7 +3,7 @@
   'use strict';
   const EF = window.EF, P = EF.params, U = EF.ui, ST = EF.store;
   const APP_VERSION = EF.version.APP_VERSION;
-  const KIND_LABEL = { classroom: '个人', personal: '个人研究版', regional: '区域', case: '算例复现' };
+  const KIND_LABEL = { classroom: '高中课堂版', personal: '个人研究版', regional: '区域', case: '算例复现' };
   const oneOf = (value, list, fallback) => list.includes(value) ? value : fallback;
   function safeStorage() {
     try { const storage = window.localStorage; storage.setItem('__ef_probe__', '1'); storage.removeItem('__ef_probe__'); return storage; }
@@ -12,8 +12,8 @@
   let shell = null;
   const store = ST.createStore({ storage: safeStorage(), onStatus: (status) => { if (shell) shell.setSaveStatus(status); } });
   const saved = store.load();
-  const prefs = ST.mergeKnown({ edition: 'simple', tab: 'classroom', caseId: 'sanming2020', caseYears: { fujian2006_2010: 2010, changting2000_2005: 2003 }, regionalScale: 'city', period: 'year', personalObserved: false, regionalObserved: false }, saved.prefs);
-  prefs.edition = oneOf(prefs.edition, ['simple', 'detailed'], 'simple');
+  const prefs = ST.mergeKnown({ theme: 'auto', projection: false, tab: 'classroom', caseId: 'sanming2020', caseYears: { fujian2006_2010: 2010, changting2000_2005: 2003 }, regionalScale: 'city', period: 'year', personalObserved: false, regionalObserved: false }, saved.prefs);
+  prefs.theme = oneOf(prefs.theme, ['auto', 'light', 'dark'], 'auto');
   prefs.tab = oneOf(prefs.tab, ['classroom', 'personal', 'regional', 'cases', 'params', 'about'], 'classroom');
   prefs.regionalScale = oneOf(prefs.regionalScale, ['person', 'city', 'country'], 'city');
   prefs.period = oneOf(prefs.period, ['year', 'day'], 'year');
@@ -64,7 +64,7 @@
   };
   const classroom = EF.classroomUI.mount(document.getElementById('tab-classroom'), { store, saved: saved.classroom, onResult: (result, input) => publish('classroom', result, input), notify: (message, options) => U.toast(message, options) });
   function noResult(target, action) {
-    U.toast(`还没有可${action}的结果。`, { kind: 'warn' });
+    U.toast(target.kind === 'classroom' ? `完成学生向导并揭晓结果后，才能${action}课堂结果；教师面板可直接${action}。` : `还没有可${action}的结果。`, { kind: 'warn' });
   }
   function onExport(target) {
     if (!target.entry) { noResult(target, '导出'); return; }
@@ -77,6 +77,5 @@
   }
   shell = EF.appShell.create({ P, U, ST, store, resultCenter, pages: { ...pages, classroom: { mount() {} } }, classroom, prefs, savePrefs, onExport, onPrint, appVersion: APP_VERSION });
   shell.init();
-  /* 顶栏不再提供导出和打印按钮；保留脚本接口，供浏览器检查核对同一结果快照的导出与打印 */
-  window.EF.app = { version: APP_VERSION, store, go: shell.go, results: () => resultCenter.all(), exportResult: () => onExport(shell.getTarget()), printResult: () => onPrint(shell.getTarget()), setEdition: shell.setEdition };
+  window.EF.app = { version: APP_VERSION, store, go: shell.go, results: () => resultCenter.all() };
 }());
