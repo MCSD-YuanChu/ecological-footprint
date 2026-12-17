@@ -156,6 +156,31 @@
     setValue(o.value); return { node: sh.node, input: inp, setValue };
   }
 
+  /** 滑杆：拖动时回调 onInput(值, false)，松开或键盘提交后回调 onInput(值, true)；format(值) 给出可读数值并写入 aria-valuetext。ticks 为 [值, 文案]，tickButtons 时可点刻度跳到该值 */
+  function slider(o) {
+    const id = nextId('f'), fmtV = o.format || ((v) => String(v)), min = Number(o.min), max = Number(o.max);
+    const inp = el('input', { id, type: 'range', class: 'range', min, max, step: o.step || 1 });
+    const out = el('output', { class: 'range-value', for: id, 'aria-hidden': 'true' });
+    const ticks = o.ticks ? el('div', { class: 'range-ticks' + (o.tickButtons ? ' is-buttons' : ''), 'aria-hidden': o.tickButtons ? null : 'true' }, o.ticks.map(([v, label]) => (o.tickButtons
+      ? el('button', { type: 'button', class: 'range-tick', tabindex: '-1', 'data-value': String(v), text: label, onclick: () => { set(v); emit(true); } })
+      : el('span', { class: 'range-tick', text: label })))) : null;
+    const sh = fieldShell({ ...o, class: 'range-field' + (o.class ? ' ' + o.class : '') }, el('div', { class: 'range-wrap' }, [inp, ticks]), id);
+    sh.node.querySelector('.field-label').after(out);
+    if (sh.hintId) inp.setAttribute('aria-describedby', sh.hintId);
+    const sync = () => {
+      const v = Number(inp.value), t = fmtV(v);
+      out.textContent = t; inp.setAttribute('aria-valuetext', t);
+      inp.style.setProperty('--fill', (max > min ? (v - min) / (max - min) * 100 : 0).toFixed(2) + '%');
+      if (ticks && o.tickButtons) [...ticks.children].forEach((b) => b.classList.toggle('is-current', Number(b.getAttribute('data-value')) === v));
+    };
+    const emit = (final) => o.onInput(Number(inp.value), final);
+    const set = (v) => { inp.value = String(v); sync(); };
+    inp.addEventListener('input', () => { sync(); emit(false); });
+    inp.addEventListener('change', () => { sync(); emit(true); });
+    set(o.value);
+    return { node: sh.node, input: inp, setValue: set, refresh: sync };
+  }
+
   const section = (o, kids) => el('details', { class: 'section' + (o.class ? ' ' + o.class : ''), open: o.open || null, 'data-section': o.id || null }, [el('summary', { class: 'section-summary' }, [o.icon ? el('span', { class: 'section-icon' }, [icon(o.icon)]) : null, el('span', { class: 'section-title' }, [el('strong', { text: o.title }), o.sub ? el('small', { text: o.sub }) : null]), el('span', { class: 'section-chevron' }, [icon('down')])]), el('div', { class: 'section-body' }, kids)]);
   const disclosure = (title, ic, kids, open) => el('details', { class: 'disclosure', open: open || null }, [el('summary', null, [icon(ic || 'layers'), el('span', { text: title }), el('span', { class: 'section-chevron' }, [icon('down')])]), el('div', { class: 'disclosure-body' }, kids)]);
   const card = (o, kids) => el('section', { class: 'card' + (o && o.class ? ' ' + o.class : '') }, [o && o.title ? el('div', { class: 'card-head' }, [o.icon ? el('span', { class: 'card-icon' }, [icon(o.icon)]) : null, el('div', null, [el('h3', { text: o.title }), o.sub ? el('p', { class: 'card-sub', text: o.sub }) : null]), o.aside || null]) : null, ...(kids || [])]);
@@ -208,5 +233,5 @@
     while (reg.children.length >= 3) reg.firstChild.remove();
     reg.appendChild(node); timer = setTimeout(close, o.timeout || (o.action ? 7000 : 4000)); return { close, node };
   }
-  EF.ui = { el, append, clear, isNum, fmt, pct, signed, debounce, reducedMotion, nextId, icon, ICONS, button, numberValidator, numberField, textField, selectField, segmented, choiceCards, stepper, levelPips, section, disclosure, card, kpiGrid, dataTable, badge, notice, bars, stackedBar, jumpButton, emptyState, planetsGraphic, countUp, flash, toast };
+  EF.ui = { el, append, clear, isNum, fmt, pct, signed, debounce, reducedMotion, nextId, icon, ICONS, button, numberValidator, numberField, textField, selectField, segmented, choiceCards, stepper, slider, levelPips, section, disclosure, card, kpiGrid, dataTable, badge, notice, bars, stackedBar, jumpButton, emptyState, planetsGraphic, countUp, flash, toast };
 }(typeof window !== 'undefined' ? window : this));

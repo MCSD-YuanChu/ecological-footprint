@@ -30,18 +30,20 @@ test('课堂来源：统计、研究和教学假设字段完整', () => {
 
 test('课堂默认：可核算足迹只来自自算项，全国人均只作独立参照', () => {
   const r = K.calculate(K.DEFAULTS);
-  near(r.direct_gha, 0.8199, 1e-4);
+  assert.strictEqual(K.DEFAULTS.area, 'urban', '参照人群默认城镇居民');
+  near(r.direct_gha, 0.8323, 1e-4);
+  near(K.calculate({ ...K.DEFAULTS, area: 'national' }).direct_gha, 0.8199, 1e-4, '全国参照与旧版默认值一致');
   assert.strictEqual(r.total_gha, r.direct_gha);
   assert.strictEqual(r.accounted_gha, r.direct_gha);
   assert.strictEqual(r.other_gha, null);
-  near(r.planets, 0.5540, 1e-4);
+  near(r.planets, 0.5624, 1e-4);
   near(r.national_reference.gha, 3.57, 1e-9);
   near(r.national_reference.planets, 2.4122, 1e-4);
   assert.ok(r.national_reference.gha > r.total_gha * 3);
   assert.ok(!('estimates' in r) && !('coverage' in r) && !('coverage_with_survey' in r));
   near(r.modules.reduce((sum, m) => sum + m.gha, 0), r.direct_gha, 1e-4);
   assert.strictEqual(r.sources.length, 7);
-  assert.strictEqual(r.unaccounted.length, 4);
+  assert.deepStrictEqual(r.unaccounted.map((u) => u.id), ['consumption', 'public', 'forest', 'built', 'long-travel']);
   assert.ok(r.warnings.some((w) => w.includes('可核算足迹')));
 });
 test('课堂不按全国平均差额回填：改活动只改可核算足迹，没有隐藏的完整估算', () => {
@@ -53,10 +55,10 @@ test('课堂不按全国平均差额回填：改活动只改可核算足迹，�
   assert.ok(high.unaccounted.some((x) => x.id === 'consumption'));
 });
 test('课堂最低答案：可核算足迹随答案变小，未计项仍明确列出', () => {
-  const low = K.calculate({ ...K.DEFAULTS, meat: 0, animal: 0, plant: 0.6, distanceKm: 0, schoolDays: 0, monthlyKWh: 0, householdSize: 1, homeNights: 0, monthlyGasM3: 0, annualLpgKg: 0, annualCoalKg: 0, longTrips: 0 });
+  const low = K.calculate({ ...K.DEFAULTS, ...Object.fromEntries(K.FOOD_ITEMS.map((f) => [f.key, 0])), distanceKm: 0, schoolDays: 0, monthlyKWh: 0, householdSize: 1, homeNights: 0, monthlyGasM3: 0, annualLpgKg: 0, annualCoalKg: 0, longTrips: 0 });
   assert.ok(low.planets < 1, '全选最低应低于 1 个地球当量，实际 ' + low.planets);
   assert.strictEqual(low.total_gha, low.direct_gha);
-  assert.strictEqual(low.unaccounted.length, 4);
+  assert.strictEqual(low.unaccounted.length, 5);
   assert.ok(low.unaccounted.every((x) => x.note.length > 0));
 });
 test('课堂住校折算：每周在家晚数只按学生在家时间折算家庭能源', () => {
@@ -66,14 +68,22 @@ test('课堂住校折算：每周在家晚数只按学生在家时间折算家�
   near(half.direct_gha, full.direct_gha - full.modules[1].gha / 2, 0.001);
 });
 
-test('课堂食物分组：禽鱼蛋奶与主食蔬果映射到对应个人参数', () => {
+test('课堂食堂：几大默认食品逐项映射到个人清单的统计食品', () => {
+  assert.deepStrictEqual(K.FOOD_ITEMS.map((f) => f.key), ['grain', 'vegetables', 'fruit', 'meat', 'poultry', 'eggs', 'milk', 'fish', 'oilSugar']);
+  const products = K.FOOD_ITEMS.flatMap((f) => f.ids).sort();
+  assert.deepStrictEqual(products, P.PRODUCTS.filter((p) => p.baseline).map((p) => p.id).sort(), '每种统计食品恰好属于一项');
   const base = K.calculate(K.DEFAULTS);
-  const animal = K.calculate({ ...K.DEFAULTS, animal: 1.8 });
-  const plant = K.calculate({ ...K.DEFAULTS, plant: 1.5 });
-  assert.strictEqual(K.toPersonalInput({ ...K.DEFAULTS, animal: 1.8 }).food.answers.animal, 1.8);
-  assert.strictEqual(K.toPersonalInput({ ...K.DEFAULTS, plant: 1.5 }).food.answers.plant, 1.5);
-  assert.ok(animal.direct_gha > base.direct_gha);
-  assert.ok(plant.direct_gha > base.direct_gha);
+  for (const f of K.FOOD_ITEMS) {
+    assert.strictEqual(K.DEFAULTS[f.key], 1, f.key + ' 默认 1 倍');
+    const more = K.calculate({ ...K.DEFAULTS, [f.key]: 1.8 }), answers = K.toPersonalInput({ ...K.DEFAULTS, [f.key]: 1.8 }).food.answers;
+    f.ids.forEach((id) => assert.strictEqual(answers[id], 1.8, id));
+    assert.ok(more.direct_gha > base.direct_gha, f.key);
+  }
+  assert.strictEqual(K.optionLabel('grain', 1), '1 倍，约 106.7 千克/年（每天约 292 克）');
+  assert.strictEqual(K.optionLabel('grain', 1, 'national'), '1 倍，约 124.4 千克/年（每天约 341 克）');
+  assert.strictEqual(K.optionLabel('oilSugar', 0.5), '0.5 倍，约 5.0 千克/年（每天约 14 克）');
+  assert.strictEqual(K.foodReference('oilSugar'), '2024 年城镇居民人均油和糖 10.1 千克/年');
+  near(K.foodAmount('fish', 2, 'rural'), 25, 1e-9);
 });
 
 test('课堂通勤：单程、往返、上学天数与小汽车同乘分摊', () => {
@@ -198,45 +208,39 @@ test('课堂界面元数据：逐字段校验区分空值、非数字、越界�
   assert.strictEqual(K.validateField('commute', 'bus').ok, true, '非数值字段不做数值校验');
 });
 
-test('课堂界面元数据：四步向导覆盖全部输入字段与选项', () => {
-  assert.deepStrictEqual(K.STEPS.map((s) => s.id), ['food', 'commute', 'energy', 'travel']);
-  assert.deepStrictEqual(K.STEPS.filter((s) => s.optional).map((s) => s.id), ['travel']);
+test('课堂界面元数据：三张设置卡只放可调字段，其余固定按默认值', () => {
+  assert.deepStrictEqual(K.STEPS.map((s) => s.id), ['food', 'commute', 'energy']);
+  assert.deepStrictEqual(K.STEPS.map((s) => s.title), ['食堂吃什么？', '出行方式', '家庭用电']);
   const fields = K.STEPS.flatMap((s) => s.fields);
-  assert.deepStrictEqual(fields.slice().sort(), Object.keys(K.DEFAULTS).sort(), '每个输入字段恰好属于一步');
-  Object.keys(K.LIMITS).forEach((key) => assert.ok(fields.includes(key), key));
-  ['area', 'meat', 'animal', 'fish', 'plant', 'commute', 'longMode'].forEach((key) => assert.ok(K.OPTIONS[key].length >= 3, key));
-  assert.deepStrictEqual(K.OPTIONS.fish.map((o) => o[0]), K.OPTIONS.animal.map((o) => o[0]), '水产品档位与禽蛋奶同值，旧存档迁移后的倍数都有对应选项');
-  assert.strictEqual(K.optionLabel('meat', 0.4), '每周 1—2 次（0.4 倍，约 15.2 千克/年）');
-  assert.strictEqual(K.optionLabel('meat', 0.9), '×0.9');
-  assert.strictEqual(K.optionLabel('meat', 1), '每周 5—6 次（1 倍，2024 年全国居民人均肉类 38.1 千克/年）');
-  assert.strictEqual(K.optionLabel('animal', 1), '每周 5—6 次（1 倍，2024 年全国居民人均禽、蛋、奶合计 39.2 千克/年）');
-  assert.strictEqual(K.optionLabel('fish', 1), '接近全国居民平均（1 倍，2024 年全国居民人均水产品 15.1 千克/年）');
-  assert.strictEqual(K.optionLabel('fish', 1, 'rural'), '接近农村居民平均（1 倍，2024 年农村居民人均水产品 12.5 千克/年）');
-  assert.strictEqual(K.optionLabel('fish', 0.4), '很少（0.4 倍，约 6.0 千克/年）');
-  assert.strictEqual(K.optionLabel('plant', 1), '接近全国居民平均（1 倍，2024 年全国居民人均主食、蔬果和油糖合计 305.4 千克/年）');
-  assert.strictEqual(K.optionLabel('meat', 0.4), '每周 1—2 次（0.4 倍，约 15.2 千克/年）');
-  assert.ok(K.optionLabel('meat', 0).endsWith('（0 倍）'));
-  assert.ok(K.optionLabel('meat', 1.8).includes('1.8 倍，约 68.6 千克/年'));
-  assert.ok(K.optionLabel('animal', 0.4).includes('0.4 倍，约 15.7 千克/年'));
-  assert.ok(K.optionLabel('plant', 1.5).includes('1.5 倍，约 458.1 千克/年'));
-  assert.deepStrictEqual(K.OPTIONS.plant.map((o) => K.optionLabel('plant', o[0], 'rural').split('（')[0]), ['明显偏少', '偏少', '接近农村居民平均', '偏多', '明显偏多']);
-  assert.strictEqual(K.foodReference('animal', 'urban'), '2024 年城镇居民人均禽、蛋、奶合计 41.8 千克/年');
-  assert.strictEqual(K.foodReference('fish', 'urban'), '2024 年城镇居民人均水产品 17.0 千克/年');
-  assert.ok(K.foodReferenceAll('plant').includes('全国居民 305.4') && K.foodReferenceAll('plant').includes('农村居民 322.7'));
-  assert.strictEqual(K.optionLabel('meat', 0.4, 'rural'), '每周 1—2 次（0.4 倍，约 15.4 千克/年）');
-  assert.strictEqual(K.optionLabel('animal', 1, 'urban'), '每周 5—6 次（1 倍，2024 年城镇居民人均禽、蛋、奶合计 41.8 千克/年）');
-  assert.strictEqual(K.optionLabel('plant', 1, 'urban'), '接近城镇居民平均（1 倍，2024 年城镇居民人均主食、蔬果和油糖合计 292.8 千克/年）');
-  assert.ok(K.answerSummary({ ...K.DEFAULTS, area: 'rural' })[0].text.includes('2024 年农村居民人均肉类 38.6 千克/年'));
+  assert.deepStrictEqual(fields, ['area', ...K.FOOD_ITEMS.map((f) => f.key), 'commute', 'distanceKm', 'monthlyKWh']);
+  assert.deepStrictEqual([...fields, ...K.FIXED_FIELDS].sort(), Object.keys(K.DEFAULTS).sort(), '每个输入字段要么可调、要么固定，不重复');
+  for (const k of ['monthlyGasM3', 'annualLpgKg', 'annualCoalKg', 'householdSize', 'homeNights', 'schoolDays', 'occupants', 'longTrips', 'paperKg', 'timberM3', 'builtLandM2', 'landUsers']) assert.ok(K.FIXED_FIELDS.includes(k), k);
+  assert.strictEqual(K.DEFAULTS.longTrips, 0, '出远门不计入');
+  assert.deepStrictEqual(K.OPTIONS.area.map((o) => o[0]), ['urban', 'national', 'rural']);
+  assert.deepStrictEqual(K.OPTIONS.commute.map((o) => o[0]), ['walk', 'bus', 'rail', 'gasoline', 'ev']);
+  assert.deepStrictEqual(K.FIXED_NOTES.map((n) => n.id), ['household', 'fuels', 'school']);
+  assert.ok(K.FIXED_NOTES[1].text.includes('43.4') && K.FIXED_NOTES[1].text.includes('17.3') && K.FIXED_NOTES[1].text.includes('31'));
+  assert.strictEqual(K.stepOfField('meat'), 'food'); assert.strictEqual(K.stepOfField('monthlyGasM3'), null);
+});
+test('课堂家庭用电：五个档位以全国居民人均为中等，默认中等档', () => {
+  assert.deepStrictEqual(K.ELECTRICITY_LEVELS.map((l) => [l.id, l.label, l.factor]), [['light', '轻度', 0.5], ['low', '较轻', 0.75], ['medium', '中等', 1], ['high', '较重', 1.5], ['heavy', '重度', 2]]);
+  for (const l of K.ELECTRICITY_LEVELS) near(l.monthlyKWh, 997 * l.factor * 3 / 12, 1e-9, l.id);
+  assert.strictEqual(K.electricityLevel(K.DEFAULTS.monthlyKWh).id, 'medium');
+  assert.strictEqual(K.electricityLevel(0).id, 'light'); assert.strictEqual(K.electricityLevel(10000).id, 'heavy'); assert.strictEqual(K.electricityLevel(330).id, 'high');
+  const heavy = K.calculate({ ...K.DEFAULTS, monthlyKWh: K.ELECTRICITY_LEVELS[4].monthlyKWh }), act = K.actionList(heavy.input).find((a) => a.id === 'electricity');
+  assert.strictEqual(act.input.monthlyKWh, K.ELECTRICITY_LEVELS[2].monthlyKWh, '节电行动的终点正是中等档');
+  assert.ok(act.label.includes('中等档'));
 });
 test('课堂界面元数据：答案摘要随输入变化', () => {
   const base = K.answerSummary(K.DEFAULTS);
-  assert.deepStrictEqual(base.map((x) => x.step), ['food', 'commute', 'energy', 'travel']);
-  assert.ok(base[0].text.includes('每周 5—6 次'));
-  assert.strictEqual(base[3].text, '无长途出行');
-  assert.ok(!base[1].text.includes('同乘'));
-  const car = K.answerSummary({ commute: 'gasoline', occupants: 3, longTrips: 2, longMode: 'air', longRoundTripKm: 2400 });
-  assert.ok(car[1].text.includes('汽油小汽车') && car[1].text.includes('3 人同乘'));
-  assert.strictEqual(car[3].text, '飞机 · 2 次 × 2400 公里');
+  assert.deepStrictEqual(base.map((x) => x.step), ['food', 'commute', 'energy']);
+  assert.strictEqual(base[0].text, '城镇居民参照 · 各食品均为 1 倍');
+  assert.strictEqual(base[1].text, '步行 / 骑行 · 单程 3 公里');
+  assert.strictEqual(base[2].text, '中等档 · 约 249.3 kWh/月');
+  const car = K.answerSummary({ commute: 'gasoline', distanceKm: 12, meat: 0.5, fish: 1.8, area: 'rural', monthlyKWh: K.ELECTRICITY_LEVELS[0].monthlyKWh });
+  assert.strictEqual(car[0].text, '农村居民参照 · 畜肉 0.5 倍、水产品 1.8 倍');
+  assert.strictEqual(car[1].text, '汽油小汽车 · 单程 12 公里');
+  assert.ok(car[2].text.startsWith('轻度档'));
 });
 
 const L = require('../src/core/land.js');
@@ -258,7 +262,7 @@ test('课堂六类：默认输入四类已知、林地与建设用地待补；�
   assert.deepStrictEqual(landValues(r).map(([id, , status]) => [id, status]), [['crop', 'known'], ['forest', 'missing'], ['grazing', 'known'], ['fishing', 'known'], ['built', 'missing'], ['carbon', 'known']]);
   assert.strictEqual(landOf(r, 'forest').gha, null, '未填写不是 0');
   assert.strictEqual(moduleOf(r, 'wood').gha, null); assert.strictEqual(moduleOf(r, 'land').gha, null);
-  assert.deepStrictEqual(r.six.missing.map((m) => [m.id, m.reason, m.step]), [['timber_m3', 'unanswered', 'energy'], ['paper_kg', 'unanswered', 'commute'], ['builtUp_m2', 'unanswered', 'energy']]);
+  assert.deepStrictEqual(r.six.missing.map((m) => [m.id, m.reason, m.step]), [['timber_m3', 'unanswered', null], ['paper_kg', 'unanswered', null], ['builtUp_m2', 'unanswered', null]], '木纸与占地课堂版不询问：留空待补，不属于任何设置卡');
   assert.strictEqual(r.six.complete, false); assert.strictEqual(r.six.total_gha, null); assert.strictEqual(r.six.known_gha, r.direct_gha);
   assert.strictEqual(r.comparable_gha, r.direct_gha, '新增项留空时，可核算足迹与原三项同值');
   near(r.six.lands.reduce((sum, l) => sum + (l.gha || 0), 0), r.direct_gha, 2e-4, '六类已知小计与活动分组合计相同');
@@ -272,12 +276,12 @@ test('课堂六类：默认输入四类已知、林地与建设用地待补；�
   assert.ok(!('by_land' in r), '课堂结果不暴露个人版的 by_land，避免被年平均日展示误转换');
 });
 
-test('课堂六类：每一项都能回到答案、所在步骤和简单公式', () => {
-  const r = K.calculate({ ...K.DEFAULTS, commute: 'gasoline', longTrips: 2, longMode: 'air', longRoundTripKm: 1200, paperKg: 0, timberM3: 0.05, builtLandM2: 600, landUsers: 60 });
+test('课堂六类：每一项都能回到设置卡或默认值字段，并有简单公式', () => {
+  const r = K.calculate({ ...K.DEFAULTS, area: 'national', commute: 'gasoline', longTrips: 2, longMode: 'air', longRoundTripKm: 1200, paperKg: 0, timberM3: 0.05, builtLandM2: 600, landUsers: 60 });
   const stepIds = K.STEPS.map((s) => s.id);
   for (const land of r.six.lands) {
     assert.ok(land.formula.startsWith(land.name + ' = '), land.formula);
-    for (const a of land.answers) { assert.ok(a.field in K.DEFAULTS && stepIds.includes(a.step) && a.label && a.text, JSON.stringify(a)); assert.ok(K.STEPS.find((s) => s.id === a.step).fields.includes(a.field)); }
+    for (const a of land.answers) { assert.ok(a.field in K.DEFAULTS && a.label && a.text, JSON.stringify(a)); if (a.step === null) assert.ok(K.FIXED_FIELDS.includes(a.field), a.field); else { assert.ok(stepIds.includes(a.step)); assert.ok(K.STEPS.find((s) => s.id === a.step).fields.includes(a.field)); } }
     for (const it of land.items) { assert.ok(it.formula && it.factors.length && it.fields.every((k) => k in K.DEFAULTS), it.id); assert.strictEqual(it.land, land.id); }
   }
   const fish = landOf(r, 'fishing').items[0];
@@ -293,20 +297,22 @@ test('课堂六类：每一项都能回到答案、所在步骤和简单公式',
   assert.strictEqual(landOf(r, 'forest').items.find((i) => i.id === 'paper_kg').formula, '用纸 0 千克，无需换算 = 0 gha');
 });
 
-test('课堂验收：只调鱼类，只有渔业用地与食物组变化，旧存档的禽鱼蛋奶倍数迁移到水产品', () => {
+test('课堂验收：只调水产品，只有渔业用地与食物组变化；旧存档的四组倍数迁移到几大默认食品', () => {
   const base = K.calculate(K.DEFAULTS), more = K.calculate({ ...K.DEFAULTS, fish: 1.8 }), none = K.calculate({ ...K.DEFAULTS, fish: 0 });
   onlyChanged(base, more, ['fishing'], ['food']);
-  near(landOf(more, 'fishing').gha - landOf(base, 'fishing').gha, 0.8 * P.value('food.fish.national') / 29 * eqf('fishing'), 2e-4);
+  near(landOf(more, 'fishing').gha - landOf(base, 'fishing').gha, 0.8 * P.value('food.fish.urban') / 29 * eqf('fishing'), 2e-4);
   assert.strictEqual(landOf(none, 'fishing').gha, 0); assert.strictEqual(landOf(none, 'fishing').status, 'known', '实际填 0 保留 0');
-  assert.ok(landOf(more, 'fishing').items[0].formula.startsWith('1.8 倍 × 15.1 千克'));
-  assert.strictEqual(K.normalize({ animal: 1.8 }).fish, 1.8, '只给旧字段时水产品沿用禽鱼蛋奶倍数');
+  assert.ok(landOf(more, 'fishing').items[0].formula.startsWith('1.8 倍 × 17 千克'));
+  const old = K.normalize({ animal: 1.8, plant: 0.6 });
+  assert.deepStrictEqual([old.poultry, old.eggs, old.milk, old.fish, old.grain, old.vegetables, old.fruit, old.oilSugar, old.meat], [1.8, 1.8, 1.8, 1.8, 0.6, 0.6, 0.6, 0.6, 1], '旧组倍数写到组内每种食品');
   assert.strictEqual(K.normalize({ animal: 1.8, fish: 0 }).fish, 0, '显式 0 不被旧字段覆盖');
-  assert.deepStrictEqual(K.migrateInput({ animal: 0.4, meat: 1 }), { animal: 0.4, meat: 1, fish: 0.4 });
-  assert.deepStrictEqual(K.migrateInput({ animal: 0.4, fish: 1 }), { animal: 0.4, fish: 1 });
+  assert.deepStrictEqual(K.migrateInput({ animal: 0.4, meat: 1 }), { meat: 1, poultry: 0.4, eggs: 0.4, milk: 0.4, fish: 0.4 });
+  assert.deepStrictEqual(K.migrateInput({ animal: 0.4, fish: 1 }), { fish: 1, poultry: 0.4, eggs: 0.4, milk: 0.4 });
+  assert.deepStrictEqual(K.migrateInput({ meat: 1 }), { meat: 1 }, '新存档原样返回');
   const ST = require('../src/store.js');
   const restored = K.normalize(ST.mergeKnown(K.DEFAULTS, K.migrateInput({ animal: 1.8, monthlyKWh: 300 })));
   assert.strictEqual(restored.fish, 1.8); assert.strictEqual(restored.paperKg, null);
-  const legacyInventory = C.personalInventory(K.toPersonalInput({ ...K.DEFAULTS, animal: 1.8, fish: 1.8 }), { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' });
+  const legacyInventory = C.personalInventory({ ...K.toPersonalInput(K.DEFAULTS), food: { mode: 'quick', answers: { meat: 1, animal: 1.8, fish: 1.8, plant: 1 }, amounts: {} } }, { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' });
   near(K.calculate({ animal: 1.8 }).comparable_gha, Math.round(legacyInventory.foodGha * 1e4) / 1e4 + K.calculate({ animal: 1.8 }).modules[1].gha, 1e-9, '旧答案的原三项与旧算法一致');
 });
 
@@ -347,12 +353,12 @@ test('课堂验收：只调电量，只改碳足迹与家庭能源，手算步�
   assert.deepStrictEqual(item.fields, ['monthlyKWh', 'householdSize', 'homeNights']);
 });
 
-test('课堂六类守恒：完整输入时六类总量与可核算足迹相同，教师端与学生端共用同一模型', () => {
-  const input = { ...K.DEFAULTS, commute: 'ev', distanceKm: 8, occupants: 2, longTrips: 1, longMode: 'bus', longRoundTripKm: 800, paperKg: 0, timberM3: 0.05, builtLandM2: 600, landUsers: 60, fish: 0.8 };
+test('课堂六类守恒：完整输入时六类总量与可核算足迹相同，设置与结果共用同一模型', () => {
+  const input = { ...K.DEFAULTS, area: 'national', commute: 'ev', distanceKm: 8, occupants: 2, longTrips: 1, longMode: 'bus', longRoundTripKm: 800, paperKg: 0, timberM3: 0.05, builtLandM2: 600, landUsers: 60, fish: 0.8 };
   const r = K.calculate(input), view = K.scenarios(input);
   assert.strictEqual(r.six.complete, true); assert.strictEqual(r.six.total_gha, r.direct_gha, '本例未修约总和与活动组修约合计的末位恰好一致'); assert.deepStrictEqual(r.six.missing, []);
   near(r.six.lands.reduce((sum, l) => sum + l.gha, 0), r.direct_gha, 3e-4);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(view.current.six)), JSON.parse(JSON.stringify(r.six)), '向导与教师面板都调用同一个 scenarios/calculate');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(view.current.six)), JSON.parse(JSON.stringify(r.six)), '左侧设置与右侧结果都调用同一个 scenarios/calculate');
   const contributions = personalContributions(K.contributionInput(input), { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }).activity;
   for (const land of L.LANDS) near(landOf(r, land).gha, Math.round(contributions.by_land[land].total_gha * 1e4) / 1e4, 1e-9, '课堂六类直接来自 EF.core.contributions：' + land);
   assert.strictEqual(contributions.missing.length, 0, '没用到的出行方式按实际 0 传入，不产生待补');
@@ -364,7 +370,7 @@ test('课堂六类守恒：完整输入时六类总量与可核算足迹相同�
 
 test('课堂六类总量：按未修约贡献求和后修约到 4 位，可核算足迹、原三项与活动组仍按修约后相加', () => {
   const r4 = (x) => Math.round(x * 1e4) / 1e4, exactOf = (list) => list.reduce((sum, i) => sum + i.gha, 0);
-  const input = { ...K.DEFAULTS, commute: 'ev', distanceKm: 3, occupants: 2, longTrips: 1, longMode: 'bus', longRoundTripKm: 800, monthlyKWh: 60, paperKg: 0, timberM3: 0.1, builtLandM2: 120, landUsers: 60, fish: 0.8 };
+  const input = { ...K.DEFAULTS, area: 'national', commute: 'ev', distanceKm: 3, occupants: 2, longTrips: 1, longMode: 'bus', longRoundTripKm: 800, monthlyKWh: 60, paperKg: 0, timberM3: 0.1, builtLandM2: 120, landUsers: 60, fish: 0.8 };
   const r = K.calculate(input), known = r.six.lands.flatMap((l) => l.items).filter((i) => i.status === 'known');
   near(exactOf(known), 0.7461886, 1e-7);
   assert.strictEqual(r.six.complete, true);
@@ -383,16 +389,11 @@ test('课堂六类总量：按未修约贡献求和后修约到 4 位，可核�
 
 test('课堂题目地类提示与答案摘要', () => {
   assert.strictEqual(K.landHint('fish'), '计入：渔业用地');
-  assert.strictEqual(K.landHint('animal'), '计入：耕地、草地');
-  assert.strictEqual(K.landHint('meat'), '计入：草地');
-  assert.strictEqual(K.landHint('plant'), '计入：耕地');
+  for (const k of ['meat', 'poultry', 'milk']) assert.strictEqual(K.landHint(k), '计入：草地', k);
+  for (const k of ['grain', 'vegetables', 'fruit', 'eggs', 'oilSugar']) assert.strictEqual(K.landHint(k), '计入：耕地', k);
+  assert.strictEqual(K.landHint('area'), '计入：耕地、草地、渔业用地');
   assert.strictEqual(K.landHint('paperKg'), '计入：林地');
   assert.strictEqual(K.landHint('timberM3'), '计入：林地');
   assert.strictEqual(K.landHint('builtLandM2'), '计入：建设用地');
   for (const k of ['commute', 'monthlyKWh', 'monthlyGasM3', 'longMode']) assert.strictEqual(K.landHint(k), '计入：碳足迹');
-  const sum = K.answerSummary({ ...K.DEFAULTS, fish: 1.8, paperKg: 6, timberM3: 0.05, builtLandM2: 600, landUsers: 60 });
-  assert.ok(sum[0].text.includes('水产品 明显偏多') && !sum[0].text.includes('禽蛋奶'));
-  assert.ok(sum[1].text.endsWith('用纸 6 kg/年'));
-  assert.ok(sum[2].text.includes('木材 0.05 m³/年') && sum[2].text.endsWith('住房占地 600 m² ÷ 60 人'));
-  assert.ok(K.answerSummary(K.DEFAULTS)[1].text.endsWith('用纸未填'));
 });

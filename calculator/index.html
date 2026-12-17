@@ -1,15 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="auto" data-projection="off">
+<html lang="zh-CN" data-theme="auto" data-edition="simple">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="author" content="bin-bash-dev">
 <title>生态足迹计算器（高中课堂 / 个人 / 区域）</title>
-<script>
-  /* 绘制前读取主题与投屏偏好，避免闪烁；读取失败时保持默认值 */
-  (function () { try { var raw = window.localStorage.getItem('ef-calculator/v1'); var p = raw ? JSON.parse(raw).prefs : null; if (p) { if (['auto', 'light', 'dark'].indexOf(p.theme) >= 0) { document.documentElement.setAttribute('data-theme', p.theme); } if (p.projection === true) { document.documentElement.setAttribute('data-projection', 'on'); } } } catch (e) { /* 忽略 */ } }());
-</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
