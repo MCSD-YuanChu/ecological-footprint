@@ -44,6 +44,10 @@ test('简略区域默认六类回到国家账户，基础项与个人项均不�
     assert.ok(Math.abs(result.base.gha_by_land[land] + result.personal.gha_by_land[land] - result.ef.gha_by_land[land]) < 2);
   }
   assert.ok(Math.abs(result.ef.per_capita - national.per_capita) < 1e-6);
+  for (const land of ['forest', 'built']) {
+    assert.equal(result.personal.percapita_by_land[land], 0, '固定全国参照不能归入个人可调部分');
+    assert.equal(result.base.percapita_by_land[land], national.percapita_by_land[land]);
+  }
   assert.equal(result.presentation.period, 'year');
   assert.equal(result.scale, 'city');
   assert.equal(result.balance.deducted, true);
@@ -64,6 +68,8 @@ test('简略区域个人调整改变账户份额而不产生负值', () => {
   const base = Simple.regional();
   const changed = Simple.regional({ personal: { meat: 2, fish: 0, commute: 'gasoline', monthlyKWh: 400 } });
   assert.notEqual(changed.ef.per_capita, base.ef.per_capita);
+  assert.deepEqual(changed.base, base.base);
+  for (const land of ['forest', 'built']) assert.equal(changed.personal.gha_by_land[land], 0);
   for (const land of Lands.LANDS) {
     assert.ok(changed.ef.percapita_by_land[land] >= 0);
     assert.ok(changed.personal.percapita_by_land[land] >= 0);
@@ -74,6 +80,7 @@ test('三明2023简略区域显式估算缺失水域并输出三组图表', () =
   const result = Simple.regional({ year: 2023 });
   assert.deepEqual(result.bc.estimatedAreas, ['fishing']);
   assert.ok(result.estimates.some((text) => text.includes('2020年底表水域')));
+  assert.ok(result.estimates.some((text) => text.includes('2025年末常住人口')));
   assert.equal(result.charts.bio.length, 4);
   assert.equal(result.charts.energy.length, 1);
   assert.equal(result.charts.land.length, 5);
@@ -90,8 +97,9 @@ test('简略估算在食物、出行与用电极值组合下保持完整非负�
   }
 });
 
-test('简略区域拒绝无底表城市、年份和非正整数人数', () => {
-  assert.throws(() => Simple.regional({ city: 'unknown' }), /暂只提供/);
-  assert.throws(() => Simple.regional({ year: 2024 }), /暂只提供/);
-  for (const residents of [0, -1, 1.5, null]) assert.throws(() => Simple.regional({ residents }), /正整数/);
+test('简略区域拒绝无底表城市、年份和越界人数', () => {
+  for (const city of ['unknown', '', null]) assert.throws(() => Simple.regional({ city }), /暂只提供/);
+  for (const year of [2024, [2023], null]) assert.throws(() => Simple.regional({ year }), /暂只提供/);
+  assert.equal(Simple.regional({ year: '2023', residents: 1e9 }).residents, 1e9);
+  for (const residents of [0, -1, 1.5, null, 1e9 + 1, Number.MAX_VALUE]) assert.throws(() => Simple.regional({ residents }), /正整数/);
 });

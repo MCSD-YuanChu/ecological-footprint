@@ -5,7 +5,7 @@
 }(typeof self !== 'undefined' ? self : this, function (root, SimpleLib, ClassroomLib) {
   'use strict';
   const libs = () => ({ Simple: SimpleLib || root.EF.core.simple, K: ClassroomLib || root.EF.classroom });
-  const SAVE_KEY = 'simpleRegional', FOOD_STEP = 0.1, FOOD_MAX = 3, MAX_RESIDENTS = 1e9;
+  const SAVE_KEY = 'simpleRegional', FOOD_STEP = 0.1, FOOD_MAX = 3;
   const COMMUTE_ICONS = Object.freeze({ walk: 'walk', bus: 'bus', rail: 'train', gasoline: 'car', ev: 'plug' });
   const CHARTS = Object.freeze([
     Object.freeze({ key: 'bio', title: '生物资源足迹', sub: '食物与林产品对应的年度足迹，单位 gha。', icon: 'food' }),
@@ -41,9 +41,10 @@
   function restore(saved) {
     const { Simple, K } = libs(), raw = saved && typeof saved === 'object' ? saved : {};
     const option = Simple.CITY_OPTIONS.find((c) => c.id === raw.city) || Simple.CITY_OPTIONS[0];
-    const year = option.years.includes(Number(raw.year)) ? Number(raw.year) : option.years[0];
+    const savedYear = typeof raw.year === 'string' ? Number(raw.year) : raw.year;
+    const year = option.years.includes(savedYear) ? savedYear : option.years[0];
     const reference = Simple.cityYear(option.id, year).population;
-    const residents = Number.isInteger(raw.residents) && raw.residents > 0 && raw.residents <= MAX_RESIDENTS ? raw.residents : reference;
+    const residents = Number.isInteger(raw.residents) && raw.residents > 0 && raw.residents <= Simple.MAX_RESIDENTS ? raw.residents : reference;
     let personal, error = null;
     try { personal = Simple.normalizePersonal(raw.personal && typeof raw.personal === 'object' ? raw.personal : {}); }
     catch (e) { personal = Simple.normalizePersonal({}); error = `本地保存的简略版区域设置无效（${e.message}），个人部分已恢复默认值。`; }
@@ -62,14 +63,22 @@
     const notify = (msg, o) => (hooks.notify ? hooks.notify(msg, o) : U.toast(msg, o));
     const cloneInput = () => ({ ...input, personal: { ...input.personal } });
     const reference = (city, year) => Simple.cityYear(city, year);
-    const compute = () => { try { result = Simple.regional(input); computeError = null; } catch (e) { result = null; computeError = e.message; } };
+    let committedInput = null;
+    function compute() {
+      if (residentsError) return false;
+      try {
+        result = Simple.regional(input);
+        committedInput = cloneInput();
+        computeError = null;
+        return true;
+      } catch (e) { computeError = e.message; return false; }
+    }
     const persistNow = () => {
       if (!hooks.store) return;
-      try { hooks.store.save(SAVE_KEY, cloneInput()); }
+      try { hooks.store.save(SAVE_KEY, committedInput); }
       catch (e) { if (!saveWarned) { saveWarned = true; notify(`简略版区域设置未能保存到本机（${e.message}），本次结果不受影响。`, { kind: 'warn' }); } }
     };
-    const publishNow = () => { if (result && !residentsError && hooks.onResult) hooks.onResult(result, cloneInput()); };
-    const persist = U.debounce(persistNow, 150), publishSoon = U.debounce(publishNow, 150);
+    const publishNow = () => { if (hooks.onResult) hooks.onResult(result, committedInput); };
     const live = el('p', { class: 'sr-only', 'aria-live': 'polite', 'data-role': 'simple-regional-live' });
     const announce = U.debounce(() => { if (result) live.textContent = `${result.name}${result.year}年：生态${result.balance.status === 'deficit' ? '赤字' : '盈余'} ${ghaText(result.balance.absolute_gha)} gha/年。`; }, 600);
 
@@ -84,9 +93,13 @@
     const personalSlot = el('div', { class: 'srg-part-values', 'data-role': 'simple-personal-values', 'aria-live': 'polite' });
     U.clear(container); container.append(bar, el('div', { class: 'split srg-live', id: 'simple-regional-body' }, [form, pane]), live);
 
-    function refreshNow() { if (raf !== null) { (root.cancelAnimationFrame || clearTimeout)(raf); raf = null; } compute(); renderResult(); persist(); publishSoon(); announce(); }
+    function refreshNow() {
+      if (raf !== null) { (root.cancelAnimationFrame || clearTimeout)(raf); raf = null; }
+      const valid = compute();
+      renderResult();
+      if (valid) { persistNow(); publishNow(); announce(); }
+    }
     const schedule = () => { if (raf === null) raf = (root.requestAnimationFrame || ((f) => setTimeout(f, 16)))(() => { raf = null; refreshNow(); }); };
-    const settle = () => { persist.flush(); publishSoon.flush(); };
     function setPersonal(patch) {
       const next = { ...input.personal, ...patch };
       if (Object.keys(patch).every((k) => input.personal[k] === patch[k])) return false;
@@ -95,15 +108,18 @@
     const onSlide = (toPatch) => (v, final) => {
       dragging = !final;
       const changed = setPersonal(toPatch(v));
-      if (final) { if (changed || raf !== null) refreshNow(); settle(); } else if (changed) schedule();
+      if (final) { if (changed || raf !== null) refreshNow(); } else if (changed) schedule();
     };
     /** 换城市或年份时，核算人数若仍是原底表人口，就跟随新底表人口；手动改过的人数保持不变 */
     function moveTo(city, year) {
       const option = Simple.CITY_OPTIONS.find((c) => c.id === city) || Simple.CITY_OPTIONS[0];
       const nextYear = option.years.includes(Number(year)) ? Number(year) : option.years[0];
+      const invalidValue = residentsError && residentsField.input.value;
       const followed = input.residents === reference(input.city, input.year).population;
-      input = { ...input, city: option.id, year: nextYear, residents: followed || residentsError ? reference(option.id, nextYear).population : input.residents };
-      residentsError = null; renderForm(); refreshNow(); settle();
+      input = { ...input, city: option.id, year: nextYear, residents: followed ? reference(option.id, nextYear).population : input.residents };
+      renderForm();
+      if (residentsError) { residentsField.input.value = invalidValue; residentsField.setError(residentsError); }
+      refreshNow();
     }
 
     function partCard(part, ic, title, sub, kids) {
@@ -124,10 +140,10 @@
     }
     function personalCard() {
       const ref = reference(input.city, input.year);
-      residentsField = U.numberField({ key: 'residents', label: '核算人数', unit: '人', value: input.residents, min: 1, max: MAX_RESIDENTS, integer: true, debounceMs: 300, hint: `默认取底表人口 ${ref.population.toLocaleString('zh-CN')} 人；个人部分与城市基础都按此人数放大。`, onChange: onResidents });
+      residentsField = U.numberField({ key: 'residents', label: '核算人数', unit: '人', value: input.residents, min: 1, max: Simple.MAX_RESIDENTS, integer: true, debounceMs: 300, hint: `默认取底表人口 ${ref.population.toLocaleString('zh-CN')} 人；个人部分与城市基础都按此人数放大。`, onChange: onResidents });
       const useReference = U.button({ text: '用底表人口', icon: 'reset', kind: 'link', size: 'sm', class: 'srg-use-reference', attrs: { 'data-role': 'simple-use-reference' }, onClick: () => { residentsField.setValue(ref.population); onResidents({ ok: true, value: ref.population }); } });
       const food = U.slider({ key: 'foodScale', label: '人均食物（五类一起调）', min: 0, max: FOOD_MAX, step: FOOD_STEP, value: foodScale, format: (v) => `${Number(v).toFixed(1)} 倍城镇人均`, ticks: [[0, '0'], [1, '1 倍'], [2, '2 倍'], [3, '3 倍']], hint: '主食、素菜、水果、畜肉、海鲜按同一倍数调整；1 倍 = 2024 年城镇居民人均。', onInput: onSlide((v) => { foodScale = Number(v.toFixed(1)); return Object.fromEntries(Simple.PERSONAL_FOOD_KEYS.map((k) => [k, foodScale])); }) });
-      const commute = U.choiceCards({ key: 'commute', label: '常用出行方式', value: input.personal.commute, onChange: (v) => { if (setPersonal({ commute: v })) { refreshNow(); settle(); } }, options: K.OPTIONS.commute.map(([v, t]) => ({ value: v, title: t, icon: COMMUTE_ICONS[v] })) });
+      const commute = U.choiceCards({ key: 'commute', label: '常用出行方式', value: input.personal.commute, onChange: (v) => { if (setPersonal({ commute: v })) { refreshNow(); } }, options: K.OPTIONS.commute.map(([v, t]) => ({ value: v, title: t, icon: COMMUTE_ICONS[v] })) });
       const levelIndex = LEVELS.findIndex((l) => l.id === K.electricityLevel(input.personal.monthlyKWh).id);
       const power = U.slider({ key: 'monthlyKWh', label: '家庭用电档位', min: 0, max: LEVELS.length - 1, step: 1, value: levelIndex, format: (i) => `${LEVELS[i].label} · 约 ${Math.round(LEVELS[i].monthlyKWh)} kWh/月`, ticks: LEVELS.map((l, i) => [i, l.label]), tickButtons: true, onInput: onSlide((i) => ({ monthlyKWh: LEVELS[i].monthlyKWh })) });
       return partCard('personal', 'user', '个人可调部分', '每位居民可以改变的食物、出行和家庭用电；结果按核算人数放大。', [
@@ -135,16 +151,15 @@
       ]);
     }
     function onResidents(res) {
-      if (!res.ok || !Number.isInteger(res.value) || res.value <= 0) { residentsError = res.message || '核算人数必须是正整数。'; publishSoon.cancel(); renderResult(); return; }
+      if (!res.ok) { residentsError = res.message; renderResult(); return; }
       residentsError = null;
-      if (res.value === input.residents) { renderResult(); return; }
-      input = { ...input, residents: res.value }; refreshNow(); settle();
+      input = { ...input, residents: res.value }; refreshNow();
     }
     function renderForm() { U.clear(form); form.append(basicCard(), baseCard(), personalCard()); }
     function resetAll() {
-      const before = cloneInput(), beforeScale = foodScale, next = restore(null);
-      input = next.input; foodScale = next.foodScale; residentsError = null; renderForm(); refreshNow(); settle();
-      notify('已恢复默认设置。', { action: { label: '撤销', run: () => { input = before; foodScale = beforeScale; residentsError = null; renderForm(); refreshNow(); settle(); } } });
+      const before = restore(committedInput), next = restore(null);
+      input = next.input; foodScale = next.foodScale; residentsError = null; renderForm(); refreshNow();
+      notify('已恢复默认设置。', { action: { label: '撤销', run: () => { input = before.input; foodScale = before.foodScale; residentsError = null; renderForm(); refreshNow(); } } });
     }
 
     const partValues = (part) => el('dl', { class: 'srg-mini' }, [el('div', null, [el('dt', { text: '人均' }), el('dd', null, [el('strong', { text: fmt(part.per_capita, 3) }), ' gha/年'])]), el('div', null, [el('dt', { text: '全市' }), el('dd', null, [el('strong', { text: ghaText(part.gha) }), ' gha/年'])])]);
@@ -178,7 +193,8 @@
     }
     function fillResults(target) {
       if (residentsError) target.appendChild(U.notice('warn', '核算人数无效', `${residentsError} 右侧保持上次有效结果。`));
-      if (!result) { target.appendChild(U.notice('bad', '无法估算', computeError || '请检查设置。')); return; }
+      if (computeError) target.appendChild(U.notice('bad', '无法估算', computeError));
+      if (!result) return;
       const r = result, efNode = el('strong', { 'data-metric': 'ef', text: ghaText(r.ef.gha) });
       target.appendChild(U.card({ title: `${r.name} ${r.year} 年 · 足迹与承载力`, sub: `核算人数 ${r.residents.toLocaleString('zh-CN')} 人 · 年度 · 城市尺度`, icon: 'globe', class: 'srg-summary' }, [
         statusBanner(r),
@@ -217,9 +233,9 @@
       pane.querySelectorAll('details[data-key]').forEach((d) => { const k = d.getAttribute('data-key'); if (k in open) d.open = open[k]; });
       pane.scrollTop = top;
     }
-    function refresh() { compute(); renderResult(); publishNow(); }
+    function refresh() { renderResult(); publishNow(); }
 
-    renderForm(); compute(); renderResult(); persistNow(); publishNow();
+    renderForm(); refreshNow();
     if (first.error) notify(first.error, { kind: 'warn' });
     return { publish: publishNow, refresh, getState: () => ({ input: cloneInput(), foodScale }), getResult: () => result };
   }

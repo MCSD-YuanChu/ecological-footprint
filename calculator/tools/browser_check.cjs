@@ -65,6 +65,7 @@ async function main() {
   const ws = await connect();
   let seq = 0;
   const pending = new Map();
+  const loaded = new Set();
   const errors = [];
   const report = { url: BASE, checks: [], screenshots: [], errors };
   ws.addEventListener('message', (event) => {
@@ -74,6 +75,7 @@ async function main() {
       if (item) { pending.delete(msg.id); msg.error ? item.reject(new Error(JSON.stringify(msg.error))) : item.resolve(msg.result); }
       return;
     }
+    if (msg.method === 'Page.lifecycleEvent' && msg.params.name === 'load') loaded.add(msg.params.loaderId);
     if (msg.method === 'Runtime.exceptionThrown') { errors.push({ type: 'exception', text: msg.params.exceptionDetails.text, detail: msg.params.exceptionDetails.exception && msg.params.exceptionDetails.exception.description }); }
     if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') { errors.push({ type: 'console.error', text: msg.params.args.map((a) => a.value || a.description).join(' ') }); }
   });
@@ -94,12 +96,20 @@ async function main() {
     report.screenshots.push(path);
   }
   async function viewport(width, height, mobile) { await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!mobile }); await sleep(250); }
+  async function navigate(url) {
+    const { loaderId, errorText } = await send('Page.navigate', { url });
+    assert.ok(!errorText, '导航失败：' + (errorText || '') + ' ' + url);
+    const deadline = Date.now() + 15000;
+    while (loaderId && !loaded.has(loaderId) && Date.now() < deadline) await sleep(50);
+    const page = await evaluate(`({ url: location.href, ready: document.readyState, app: !!window.EF?.app?.store })`);
+    assert.ok((!loaderId || loaded.has(loaderId)) && page.ready === 'complete' && (url === 'about:blank' ? page.url === url : page.app), '页面未就绪：' + JSON.stringify(page));
+    loaded.delete(loaderId);
+  }
   async function load(hash, { clear } = {}) {
-    if (clear) { await evaluate('try { localStorage.clear(); } catch (e) {} true'); }
-    await send('Page.navigate', { url: 'about:blank' });
-    await sleep(200);
-    await send('Page.navigate', { url: BASE + (hash || '') });
-    await sleep(900);
+    // 先结清本页待写数据，避免 pagehide 用旧页面内容覆盖下一页的测试存档。
+    if (clear) { await evaluate('try { window.EF?.app?.store?.flush(); localStorage.clear(); } catch (e) {} true'); }
+    await navigate('about:blank');
+    await navigate(BASE + (hash || ''));
     await evaluate(HELPERS);
   }
   async function go(tab) { await evaluate('location.hash = "#/' + tab + '"; true'); await sleep(350); }
@@ -108,12 +118,12 @@ async function main() {
 
   try {
     await send('Page.enable');
+    await send('Page.setLifecycleEventsEnabled', { enabled: true });
     await send('Runtime.enable');
     await send('Network.enable');
     await send('Network.setCacheDisabled', { cacheDisabled: true });
     await viewport(1440, 1000);
-    await send('Page.navigate', { url: BASE });
-    await sleep(600);
+    await navigate(BASE);
     await load('#/classroom', { clear: true });
 
     // 1. 外壳：简略版 / 详细版切换、标签键盘与 hash 路由；顶栏只保留版本切换
@@ -182,7 +192,25 @@ async function main() {
     await load('#/classroom');
     const spRestored = await evaluate(`({ meat: document.querySelector('#tab-classroom [data-edition-view=simple] [data-field=meat] input').value, commute: document.querySelector('#tab-classroom [data-edition-view=simple] [data-field=commute] [aria-checked=true]').dataset.value })`);
     assert.deepStrictEqual(spRestored, { meat: '2', commute: 'bus' });
-    await evaluate(`__efTest.edition('详细版')`); await sleep(250);
+    const failureGuard = await evaluate(`(() => {
+      const states = [];
+      for (const edition of ['simple', 'detailed']) {
+        EF.app.setEdition(edition);
+        const v = document.querySelector('#tab-classroom [data-edition-view=' + edition + ']'), f = v.querySelector('[data-field=grain] input');
+        const simple = edition === 'simple', core = simple ? EF.core.simple : EF.classroom, key = simple ? 'personal' : 'scenarios', original = core[key];
+        const read = () => JSON.stringify([EF.app.store.get(simple ? 'simplePersonal' : 'classroom'), EF.app.results().classroom]);
+        const before = read(), slide = (value) => { f.value = value; f.dispatchEvent(new Event('input')); f.dispatchEvent(new Event('change')); };
+        try { core[key] = () => { throw Error('模拟计算失败'); }; slide('2'); states.push(before === read() && v.textContent.includes('模拟计算失败')); }
+        finally { core[key] = original; slide('1'); }
+      }
+      return states;
+    })()`);
+    assert.deepStrictEqual(failureGuard, [true, true], '个人计算失败不可覆盖存档或快照');
+    await evaluate(`(() => {
+      EF.app.setEdition('simple');
+      const i = document.querySelector('#tab-classroom [data-edition-view=simple] [data-field=grain] input');
+      i.value = '1.5'; i.dispatchEvent(new Event('input', { bubbles: true })); __efTest.edition('详细版');
+    })()`); await sleep(350);
     const spDetailed = await evaluate(`({ kind: EF.app.results().classroom.result.kind, meat: EF.classroom.normalize(EF.app.results().classroom.input).meat, area: !!document.querySelector('#tab-classroom [data-edition-view=detailed] [data-field=area]'), play: !!document.querySelector('#tab-classroom [data-edition-view=detailed] [data-role=fd-play]') })`);
     assert.deepStrictEqual(spDetailed, { kind: 'classroom', meat: 1, area: true, play: true });
     await evaluate(`__efTest.edition('简略版')`); await sleep(250);
@@ -205,6 +233,21 @@ async function main() {
     const beforeInvalid = await evaluate(`JSON.stringify(EF.app.results().regional)`);
     await evaluate(`(() => { const i = document.querySelector('#tab-regional [data-edition-view=simple] [data-field=residents] input'); i.value = '0'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`); await sleep(650);
     const srInvalid = await evaluate(simpleRegionalProbe); assert.ok(srInvalid.warning); assert.strictEqual(await evaluate(`JSON.stringify(EF.app.results().regional)`), beforeInvalid, '无效人数不得发布新快照');
+    const srGuard = await evaluate(`(() => {
+      const v = document.querySelector('#tab-regional [data-edition-view=simple]'), i = v.querySelector('[data-field=residents] input'), f = v.querySelector('[data-field=foodScale] input');
+      const read = () => JSON.stringify([v.querySelector('.srg-status').textContent, EF.app.store.get('simpleRegional'), EF.app.results().regional.input, EF.app.results().regional.result]);
+      const before = read(), change = (field, value) => { field.value = value; field.dispatchEvent(new Event('input', { bubbles: true })); field.dispatchEvent(new Event('change', { bubbles: true })); };
+      change(f, '1.5');
+      const frozen = read() === before;
+      EF.app.setEdition('detailed'); EF.app.setEdition('simple');
+      const restored = read() === before;
+      change(i, String(EF.app.store.get('simpleRegional').residents));
+      const corrected = EF.app.results().regional.input.personal.grain === 1.5 && EF.app.store.get('simpleRegional').personal.grain === 1.5;
+      const valid = read(), original = EF.core.simple.regional;
+      try { EF.core.simple.regional = () => { throw Error('模拟计算失败'); }; change(f, '2'); return [frozen, restored, corrected, read() === valid && v.textContent.includes('模拟计算失败')]; }
+      finally { EF.core.simple.regional = original; change(f, '1'); }
+    })()`);
+    assert.deepStrictEqual(srGuard, [true, true, true, true], '人数无效、切版、按原人数修正与计算异常都应使用同一次有效结果');
     const srAdjusted = await evaluate(`(async () => { const v = document.querySelector('#tab-regional [data-edition-view=simple]'), i = v.querySelector('[data-field=residents] input'); i.value = '1000000'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 600)); const f = v.querySelector('[data-field=foodScale] input'); f.value = '2'; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 600)); EF.app.store.flush(); return { input: EF.app.store.get('simpleRegional'), result: EF.app.results().regional.result, expected: EF.core.simple.regional(EF.app.store.get('simpleRegional')).ef.gha }; })()`);
     assert.strictEqual(srAdjusted.result.residents, 1000000); assert.strictEqual(srAdjusted.result.ef.gha, srAdjusted.expected);
     const srExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => { window.print = () => {}; EF.app.printResult(); return { keys: Object.keys(d.data).length, topKind: d.data.kind, kind: d.data.result.kind, print: __efTest.text('#print-area') }; })`);
@@ -296,7 +339,7 @@ async function main() {
     await load('#/classroom');
     const restored = await evaluate(`({ meat: __efTest.rangeText('meat'), vegetables: __efTest.rangeText('vegetables'), area: document.querySelector('#tab-classroom [data-field=area] [aria-checked=true]').getAttribute('data-value'), commute: document.querySelector('#tab-classroom [data-field=commute] [aria-checked=true]').getAttribute('data-value') })`);
     assert.ok(restored.meat.startsWith('2.5 倍') && restored.vegetables.startsWith('2 倍') && restored.area === 'national' && restored.commute === 'gasoline', '刷新后恢复左侧设置：' + JSON.stringify(restored));
-    await evaluate(`localStorage.setItem('ef-calculator/v1', JSON.stringify({ schema: 1, classroom: { input: { area: 'national', meat: 1, animal: 1.8, plant: 0.6, commute: 'bus', distanceKm: 5, monthlyKWh: 330, monthlyGasM3: 0, longTrips: 3, longRoundTripKm: 1000, longMode: 'air', paperKg: 5 }, mode: 'dashboard', phase: 'results', step: 3, maxStep: 3, revealed: true } })); true`);
+    await evaluate(`EF.app.store.flush(); localStorage.setItem('ef-calculator/v1', JSON.stringify({ schema: 1, classroom: { input: { area: 'national', meat: 1, animal: 1.8, plant: 0.6, commute: 'bus', distanceKm: 5, monthlyKWh: 330, monthlyGasM3: 0, longTrips: 3, longRoundTripKm: 1000, longMode: 'air', paperKg: 5 }, mode: 'dashboard', phase: 'results', step: 3, maxStep: 3, revealed: true } })); true`);
     await load('#/classroom');
     const legacy = await evaluate(`(() => { const K = EF.classroom, s = K.normalize(EF.app.results().classroom.input); return { area: s.area, poultry: __efTest.rangeText('poultry'), grain: __efTest.rangeText('grain'), level: __efTest.rangeText('monthlyKWh'), fixed: [s.monthlyGasM3 === K.DEFAULTS.monthlyGasM3, s.longTrips, s.paperKg], kWh: s.monthlyKWh, direct: __efTest.metric('direct'), expect: Number(K.calculate({ ...K.DEFAULTS, poultry: 1.8, eggs: 1.8, milk: 1.8, fish: 1.8, grain: 0.6, vegetables: 0.6, fruit: 0.6, oilSugar: 0.6, commute: 'bus', distanceKm: 5, monthlyKWh: K.ELECTRICITY_LEVELS[3].monthlyKWh }).direct_gha.toFixed(3)) }; })()`);
     assert.strictEqual(legacy.area, 'urban', '旧版存档的参照人群改用新默认城镇');
@@ -986,7 +1029,7 @@ async function main() {
     assert.strictEqual(t04Reload.cmp.columns.person.snapshot.options.oceanMode, 'anthro', '刷新后本人列仍带个人参数选择');
     assert.deepStrictEqual(t04Reload.cmp.columns.city, t04B.cmp.columns.city); assert.ok(t04Reload.text.includes('本机保存的最近有效问卷'));
     const t04LegacyStore = { schema: 1, savedAt: '2026-01-01T00:00:00.000Z', prefs: { tab: 'regional', regionalScale: 'person', period: 'year' }, personal: { householdSize: 2, answers: { meat: 1.5, animal: 1, plant: 1 }, quick: { electricity: 1, goods: 1 }, transport: { car_l_per100km: 7.5 } }, regional: { name: '旧存档市', year: 2019, population: 50000, popType: '年末常住人口', bio: [{ product: 'grain', amount: 1000 }, { product: 'unknown', amount: 5 }], imports: [], exports: [], fuels: { rawcoal: 10 }, electricity_kWh: 0, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: 10, areas: { crop: 10, forest: 10, grazing: 0, fishing: 0, built: 10 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }, economic: { gdpValue_亿元: 100, priceMode: 'current', baseYear: null, releaseStage: 'final', releaseId: 'legacy-city-2019', publishedAt: '2020-03-30', sourceTitle: '旧存档 GDP 来源', sourceUrl: 'https://example.org/legacy-2019' }, legacyOnly: true } };
-    await evaluate(`localStorage.setItem('ef-calculator/v1', ${JSON.stringify(JSON.stringify(t04LegacyStore))}); true`);
+    await evaluate(`EF.app.store.flush(); localStorage.setItem('ef-calculator/v1', ${JSON.stringify(JSON.stringify(t04LegacyStore))}); true`);
     await load('#/regional');
     await evaluate(`__efTest.edition('详细版')`); await sleep(200);
     const t04Legacy = await evaluate(`(() => { const entry = window.EF.app.results().regional; return { chosen: __efTest.chosen('空间尺度'), label: __efTest.fieldNode('空间尺度').querySelector('[role=radio][aria-checked=true]').textContent.trim(), name: entry.result.name, missing: entry.result.ef_production.missing, person: entry.result.comparison.columns.person.status, source: entry.result.comparison.columns.person.snapshot && entry.result.comparison.columns.person.snapshot.source, rows: entry.input.bio.length, text: __efTest.text('#regional-result') }; })()`);
@@ -1120,7 +1163,7 @@ async function main() {
     assert.ok(extReduced.reduce && extReduced.durations.every((d) => d <= 0.0001) && extReduced.animationMs <= 0.05, '减少动态效果时扩展面板不做过渡动画：' + JSON.stringify(extReduced));
     assert.deepStrictEqual(extReduced.visible, ['transition']);
     const extLegacyStore = { schema: 1, savedAt: '2026-01-01T00:00:00.000Z', prefs: { tab: 'regional', regionalScale: 'person', period: 'year' }, regional: { name: '旧存档市', year: 2019, population: 50000, popType: '年末常住人口', bio: [{ product: 'grain', amount: 1000 }], imports: [], exports: [], fuels: { rawcoal: 10 }, electricity_kWh: 0, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: 10, areas: { crop: 10, forest: 10, grazing: 0, fishing: 0, built: 10 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' } } };
-    await evaluate(`localStorage.setItem('ef-calculator/v1', ${JSON.stringify(JSON.stringify(extLegacyStore))}); true`);
+    await evaluate(`EF.app.store.flush(); localStorage.setItem('ef-calculator/v1', ${JSON.stringify(JSON.stringify(extLegacyStore))}); true`);
     await load('#/regional'); await evaluate(extTools);
     await evaluate(`__efTest.edition('详细版')`); await sleep(200);
     const extLegacy = await evaluate(`({ snap: __ext.snap(), stored: Object.keys(JSON.parse(localStorage.getItem('ef-calculator/v1'))), card: !!__ext.root() })`);

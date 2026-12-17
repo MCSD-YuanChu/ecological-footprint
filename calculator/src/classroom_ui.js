@@ -35,10 +35,9 @@
   function mount(container, hooks = {}) {
     const first = restore(hooks.saved);
     let S = { input: first.input }, view = null, computeError = null, anchor = null, dragging = false, raf = null, refreshers = [];
-    const compute = () => { try { view = K.scenarios(S.input); computeError = null; } catch (e) { view = null; computeError = e.message; } };
-    const persistNow = () => { if (hooks.store) hooks.store.save('classroom', { v: SAVE_VERSION, input: S.input }); };
-    const publishNow = () => { if (hooks.onResult) hooks.onResult(view ? view.current : null, view ? { ...S.input } : null); };
-    const persist = U.debounce(persistNow, 150), publishSoon = U.debounce(publishNow, 150);
+    const compute = () => { try { view = K.scenarios(S.input); computeError = null; } catch (e) { computeError = e.message; } };
+    const persistNow = () => { if (view && hooks.store) hooks.store.save('classroom', { v: SAVE_VERSION, input: view.current.input }); };
+    const publishNow = () => { if (hooks.onResult) hooks.onResult(view ? view.current : null, view ? view.current.input : null); };
     const notify = (msg, o) => (hooks.notify ? hooks.notify(msg, o) : U.toast(msg, o));
     const live = el('p', { class: 'sr-only', 'aria-live': 'polite', 'data-role': 'classroom-live' });
     const announce = U.debounce(() => { if (view) live.textContent = `可核算足迹 ${fmt(view.current.direct_gha, 3)} gha/年，${fmt(view.current.planets, 2)} 个地球当量。`; }, 600);
@@ -59,17 +58,16 @@
       if (S.input[k] === v) return false;
       try { S.input = K.normalize({ ...S.input, [k]: v }); return true; } catch (e) { notify(e.message, { kind: 'warn' }); return false; }
     }
-    function refreshNow() { if (raf !== null) { (root.cancelAnimationFrame || clearTimeout)(raf); raf = null; } compute(); renderResult(); persist(); publishSoon(); announce(); }
+    function refreshNow() { if (raf !== null) { (root.cancelAnimationFrame || clearTimeout)(raf); raf = null; } compute(); renderResult(); if (!computeError) { persistNow(); publishNow(); announce(); } }
     const schedule = () => { if (raf === null) raf = (root.requestAnimationFrame || ((f) => setTimeout(f, 16)))(() => { raf = null; refreshNow(); }); };
-    const settle = () => { persist.flush(); publishSoon.flush(); };
-    /** 滑杆拖动时按帧重算，松开后立即保存和发布 */
+    /** 滑杆按帧重算，存档写入由 store 防抖。 */
     const onSlide = (k, map) => (v, final) => {
       if (!dragging) { begin(); dragging = true; }
       const changed = setValue(k, map ? map(v) : v);
-      if (final) { dragging = false; if (changed || raf !== null) refreshNow(); settle(); } else if (changed) schedule();
+      if (final) { dragging = false; if (changed || raf !== null) refreshNow(); } else if (changed) schedule();
     };
     /** 选项类控件：一次点击就是一次完整调整 */
-    const onPick = (k, after) => (v) => { begin(); if (setValue(k, v)) { if (after) after(); refreshNow(); settle(); } };
+    const onPick = (k, after) => (v) => { begin(); if (setValue(k, v)) { if (after) after(); refreshNow(); } };
 
     function stepCard(step, i, kids) {
       const tid = 'cr-step-title-' + step.id;
@@ -113,8 +111,8 @@
     }
     function fieldControl(key) { const f = form.querySelector(`[data-field="${key}"]`); return f ? (f.matches('input, select') ? f : f.querySelector('input, select, [role=radio][tabindex="0"]')) : null; }
     function editField(key) { const c = fieldControl(key); if (!c) return; c.scrollIntoView({ block: 'center', behavior: U.reducedMotion() ? 'auto' : 'smooth' }); c.focus({ preventScroll: true }); }
-    function replaceInput(next) { S.input = next; renderForm(); refreshNow(); settle(); }
-    function resetAll() { const bef = { ...S.input }; begin(); replaceInput(K.normalize(K.DEFAULTS)); notify('已恢复默认设置（城镇居民参照）。', { action: { label: '撤销', run: () => { begin(); replaceInput(bef); } } }); }
+    function replaceInput(next) { S.input = next; renderForm(); refreshNow(); }
+    function resetAll() { const bef = view ? view.current.input : K.normalize(K.DEFAULTS); begin(); replaceInput(K.normalize(K.DEFAULTS)); notify('已恢复默认设置（城镇居民参照）。', { action: { label: '撤销', run: () => { begin(); replaceInput(bef); } } }); }
     function applyScenario(it) { const bef = { ...S.input }; begin(); replaceInput(K.normalize(it.input)); notify('已应用：' + it.label, { kind: 'ok', action: { label: '撤销', run: () => { begin(); replaceInput(bef); } } }); }
 
     const deltaChip = (now, bef, d) => (bef == null || Math.abs(now - bef) < Math.pow(10, -d) / 2 ? null : el('span', { class: 'delta ' + (now < bef ? 'down' : 'up'), text: (now < bef ? '▼ ' : '▲ ') + fmt(Math.abs(now - bef), d) }));
@@ -164,7 +162,7 @@
       ];
     }
     function fillResults(target) {
-      if (!view) { target.appendChild(U.notice('bad', '无法计算', computeError || '请检查设置。')); return; }
+      if (computeError || !view) { target.appendChild(U.notice('bad', '无法计算', computeError || '请检查设置。')); return; }
       const r = view.current, prev = anchor, ref = r.national_reference;
       const dVal = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'direct', text: fmt(r.direct_gha, 3) }), el('span', { text: 'gha/年' }), prev ? deltaChip(r.direct_gha, prev.direct, 3) : null]);
       const pVal = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'planets', text: fmt(r.planets, 2) }), el('span', { text: '个地球当量' }), prev ? deltaChip(r.planets, prev.planets, 2) : null]);

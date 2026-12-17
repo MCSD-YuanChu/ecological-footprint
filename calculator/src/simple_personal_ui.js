@@ -44,14 +44,17 @@
     const first = restore(hooks.saved);
     let input = first.input, result = null, computeError = null, anchor = null, dragging = false, raf = null, refreshers = [], saveWarned = false;
     const notify = (msg, o) => (hooks.notify ? hooks.notify(msg, o) : U.toast(msg, o));
-    const compute = () => { try { result = Simple.personal(input); computeError = null; } catch (e) { result = null; computeError = e.message; } };
+    let committedInput = null;
+    const compute = () => {
+      try { result = Simple.personal(input); committedInput = { ...input }; computeError = null; }
+      catch (e) { computeError = e.message; }
+    };
     const persistNow = () => {
-      if (!hooks.store) return;
-      try { hooks.store.save(SAVE_KEY, { ...input }); }
+      if (!committedInput || !hooks.store) return;
+      try { hooks.store.save(SAVE_KEY, committedInput); }
       catch (e) { if (!saveWarned) { saveWarned = true; notify(`简略版个人设置未能保存到本机（${e.message}），本次结果不受影响。`, { kind: 'warn' }); } }
     };
-    const publishNow = () => { if (result && hooks.onResult) hooks.onResult(result, { ...input }); };
-    const persist = U.debounce(persistNow, 150), publishSoon = U.debounce(publishNow, 150);
+    const publishNow = () => { if (hooks.onResult) hooks.onResult(result, committedInput); };
     const live = el('p', { class: 'sr-only', 'aria-live': 'polite', 'data-role': 'simple-personal-live' });
     const announce = U.debounce(() => { if (result) live.textContent = `估算生态足迹 ${fmt(result.total_gha, 3)} gha/年，${fmt(result.planets, 2)} 个地球当量。`; }, 600);
 
@@ -69,15 +72,14 @@
       if (input[k] === v) return false;
       try { Simple.normalizePersonal({ ...input, [k]: v }); input = { ...input, [k]: v }; return true; } catch (e) { notify(e.message, { kind: 'warn' }); return false; }
     }
-    function refreshNow() { if (raf !== null) { (root.cancelAnimationFrame || clearTimeout)(raf); raf = null; } compute(); renderResult(); persist(); publishSoon(); announce(); }
+    function refreshNow() { if (raf !== null) { (root.cancelAnimationFrame || clearTimeout)(raf); raf = null; } compute(); renderResult(); if (!computeError) { persistNow(); publishNow(); announce(); } }
     const schedule = () => { if (raf === null) raf = (root.requestAnimationFrame || ((f) => setTimeout(f, 16)))(() => { raf = null; refreshNow(); }); };
-    const settle = () => { persist.flush(); publishSoon.flush(); };
     const onSlide = (k, map) => (v, final) => {
       if (!dragging) { begin(); dragging = true; }
       const changed = setValue(k, map ? map(v) : v);
-      if (final) { dragging = false; if (changed || raf !== null) refreshNow(); settle(); } else if (changed) schedule();
+      if (final) { dragging = false; if (changed || raf !== null) refreshNow(); } else if (changed) schedule();
     };
-    const onPick = (k) => (v) => { begin(); if (setValue(k, v)) { refreshNow(); settle(); } };
+    const onPick = (k) => (v) => { begin(); if (setValue(k, v)) { refreshNow(); } };
 
     function settingCard(step, ic, title, sub, kids) {
       const tid = U.nextId('sp-title');
@@ -110,16 +112,16 @@
       refreshers = []; U.clear(form);
       form.append(el('div', { class: 'sp-columns' }, [foodCard(), el('div', { class: 'sp-col' }, [commuteCard(), energyCard()])]));
     }
-    function replaceInput(next) { input = next; renderForm(); refreshNow(); settle(); }
+    function replaceInput(next) { input = next; renderForm(); refreshNow(); }
     function resetAll() {
-      const before = { ...input }; begin(); replaceInput(restore(null).input);
+      const before = committedInput || restore(null).input; begin(); replaceInput(restore(null).input);
       notify('已恢复默认设置。', { action: { label: '撤销', run: () => { begin(); replaceInput(before); } } });
     }
 
     const deltaChip = (now, before, d) => (before == null || Math.abs(now - before) < Math.pow(10, -d) / 2 ? null : el('span', { class: 'delta ' + (now < before ? 'down' : 'up'), text: (now < before ? '▼ ' : '▲ ') + fmt(Math.abs(now - before), d) }));
     const keyed = (node, key) => { node.setAttribute('data-key', key); return node; };
     function fillResults(target) {
-      if (!result) { target.appendChild(U.notice('bad', '无法估算', computeError || '请检查设置。')); return; }
+      if (computeError || !result) { target.appendChild(U.notice('bad', '无法估算', computeError || '请检查设置。')); return; }
       const r = result, prev = anchor, ref = r.national_reference;
       const totalValue = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'total', text: fmt(r.total_gha, 3) }), el('span', { text: 'gha/年' }), prev ? deltaChip(r.total_gha, prev.total, 3) : null]);
       const planetsValue = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'planets', text: fmt(r.planets, 2) }), el('span', { text: '个地球当量' }), prev ? deltaChip(r.planets, prev.planets, 2) : null]);
@@ -147,7 +149,7 @@
       pane.querySelectorAll('details[data-key]').forEach((d) => { const k = d.getAttribute('data-key'); if (k in open) d.open = open[k]; });
       pane.scrollTop = top;
     }
-    function refresh() { refreshers.forEach((fn) => fn()); compute(); renderResult(); publishNow(); }
+    function refresh() { refreshers.forEach((fn) => fn()); renderResult(); publishNow(); }
 
     compute(); renderForm(); renderResult(); persistNow(); publishNow();
     if (first.error) notify(first.error, { kind: 'warn' });

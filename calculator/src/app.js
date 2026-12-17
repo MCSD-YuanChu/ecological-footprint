@@ -61,8 +61,13 @@
     host.append(detailed, simple);
     return { detailed, simple };
   };
-  const simpleHooks = (kind) => ({ store, saved: saved[kind], onResult: (result, input) => publish(kind === 'simplePersonal' ? 'classroom' : 'regional', result, input), notify: (message, options) => U.toast(message, options) });
-  const detailedRegional = EF.pages.regional.create(pageDeps);
+  // 隐藏视图的动画帧和防抖回调仍可能在切版后到达。
+  const publishFor = (edition) => (kind, result, input) => {
+    if (prefs.edition === edition && (!shell || shell.getTab() === kind)) publish(kind, result, input);
+  };
+  const publishSimple = publishFor('simple'), publishDetailed = publishFor('detailed');
+  const simpleHooks = (kind) => ({ store, saved: saved[kind], onResult: (result, input) => publishSimple(kind === 'simplePersonal' ? 'classroom' : 'regional', result, input), notify: (message, options) => U.toast(message, options) });
+  const detailedRegional = EF.pages.regional.create({ ...pageDeps, publish: publishDetailed });
   let simpleRegional = null;
   const regionalPage = {
     mount(host) {
@@ -83,7 +88,7 @@
     about: EF.pages.about.create(pageDeps)
   };
   const classroomViews = editionViews(document.getElementById('tab-classroom'));
-  const detailedClassroom = EF.classroomUI.mount(classroomViews.detailed, { store, saved: saved.classroom, onResult: (result, input) => publish('classroom', result, input), notify: (message, options) => U.toast(message, options) });
+  const detailedClassroom = EF.classroomUI.mount(classroomViews.detailed, { store, saved: saved.classroom, onResult: (result, input) => publishDetailed('classroom', result, input), notify: (message, options) => U.toast(message, options) });
   const simpleClassroom = EF.simplePersonalUI.mount(classroomViews.simple, simpleHooks('simplePersonal'));
   const classroom = { publish: () => prefs.edition === 'simple' ? simpleClassroom.publish() : detailedClassroom.publish() };
   function noResult(target, action) {
