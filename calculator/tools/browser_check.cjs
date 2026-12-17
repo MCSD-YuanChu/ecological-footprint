@@ -43,9 +43,6 @@ const HELPERS = `window.__efTest = {
   kpi(selector) { return Number(document.querySelector(selector + ' .kpi-v').textContent); },
   row(selector, label) { const tr = [...document.querySelectorAll(selector + ' tbody tr')].find((r) => r.cells[0] && r.cells[0].textContent.trim().startsWith(label)); return tr ? [...tr.cells].map((c) => c.textContent.trim()) : null; },
   kpis(scope) { const root = document.querySelector(scope); return Object.fromEntries([...root.querySelectorAll('.kpi')].map((n) => [n.querySelector('.kpi-k').textContent, n.querySelector('.kpi-v').textContent])); },
-  edition(text) { const b = [...document.querySelectorAll('[data-role=edition] [role=radio]')].find((x) => x.textContent.trim() === text); if (!b) throw new Error('找不到版本按钮：' + text); b.click(); return document.documentElement.dataset.edition; },
-  rangeText(key) { const n = document.querySelector('#tab-classroom [data-field="' + key + '"] .range-value'); if (!n) throw new Error('找不到滑杆：' + key); return n.textContent; },
-  slide(key, value) { const i = document.querySelector('#tab-classroom [data-field="' + key + '"] input[type=range]'); if (!i) throw new Error('找不到滑杆：' + key); i.value = String(value); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); return i.value; },
   closeToasts() { document.querySelectorAll('.toast').forEach((t) => t.remove()); return true; },
   overflow() { return { vw: window.innerWidth, sw: document.documentElement.scrollWidth }; },
   async download(trigger) {
@@ -114,166 +111,473 @@ async function main() {
     await sleep(600);
     await load('#/classroom', { clear: true });
 
-    // 1. 外壳：简略版 / 详细版切换、标签键盘与 hash 路由；顶栏只保留版本切换
-    const navInfo = () => evaluate(`({ tabs: [...document.querySelectorAll('[role=tab]')].filter((t) => !t.hidden).map((t) => t.textContent.trim()), selected: document.querySelector('[role=tab][aria-selected=true]').id, hash: location.hash, edition: document.documentElement.dataset.edition, chosen: document.querySelector('[data-role=edition] [aria-checked=true]').textContent.trim() })`);
-    const nav = await evaluate(`({ panels: document.querySelectorAll('[role=tabpanel]').length, appVersion: document.getElementById('app-version').textContent, paramsVersion: document.getElementById('version2').textContent, footer: document.querySelector('.app-footer').innerText, repo: document.querySelector('.app-footer a[href="https://github.com/bin-bash-dev/ecological-footprint"]').href, author: document.querySelector('.app-footer a[href="https://github.com/bin-bash-dev"]').href, toolbar: document.getElementById('toolbar').innerText.replace(/\\s+/g, ' ').trim(), toolbarButtons: document.querySelectorAll('#toolbar button').length, removed: ['btn-theme', 'btn-projection', 'btn-export', 'btn-print', 'data-menu', 'btn-clear-data'].filter((id) => document.getElementById(id)) })`);
+    // 1. 外壳：标签、键盘与 hash 路由
+    const nav = await evaluate(`({ tabs: [...document.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim()), selected: document.querySelector('[role=tab][aria-selected=true]').id, panels: document.querySelectorAll('[role=tabpanel]').length, hash: location.hash, appVersion: document.getElementById('app-version').textContent, paramsVersion: document.getElementById('version2').textContent, footer: document.querySelector('.app-footer').innerText, repo: document.querySelector('.app-footer a[href=\"https://github.com/bin-bash-dev/ecological-footprint\"]').href, author: document.querySelector('.app-footer a[href=\"https://github.com/bin-bash-dev\"]').href })`);
     assert.ok(nav.footer.includes('作者：bin-bash-dev') && nav.footer.includes('github.com/bin-bash-dev/ecological-footprint'));
     assert.strictEqual(nav.repo, 'https://github.com/bin-bash-dev/ecological-footprint');
     assert.strictEqual(nav.author, 'https://github.com/bin-bash-dev');
+    assert.deepStrictEqual(nav.tabs, ['高中课堂版', '个人研究版', '区域', '算例复现', '参数库', '说明']);
+    assert.strictEqual(nav.selected, 'tab-btn-classroom');
     assert.strictEqual(nav.panels, 6);
+    assert.strictEqual(nav.hash, '#/classroom');
     assert.strictEqual(nav.appVersion, APP_VERSION);
     assert.strictEqual(nav.paramsVersion, PARAMS_VERSION);
-    assert.strictEqual(nav.toolbar, '详细版 简略版', '顶栏右上角只保留详细版 / 简略版');
-    assert.strictEqual(nav.toolbarButtons, 2);
-    assert.deepStrictEqual(nav.removed, [], '主题、投屏、导出 JSON、打印和本地数据按钮都已去掉');
-    const simpleNav = await navInfo();
-    assert.deepStrictEqual(simpleNav, { tabs: ['个人', '区域'], selected: 'tab-btn-classroom', hash: '#/classroom', edition: 'simple', chosen: '简略版' }, '默认简略版只显示个人与区域');
-    const tabKeys = () => evaluate(`(async () => {
+    const keys = await evaluate(`(async () => {
       const k = (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); return new Promise((r) => setTimeout(r, 120)); };
       document.getElementById('tab-btn-classroom').focus();
-      await k('ArrowRight'); const a = [location.hash, document.activeElement.id];
+      await k('ArrowRight'); const a = [location.hash, document.activeElement.id, document.getElementById('tab-personal').hidden];
       await k('End'); const b = [location.hash, document.activeElement.id];
       await k('Home'); const c = [location.hash, document.activeElement.id, document.getElementById('tab-classroom').hidden];
       return { a, b, c };
     })()`);
-    const simpleKeys = await tabKeys();
-    assert.deepStrictEqual(simpleKeys, { a: ['#/regional', 'tab-btn-regional'], b: ['#/regional', 'tab-btn-regional'], c: ['#/classroom', 'tab-btn-classroom', false] }, '简略版方向键只在可见标签间移动');
-    assert.strictEqual(await evaluate(`__efTest.edition('详细版')`), 'detailed');
-    const detailedNav = await navInfo();
-    assert.deepStrictEqual(detailedNav.tabs, ['个人', '个人研究版', '区域', '算例复现', '参数库', '说明']);
-    const detailedKeys = await tabKeys();
-    assert.deepStrictEqual(detailedKeys, { a: ['#/personal', 'tab-btn-personal'], b: ['#/about', 'tab-btn-about'], c: ['#/classroom', 'tab-btn-classroom', false] });
+    assert.deepStrictEqual(keys.a, ['#/personal', 'tab-btn-personal', false]);
+    assert.deepStrictEqual(keys.b, ['#/about', 'tab-btn-about']);
+    assert.deepStrictEqual(keys.c, ['#/classroom', 'tab-btn-classroom', false]);
     await go('params');
     assert.strictEqual(await evaluate(`document.querySelector('[role=tab][aria-selected=true]').id`), 'tab-btn-params');
-    await evaluate(`__efTest.edition('简略版')`); await sleep(350);
-    const backToSimple = await navInfo();
-    assert.deepStrictEqual([backToSimple.hash, backToSimple.selected, backToSimple.tabs], ['#/classroom', 'tab-btn-classroom', ['个人', '区域']], '在详细版页面切回简略版时回到“个人”');
-    await go('cases');
-    const deepLink = await navInfo();
-    assert.deepStrictEqual([deepLink.selected, deepLink.edition, deepLink.chosen, deepLink.tabs.length], ['tab-btn-cases', 'detailed', '详细版', 6], '直接打开详细版页面的链接时自动切到详细版');
-    await load('#/classroom');
-    assert.strictEqual((await navInfo()).edition, 'detailed', '版本选择刷新后保持');
-    await evaluate(`__efTest.edition('简略版')`); await sleep(200);
-    await load('#/classroom');
-    assert.deepStrictEqual((await navInfo()).tabs, ['个人', '区域']);
-    pass('外壳：简略版 / 详细版切换、方向键与 hash 路由，顶栏去掉主题、投屏、导出、打印与本地数据按钮', { simple: simpleNav.tabs, detailed: detailedNav.tabs, keys: { simpleKeys, detailedKeys }, deepLink: deepLink.selected });
+    await go('classroom');
+    pass('外壳：六个页面标签、方向键与 hash 路由', { tabs: nav.tabs.length, keyboard: keys });
 
-    // 2. 个人（高中课堂）：左侧三张设置卡，右侧结果；不再有开场页、学生向导与教师面板
-    await load('#/classroom', { clear: true });
-    const live = await evaluate(`(() => { const K = EF.classroom, r = K.calculate(K.DEFAULTS), form = document.querySelector('#tab-classroom .cr-settings'), pane = document.getElementById('classroom-result'), fb = form.getBoundingClientRect(), pb = pane.getBoundingClientRect();
-      return { title: document.querySelector('#tab-classroom .cr-bar h2').textContent, cards: [...form.querySelectorAll('.card h3')].map((h) => h.textContent), ranges: form.querySelectorAll('input[type=range]').length, others: form.querySelectorAll('input:not([type=range]), select').length, area: document.querySelector('#tab-classroom [data-field=area] [aria-checked=true]').textContent.trim(), commutes: [...document.querySelectorAll('#tab-classroom [data-field=commute] [role=radio]')].map((b) => b.getAttribute('data-value')), level: __efTest.rangeText('monthlyKWh'), grain: __efTest.rangeText('grain'), direct: __efTest.metric('direct'), planets: __efTest.metric('planets'), expected: [Number(r.direct_gha.toFixed(3)), Number(r.planets.toFixed(2))], leftOfResult: fb.right <= pb.left + 1, sameTop: Math.abs(fb.top - pb.top) < 4, oldUi: ['.wizard', '.hero', '.step-card', '.progress', '[data-role=wizard-start]', '[data-role=wizard-next]', '.cr-bar .segmented', '.answer-chips'].filter((s) => document.querySelector(s)), text: document.getElementById('tab-classroom').innerText, diagrams: pane.querySelectorAll('[data-footprint-diagram]').length, fixed: [...form.querySelectorAll('.cr-fixed li')].map((li) => li.textContent), hiddenFields: ['longTrips', 'longMode', 'longRoundTripKm', 'monthlyGasM3', 'annualLpgKg', 'annualCoalKg', 'householdSize', 'homeNights', 'schoolDays', 'occupants', 'paperKg', 'timberM3', 'builtLandM2', 'landUsers'].filter((k) => document.querySelector('#tab-classroom [data-field="' + k + '"]')) }; })()`);
-    assert.strictEqual(live.title, '个人');
-    assert.deepStrictEqual(live.cards, ['食堂吃什么？', '出行方式', '家庭用电', '按默认值计入（不用调整）']);
-    assert.strictEqual(live.ranges, 11, '9 种默认食品、单程距离和用电档位都用滑杆');
-    assert.strictEqual(live.others, 0, '设置区不再有数字输入框或下拉框');
-    assert.strictEqual(live.area, '城镇居民', '参照人群默认城镇');
-    assert.ok(live.grain.startsWith('1 倍，约 106.7 千克/年'), live.grain);
-    assert.deepStrictEqual(live.commutes, ['walk', 'bus', 'rail', 'gasoline', 'ev']);
-    assert.ok(live.level.startsWith('中等'), live.level);
-    assert.deepStrictEqual([live.direct, live.planets], live.expected, '首屏即显示默认结果，与核心计算一致');
-    assert.ok(live.leftOfResult && live.sameTop, '设置在左、结果在右：' + JSON.stringify(live));
-    assert.deepStrictEqual(live.oldUi, [], '开场页、向导与模式切换都已去掉');
-    assert.deepStrictEqual(live.hiddenFields, [], '燃气、出远门、木纸占地等字段不再出现在界面上');
-    assert.ok(!live.text.includes('教师面板') && !live.text.includes('学生向导') && !live.text.includes('揭晓'));
-    assert.ok(live.fixed.length === 3 && live.fixed[1].includes('43.4'), '按默认值计入的项目列在左侧');
-    assert.strictEqual(live.diagrams, 1, '右侧直接显示生态足迹示意图');
+    // 2. 学生向导：开场 → 四步 → 揭晓 → 结果；揭晓前不泄露结果
+    await shot('00a-classroom-intro');
+    const intro = await evaluate(`({ text: __efTest.text('#tab-classroom'), metrics: document.querySelectorAll('#tab-classroom [data-metric]').length })`);
+    assert.ok(intro.text.includes('我的一天，需要多少生态空间？'));
+    assert.strictEqual(intro.metrics, 0, '开场页不应出现结果数值');
+    assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '开场页不应出现生态足迹示意图');
+    const earlyExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => ({ d, toast: document.querySelector('.toast') ? document.querySelector('.toast').innerText : '' }))`);
+    assert.strictEqual(earlyExport.d, null, '揭晓前不应导出课堂结果');
+    assert.ok(earlyExport.toast.includes('完成学生向导'));
+    await evaluate(`__efTest.role('wizard-start').click(); true`); await sleep(300);
+    assert.strictEqual(await evaluate(`document.querySelector('.step-card').dataset.step`), 'food');
+    assert.strictEqual(await evaluate(`__efTest.chosen('畜肉（猪牛羊）多久吃一次？')`), '1');
+    const foodRefText = await evaluate(`document.querySelector('.step-card').textContent`);
+    assert.ok(foodRefText.includes('2024 年全国居民人均肉类 38.1 千克/年'), '食物选项应写明肉类全国人均参考量');
+    assert.ok(foodRefText.includes('2024 年全国居民人均禽、蛋、奶合计 39.2 千克/年'), '禽蛋奶应写明全国人均参考量');
+    assert.ok(foodRefText.includes('2024 年全国居民人均水产品 15.1 千克/年'), '水产品应单独写明全国人均参考量');
+    assert.ok(foodRefText.includes('计入：渔业用地') && foodRefText.includes('计入：草地'), '食物题旁应标明所影响的地类');
+    assert.ok(foodRefText.includes('2024 年全国居民人均主食、蔬果和油糖合计 305.4 千克/年'), '主食蔬果应写明全国人均参考量');
+    await evaluate(`__efTest.set('食物默认参照人群', 'rural'); true`); await sleep(300);
+    const ruralRefText = await evaluate(`document.querySelector('.step-card').textContent`);
+    assert.ok(ruralRefText.includes('2024 年农村居民人均肉类 38.6 千克/年'), '切换参照人群后上方文案应改为农村居民量');
+    assert.ok(ruralRefText.includes('0.4 倍，约 15.4 千克/年'), '切换参照人群后档位文案应按农村居民基线重算');
+    assert.ok(ruralRefText.includes('2024 年农村居民人均禽、蛋、奶合计 35.6 千克/年'), '切换后禽蛋奶提示应同步');
+    assert.ok(!ruralRefText.includes('全国居民 38.1、城镇居民 37.9、农村居民 38.6 千克/年'), '切换后不应仍显示三地并列的旧文案');
+    await evaluate(`__efTest.set('食物默认参照人群', 'national'); true`); await sleep(300);
+    await shot('00b-classroom-step');
+    await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(250);
+    const commuteRefText = await evaluate(`document.querySelector('.step-card').textContent`);
+    assert.ok(commuteRefText.includes('42.47 gCO₂/人公里'), '公交选项应写明单位排放量');
+    assert.ok(commuteRefText.includes('30.48 gCO₂/人公里'), '轨道选项应写明单位排放量');
+    assert.ok(commuteRefText.includes('173.7 gCO₂/公里'), '汽油车选项应写明单位排放量');
+    assert.ok(commuteRefText.includes('84.9 gCO₂/公里'), '纯电车选项应写明单位排放量');
+    assert.ok(commuteRefText.includes('每年用纸量') && commuteRefText.includes('计入：林地') && commuteRefText.includes('不按全国平均补'), '上学步骤应有纸品题且写明缺系数时待补');
+    await evaluate(`__efTest.set('单程距离', '500'); true`); await sleep(150);
+    const invalid = await evaluate(`({ next: __efTest.role('wizard-next').disabled, msg: __efTest.fieldNode('单程距离').querySelector('.field-error').textContent, aria: __efTest.field('单程距离').getAttribute('aria-invalid') })`);
+    assert.deepStrictEqual(invalid, { next: true, msg: '单程距离应在 0—100 公里之间', aria: 'true' });
+    await evaluate(`__efTest.set('单程距离', '3'); true`); await sleep(150);
+    assert.strictEqual(await evaluate(`__efTest.role('wizard-next').disabled`), false);
+    await evaluate(`__efTest.choose('主要通勤方式', 'gasoline'); true`); await sleep(100);
+    assert.strictEqual(await evaluate(`__efTest.fieldNode('小汽车同乘人数（含你）').hidden`), false, '小汽车通勤应显示同乘人数');
+    await evaluate(`__efTest.choose('主要通勤方式', 'walk'); true`); await sleep(100);
+    assert.strictEqual(await evaluate(`document.querySelector('[data-field=occupants]').hidden`), true);
+    await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(250);
+    const energyRefText = await evaluate(`document.querySelector('.step-card').textContent`);
+    assert.ok(energyRefText.includes('2023 年全国居民人均生活用电 997 kWh/年'), '用电提示应写明全国人均参考量');
+    assert.ok(energyRefText.includes('2023 年全国居民人均生活天然气 43.4 m³/年'), '天然气提示应写明全国人均参考量');
+    assert.ok(energyRefText.includes('2023 年全国居民人均生活液化石油气 17.3 kg/年'), '液化石油气提示应写明全国人均参考量');
+    assert.ok(energyRefText.includes('2023 年全国居民人均生活用煤 31 kg/年'), '煤炭提示应写明全国人均参考量');
+    assert.ok(energyRefText.includes('住房实际占地') && energyRefText.includes('共同使用这块地的人数') && energyRefText.includes('计入：建设用地'), '家庭步骤应有实际共享占地题');
+    await evaluate(`__efTest.role('wizard-next').click(); true`); await sleep(250);
+    assert.strictEqual(await evaluate(`document.querySelector('.step-card').dataset.step`), 'travel');
+    const beforeReveal = await evaluate(`({ metrics: document.querySelectorAll('#tab-classroom [data-metric]').length, exportTitle: document.getElementById('btn-export').title })`);
+    assert.strictEqual(beforeReveal.metrics, 0, '四步答完前不应渲染结果');
+    assert.ok(beforeReveal.exportTitle.includes('完成向导'));
+    assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '揭晓前的向导步骤不应出现生态足迹示意图');
+    await evaluate(`__efTest.role('wizard-skip').click(); true`); await sleep(1900);
+    const reveal = await evaluate(`({ planets: __efTest.metric('planets'), direct: __efTest.metric('direct'), earths: document.querySelectorAll('.reveal .earth').length })`);
+    assert.deepStrictEqual(reveal, { planets: 0.55, direct: 0.82, earths: 1 });
+    assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '揭晓页不应出现生态足迹示意图');
+    await shot('00c-classroom-reveal');
+    await evaluate(`__efTest.role('reveal-continue').click(); true`); await sleep(400);
+    const results = await evaluate(`({ direct: __efTest.metric('direct'), planets: __efTest.metric('planets'), reference: __efTest.metric('reference-total'), chips: document.querySelectorAll('.answer-chips .chip').length, sources: document.querySelectorAll('#classroom-result .source-card').length, actions: [...document.querySelectorAll('#classroom-result .action-card')].map((x) => x.dataset.card) })`);
+    assert.deepStrictEqual(results, { direct: 0.82, planets: 0.55, reference: 3.57, chips: 4, sources: 7, actions: ['meat'] });
     await shot('00-classroom-default');
-    const slide = await evaluate(`(async () => { const before = __efTest.metric('direct'), i = document.querySelector('#tab-classroom [data-field=meat] input[type=range]'); i.value = '2.5'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const during = __efTest.metric('direct'); i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 60)); const K = EF.classroom, expect = K.calculate({ ...K.DEFAULTS, meat: 2.5 }), saved = (EF.app.store.flush(), JSON.parse(localStorage.getItem('ef-calculator/v1')).classroom); return { before, during, after: __efTest.metric('direct'), expect: Number(expect.direct_gha.toFixed(3)), delta: (document.querySelector('#tab-classroom .classroom-score .delta') || {}).textContent || null, text: __efTest.rangeText('meat'), saved: [saved.v, saved.input.meat], published: EF.app.results().classroom.input.meat, valuetext: i.getAttribute('aria-valuetext') }; })()`);
-    assert.strictEqual(slide.during, slide.expect, '拖动滑杆时右侧按帧同步重算');
-    assert.strictEqual(slide.after, slide.expect);
-    assert.ok(slide.after > slide.before && slide.delta && slide.delta.startsWith('▲'), '右侧显示这次调整的增减');
-    assert.ok(slide.text.startsWith('2.5 倍，约 ') && slide.valuetext === slide.text, '滑杆数值可读并写入 aria-valuetext');
-    assert.deepStrictEqual(slide.saved, [2, 2.5]); assert.strictEqual(slide.published, 2.5);
-    await evaluate(`document.querySelector('#tab-classroom [data-field=fish] input[type=range]').focus(); true`);
-    await press('ArrowRight', 'ArrowRight', 39); await sleep(150);
-    const keyboardSlide = await evaluate(`({ text: __efTest.rangeText('fish'), value: EF.classroom.normalize((EF.app.store.flush(), JSON.parse(localStorage.getItem('ef-calculator/v1')).classroom).input).fish, direct: __efTest.metric('direct') })`);
-    assert.ok(keyboardSlide.text.startsWith('1.1 倍') && keyboardSlide.value === 1.1, '方向键可调滑杆：' + JSON.stringify(keyboardSlide));
-    const areaSwitch = await evaluate(`(async () => { document.querySelector('#tab-classroom [data-field=area] [data-value=national]').click(); await new Promise((r) => setTimeout(r, 60)); const K = EF.classroom; return { grain: __efTest.rangeText('grain'), direct: __efTest.metric('direct'), expect: Number(K.calculate({ ...K.DEFAULTS, meat: 2.5, fish: 1.1, area: 'national' }).direct_gha.toFixed(3)) }; })()`);
-    assert.ok(areaSwitch.grain.startsWith('1 倍，约 124.4 千克/年'), '切换参照人群后食品数量文案同步');
-    assert.strictEqual(areaSwitch.direct, areaSwitch.expect);
-    const elec = await evaluate(`(async () => { const t = [...document.querySelectorAll('#tab-classroom [data-field=monthlyKWh] .range-tick')]; t.find((x) => x.textContent === '重度').click(); await new Promise((r) => setTimeout(r, 60)); return { ticks: t.map((x) => x.textContent), text: __efTest.rangeText('monthlyKWh'), desc: document.querySelector('[data-role=electricity-desc]').textContent, actions: [...document.querySelectorAll('#tab-classroom [data-card]')].map((c) => c.getAttribute('data-card')), housing: document.querySelector('#tab-classroom .composition').innerText }; })()`);
-    assert.deepStrictEqual(elec.ticks, ['轻度', '较轻', '中等', '较重', '重度']);
-    assert.ok(elec.text.startsWith('重度 · 约 499 kWh/月') && elec.desc.includes('× 2 倍'), JSON.stringify(elec));
-    assert.ok(elec.actions.includes('electricity') && elec.actions.includes('meat'));
-    const commute = await evaluate(`(async () => { document.querySelector('#tab-classroom [data-field=commute] [data-value=gasoline]').click(); await new Promise((r) => setTimeout(r, 60)); __efTest.slide('distanceKm', 12); await new Promise((r) => setTimeout(r, 60)); const K = EF.classroom, s = K.normalize((EF.app.store.flush(), JSON.parse(localStorage.getItem('ef-calculator/v1')).classroom).input); const carbon = document.querySelector('#tab-classroom .six-row[data-land=carbon]'), forest = document.querySelector('#tab-classroom .six-row[data-land=forest]'); return { dist: __efTest.rangeText('distanceKm'), input: [s.commute, s.distanceKm, s.schoolDays, s.occupants], direct: __efTest.metric('direct'), expect: Number(K.calculate(s).direct_gha.toFixed(3)), edits: [...carbon.querySelectorAll('[data-edit-field]')].map((b) => b.getAttribute('data-edit-field')), fixed: [...carbon.querySelectorAll('.six-fixed')].map((x) => x.textContent), forest: [...forest.querySelectorAll('.six-fixed')].map((x) => x.textContent), notice: document.querySelector('#tab-classroom .six-classes .notice').innerText }; })()`);
-    assert.deepStrictEqual(commute.input, ['gasoline', 12, 200, 2], '出行方式与单程距离来自左侧，上学天数与同乘人数按默认值');
-    assert.strictEqual(commute.dist, '12 公里'); assert.strictEqual(commute.direct, commute.expect);
-    assert.deepStrictEqual(commute.edits, ['monthlyKWh', 'commute'], '六类答案只给可调字段“去调整”按钮');
-    assert.ok(commute.fixed.includes('默认值') && commute.forest.includes('课堂版不询问'));
-    assert.ok(commute.notice.includes('课堂版不询问') && commute.notice.includes('不按全国平均补'));
-    const editJump = await evaluate(`(async () => { document.querySelector('#tab-classroom .six-row[data-land=carbon] [data-edit-field=commute]').click(); await new Promise((r) => setTimeout(r, 400)); const a = document.activeElement; return { inCommute: !!a.closest('#tab-classroom .cr-settings [data-field=commute]'), value: a.getAttribute('data-value') }; })()`);
-    assert.deepStrictEqual(editJump, { inCommute: true, value: 'gasoline' }, '“去调整”把焦点移到左侧对应控件');
-    await shot('00-classroom-adjusted');
-    const combined = await evaluate(`(async () => { const before = __efTest.metric('direct'); document.querySelector('#tab-classroom [data-action=combined]').click(); await new Promise((r) => setTimeout(r, 100)); const after = { direct: __efTest.metric('direct'), commute: document.querySelector('#tab-classroom [data-field=commute] [aria-checked=true]').getAttribute('data-value'), meat: __efTest.rangeText('meat'), level: __efTest.rangeText('monthlyKWh'), actions: document.querySelectorAll('#tab-classroom [data-card]').length }; const undo = [...document.querySelectorAll('.toast button')].find((b) => b.textContent.trim() === '撤销'); undo.click(); await new Promise((r) => setTimeout(r, 100)); return { before, after, undone: { direct: __efTest.metric('direct'), commute: document.querySelector('#tab-classroom [data-field=commute] [aria-checked=true]').getAttribute('data-value'), meat: __efTest.rangeText('meat') } }; })()`);
-    assert.ok(combined.after.direct < combined.before && combined.after.commute === 'bus' && combined.after.meat.startsWith('0.5 倍') && combined.after.level.startsWith('中等'), '应用组合后左侧设置同步改变：' + JSON.stringify(combined));
-    assert.strictEqual(combined.after.actions, 0, '有限行动达到终点后不再出现');
-    assert.deepStrictEqual([combined.undone.direct, combined.undone.commute, combined.undone.meat.startsWith('2.5 倍')], [combined.before, 'gasoline', true], '撤销恢复应用前的设置');
-    pass('个人（高中课堂）：左设置右结果、滑杆按帧同步、参照人群默认城镇、用电五档、出行方式、去调整、有限行动应用与撤销', { live: live.expected, slide, keyboardSlide, elec: elec.text, commute: commute.input, combined });
+    const lowPlanets = await evaluate(`(() => { const K = window.EF.classroom; const low = Object.assign({}, K.DEFAULTS, { meat: 0, animal: 0, plant: 0.6, distanceKm: 0, schoolDays: 0, monthlyKWh: 0, householdSize: 1, homeNights: 0, monthlyGasM3: 0, annualLpgKg: 0, annualCoalKg: 0, longTrips: 0 }); return K.calculate(low).planets; })()`);
+    assert.ok(lowPlanets < 1, '全选最低应低于 1 个地球当量，实际 ' + lowPlanets);
+    assert.ok((await evaluate(`__efTest.text('#classroom-result')`)).includes('没有算的部分（不估算）'));
+    pass('学生向导：开场、校验、揭晓与结果（揭晓前不泄露数值）', { reveal, results, lowPlanets });
 
-    // 3. 右侧生态足迹示意图：随结果重绘，重绘后旧动画的计时器停止
-    const fdLive = await evaluate(`(async () => { const fd = () => document.querySelector('#classroom-result [data-footprint-diagram]'); const total = fd().querySelector('[data-role=fd-total]').textContent, direct = document.querySelector('#tab-classroom [data-metric=direct]').textContent, svgs = fd().querySelectorAll('svg.fd-svg').length; fd().querySelector('[data-role=fd-play]').click(); await new Promise((r) => setTimeout(r, 200)); const playing = EF.footprintDiagram.running(); const old = fd(); __efTest.slide('vegetables', 2); await new Promise((r) => setTimeout(r, 3400)); return { total, direct, svgs, playing, replaced: old !== fd() && !old.isConnected, running: EF.footprintDiagram.running(), newTotal: fd().querySelector('[data-role=fd-total]').textContent, newDirect: document.querySelector('#tab-classroom [data-metric=direct]').textContent }; })()`);
-    assert.strictEqual(fdLive.total, fdLive.direct); assert.strictEqual(fdLive.svgs, 1); assert.strictEqual(fdLive.playing, 1);
-    assert.ok(fdLive.replaced, '左侧改动后示意图按新结果重绘');
-    assert.strictEqual(fdLive.running, 0, '旧示意图离开页面后动画计时器停止');
-    assert.strictEqual(fdLive.newTotal, fdLive.newDirect);
-    pass('右侧生态足迹示意图：总量与结果同步、单个 SVG、播放后重绘时停止旧计时器', fdLive);
+    // 2b. 结果页生态足迹示意图动画：单个 SVG、总量常显、六类依次高亮、三项构成出场、暂停续播、计时器清理、减少动态效果与 390px 布局
+    const fdQ = `const card = document.querySelector('[data-footprint-diagram]'); const q = (r) => card.querySelector('[data-role="' + r + '"]');`;
+    // 动画内数据与顶部主卡、构成卡逐项对照；数值不用 data-metric，避免与主卡重复抓取
+    const fdResult = `(() => { const svg = q('fd-svg'), top = (m) => document.querySelector('#classroom-result [data-metric=' + m + ']').textContent;
+      const rows = [...document.querySelectorAll('#classroom-result .composition .bar-row')].slice(0, 3), ids = ['food', 'housing', 'transport'];
+      const txt = (r) => { const n = q(r); return n ? n.textContent.trim() : null; };
+      return { total: txt('fd-total'), planets: txt('fd-planets'), largest: txt('fd-largest'),
+        modules: ids.map((id) => [q('fd-module-' + id).querySelector('text').textContent.trim(), txt('fd-gha-' + id), txt('fd-share-' + id)]),
+        bars: ids.map((id) => { const b = q('fd-bar-' + id); return [b.dataset.share, Number(b.getAttribute('width'))]; }),
+        inSvg: q('fd-result').ownerSVGElement === svg, mobile: (() => { const m = q('fd-mobile-result'); return m ? { text: m.textContent, display: getComputedStyle(m).display } : null; })(),
+        metric: [top('direct'), top('planets')], largestTop: document.querySelector('#classroom-result .ledger-direct .ledger-foot').textContent,
+        composition: rows.map((row) => [row.querySelector('.bar-label span').textContent, row.querySelector('.bar-label strong').textContent, row.querySelector('.bar-share').textContent]),
+        compositionWidths: rows.map((row) => parseFloat(row.querySelector('.bar-fill').style.width)), cardMetrics: card.querySelectorAll('[data-metric]').length,
+        noReference: !/3\\.57|全国|NEFBA/.test(q('fd-result').textContent + (q('fd-mobile-result') ? q('fd-mobile-result').textContent : '')) }; })()`;
+    const checkFdResult = (res, expected, label) => {
+      assert.deepStrictEqual({ total: res.total, planets: res.planets, largest: res.largest, modules: res.modules }, expected, label + '：动画内结果数据应为当前 ClassroomResult');
+      assert.deepStrictEqual([res.total, res.planets], res.metric, label + '：动画总量应与顶部主卡 data-metric 一致');
+      assert.strictEqual(res.largestTop, '最大直接项：' + res.largest, label + '：最大直接项应与主卡一致');
+      assert.deepStrictEqual(res.modules, res.composition, label + '：三项构成应与构成卡逐项一致');
+      res.bars.forEach(([share, width], i) => { assert.strictEqual(share, res.modules[i][2], label + '：条长标注应等于显示的占比'); assert.ok(Math.abs(width - res.compositionWidths[i] / 100 * 90) < 0.05, label + '：动画条宽应由真实占比计算'); });
+      assert.deepStrictEqual([res.inSvg, res.cardMetrics, res.noReference], [true, 0, true], label + '：结果应画在同一 SVG 内，且不含全国参照');
+      assert.ok(res.mobile && res.mobile.text.includes(res.total) && res.mobile.display === 'none', label + '：桌面端只显示图内数据，移动端文字替代为隐藏状态');
+    };
+    const fdState = `({ svg: q('fd-svg').dataset.state, scene: card.dataset.scene, play: q('fd-play').textContent.trim(), replayHidden: q('fd-replay').hidden, playing: card.classList.contains('is-playing'), running: EF.footprintDiagram.running(), ring: (() => { const r = q('fd-svg').querySelector('.fd-ring.is-current'); return r ? r.dataset.land : null; })(), status: q('fd-status').textContent, callouts: getComputedStyle(q('fd-module-food')).opacity, hud: getComputedStyle(q('fd-hud')).opacity })`;
+    const fd = await evaluate(`(async () => {
+      ${fdQ}
+      const cards = [...document.querySelectorAll('#classroom-result > section.card')], at = cards.indexOf(card);
+      card.scrollIntoView({ block: 'start' });
+      await new Promise((r) => setTimeout(r, 300));
+      const svg = q('fd-svg'), img = svg.querySelector('[data-role=fd-illustration]'), sr = svg.getBoundingClientRect(), rings = [...svg.querySelectorAll('.fd-ring')];
+      const fit = EF.footprintDiagram.ITEMS.every((it, i) => { const r = rings[i].querySelector('rect').getBoundingClientRect(), [l, t, w, h] = it.box; return r.left <= sr.left + sr.width * l / 100 + 1 && r.right >= sr.left + sr.width * (l + w) / 100 - 1 && r.top <= sr.top + sr.height * t / 100 + 1 && r.bottom >= sr.top + sr.height * (t + h) / 100 - 1; });
+      return { total: document.querySelectorAll('[data-footprint-diagram]').length, before: !!cards[at - 1] && cards[at - 1].classList.contains('six-classes') && !!cards[at - 2] && cards[at - 2].classList.contains('composition'), after: !!cards[at + 1] && cards[at + 1].classList.contains('estimation'),
+        tags: [...svg.querySelectorAll('.fd-tag')].map((t) => [t.dataset.land, t.dataset.status, t.textContent]), scale: q('fd-scale').textContent,
+        single: { svgs: card.querySelectorAll('svg.fd-svg').length, details: card.querySelectorAll('details').length, imgs: card.querySelectorAll('img').length, stepButtons: card.querySelectorAll('.fd-step, [data-role=fd-prev], [data-role=fd-next]').length },
+        stage: { viewBox: svg.getAttribute('viewBox'), href: img.getAttribute('href'), box: ['x', 'y', 'width', 'height'].map((a) => img.getAttribute(a)) },
+        rings: { count: rings.length, lands: rings.map((r) => r.dataset.land), fit, current: svg.querySelectorAll('.fd-ring.is-current').length },
+        caption: q('fd-caption').textContent.trim(), desc: svg.querySelector('desc').textContent, segs: card.querySelectorAll('.fd-seg').length, live: q('fd-status').getAttribute('aria-live'),
+        state: ${fdState}, conceptNoValues: EF.footprintDiagram.ITEMS.every((it) => !/%|gha/.test(it.name + it.desc)) && !/%|gha/.test(q('fd-caption').textContent) };
+    })()`);
+    assert.strictEqual(fd.total, 1, '结果页应只有一张生态足迹示意图');
+    assert.ok(fd.before && fd.after, '示意图卡应位于“按活动看”“按教材六类看”之后、“没有算的部分（不估算）”之前');
+    assert.deepStrictEqual(fd.tags, [['built', 'missing', '待补'], ['carbon', 'known', '0.238 gha'], ['forest', 'missing', '待补'], ['grazing', 'known', '0.176 gha'], ['crop', 'known', '0.220 gha'], ['fishing', 'known', '0.185 gha']], '图上六类数值标签应来自当前结果，待补不写 0');
+    assert.ok(fd.scale.includes('不按比例') && fd.scale.includes('按数值比例绘制'), '图解应注明哪些按比例、哪些不按比例');
+    assert.deepStrictEqual(fd.single, { svgs: 1, details: 0, imgs: 0, stepButtons: 0 }, '示意图应精简为单个 SVG 动画，不再有静态结果带、六类按钮组或折叠短片');
+    assert.deepStrictEqual(fd.stage, { viewBox: '0 0 960 640', href: 'assets/ecological-footprint-diagram.png', box: ['0', '0', '960', '640'] }, '动画应在同一 SVG 内嵌入冻结的 1536×1024 原图');
+    assert.deepStrictEqual(fd.rings, { count: 6, lands: ['built', 'carbon', 'forest', 'grazing', 'crop', 'fishing'], fit: true, current: 0 }, '六个高亮框应罩住原图标签框，默认不高亮');
+    assert.strictEqual(fd.caption, FD_SCOPE);
+    assert.ok(FD_NAMES.every((n) => fd.desc.includes(n)) && fd.desc.includes('表示支持水产品生产所需的水域面积。') && fd.desc.includes('0.820 gha/年'), 'SVG 描述应写出六类释义与当前结果');
+    assert.deepStrictEqual({ segs: fd.segs, live: fd.live }, { segs: 7, live: 'polite' });
+    assert.deepStrictEqual({ ...fd.state, status: fd.state.status.startsWith('点“播放动画”') }, { svg: 'complete', scene: 'all', play: '播放动画', replayHidden: true, playing: false, running: 0, ring: null, status: true, callouts: '1', hud: '1' }, '默认显示含当前结果的完整画面，不自动播放');
+    assert.ok(fd.conceptNoValues, '六类释义与范围说明不应出现百分比或 gha 数值；数值只在动画结果层');
+    const fdData = await evaluate(`(() => { ${fdQ} return ${fdResult}; })()`);
+    checkFdResult(fdData, { total: '0.820', planets: '0.55', largest: '食物', modules: [['食物', '0.582 gha', '70.9%'], ['家庭能源', '0.238 gha', '29.1%'], ['出行', '0.000 gha', '0.0%']] }, '默认输入');
+    await evaluate(`window.scrollBy(0, -90); true`);
+    await shot('00e-classroom-footprint-diagram');
+    const fdStepMs = await evaluate(`EF.footprintDiagram.STEP_MS`);
+    await evaluate(`(() => { ${fdQ} q('fd-play').click(); return true; })()`); await sleep(900);
+    const fdStart = await evaluate(`(() => { ${fdQ} return ${fdState}; })()`);
+    assert.deepStrictEqual(fdStart, { svg: 'land', scene: 'built', play: '暂停', replayHidden: false, playing: true, running: 1, ring: 'built', status: '建设用地：表示交通设施、住房、工业建筑物、水电库区等人类基础设施所占用的土地面积。你的这一类：待补（住房实际占地未填写）。', callouts: '0', hud: '1' }, '播放后先高亮第 1 类并写出你的该类数值；总量常显，活动构成稍后出现');
+    await sleep(fdStepMs);
+    const fdAdvanced = await evaluate(`(() => { ${fdQ} return ${fdState}; })()`);
+    assert.deepStrictEqual({ scene: fdAdvanced.scene, ring: fdAdvanced.ring, playing: fdAdvanced.playing, running: fdAdvanced.running, status: fdAdvanced.status.startsWith('碳足迹：') }, { scene: 'carbon', ring: 'carbon', playing: true, running: 1, status: true }, '播放时应按顺序前进到第 2 类');
+    await shot('00g-classroom-footprint-animation');
+    const fdPaused = await evaluate(`(() => { ${fdQ} q('fd-play').click(); return ${fdState}; })()`);
+    await sleep(fdStepMs + 300);
+    const fdHeld = await evaluate(`(() => { ${fdQ} return ${fdState}; })()`);
+    assert.deepStrictEqual([fdPaused.scene, fdPaused.play, fdPaused.playing, fdPaused.running, fdPaused.replayHidden, fdHeld.scene, fdHeld.ring], ['carbon', '继续播放', false, 0, false, 'carbon', 'carbon'], '暂停应停止计时器并保持当前画面');
+    await evaluate(`(() => { ${fdQ} q('fd-play').click(); return true; })()`);
+    assert.strictEqual(await evaluate(`EF.footprintDiagram.running()`), 1, '继续播放应恢复计时');
+    await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); true`); await sleep(300);
+    assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '教师面板不应出现生态足迹示意图');
+    await sleep(fdStepMs + 600);
+    assert.strictEqual(await evaluate(`EF.footprintDiagram.running()`), 0, '示意图节点移除后计时器与动画帧都应停止');
+    await evaluate(`document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
+    const fdBack = await evaluate(`(() => { ${fdQ} const s = ${fdState}; return { phase: document.getElementById('classroom-body').dataset.phase, total: document.querySelectorAll('[data-footprint-diagram]').length, svg: s.svg, scene: s.scene, play: s.play, playing: s.playing, running: s.running }; })()`);
+    assert.deepStrictEqual(fdBack, { phase: 'results', total: 1, svg: 'complete', scene: 'all', play: '播放动画', playing: false, running: 0 }, '重新渲染后回到完整画面且不自动播放');
+    const fdFull = await evaluate(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), ids = ['food', 'housing', 'transport'];
+      const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;width:900px'; document.body.appendChild(box);
+      const node = EF.footprintDiagram.mount(box, { result: EF.classroom.calculate(EF.classroom.DEFAULTS), stepMs: 150 }), q = (r) => node.querySelector('[data-role="' + r + '"]'), seen = [];
+      let sawZero = false;
+      q('fd-play').click();
+      for (let i = 0; i < 160 && node.dataset.scene !== 'all'; i++) { const s = node.dataset.scene; if (seen[seen.length - 1] !== s) seen.push(s); if (s === 'result' && q('fd-share-food').textContent === '0.0%') sawZero = true; await sleep(40); }
+      const o = q('fd-result').getBoundingClientRect(), r = q('fd-svg').getBoundingClientRect();
+      const end = { scene: node.dataset.scene, svg: q('fd-svg').dataset.state, play: q('fd-play').textContent.trim(), running: EF.footprintDiagram.running(), total: q('fd-total').textContent, planets: q('fd-planets').textContent, largest: q('fd-largest').textContent,
+        modules: ids.map((id) => [q('fd-gha-' + id).textContent, q('fd-share-' + id).textContent]), inside: o.left >= r.left - 2 && o.right <= r.right + 2 && o.top >= r.top - 2 && o.bottom <= r.bottom + 2 };
+      box.remove();
+      return { seen, sawZero, end };
+    })()`);
+    assert.deepStrictEqual(fdFull.seen, ['built', 'carbon', 'forest', 'grazing', 'crop', 'fishing', 'result'], '动画应先依次高亮六类，最后标出三项构成');
+    assert.ok(fdFull.sawZero, '三项构成出场时应从 0 开始计数');
+    assert.deepStrictEqual(fdFull.end, { scene: 'all', svg: 'complete', play: '播放动画', running: 0, total: '0.820', planets: '0.55', largest: '食物', modules: [['0.582 gha', '70.9%'], ['0.238 gha', '29.1%'], ['0.000 gha', '0.0%']], inside: true }, '播放结束后停在含当前结果的完整画面');
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
+    const fdCalm = await evaluate(`(async () => { ${fdQ} q('fd-play').click(); await new Promise((r) => setTimeout(r, 150)); const s = ${fdState}; const out = { scene: s.scene, ring: s.ring, hud: s.hud, status: s.status, total: q('fd-total').textContent }; q('fd-play').click(); out.pausedRunning = EF.footprintDiagram.running(); return out; })()`);
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
+    assert.deepStrictEqual(fdCalm, { scene: 'built', ring: 'built', hud: '1', status: '建设用地：表示交通设施、住房、工业建筑物、水电库区等人类基础设施所占用的土地面积。你的这一类：待补（住房实际占地未填写）。', total: '0.820', pausedRunning: 0 }, '减少动态效果时仍可逐类讲解，但不做数字递增和出场动画');
+    const fdLayout = {};
+    const theme0 = await evaluate(`document.documentElement.dataset.theme`), projection0 = await evaluate(`document.documentElement.dataset.projection`);
+    await viewport(390, 844, true);
+    for (const [name, theme, projection] of [['mobile', theme0, 'off'], ['mobile_dark', 'dark', 'off'], ['mobile_projection', theme0, 'on']]) {
+      await evaluate(`document.documentElement.dataset.theme = '${theme}'; document.documentElement.dataset.projection = '${projection}'; true`); await sleep(200);
+      fdLayout[name] = await evaluate(`(() => { ${fdQ} card.scrollIntoView({ block: 'start' }); const vw = window.innerWidth, mobile = card.querySelector('.fd-mobile-result'); return { ...__efTest.overflow(), cardFits: card.scrollWidth <= card.clientWidth + 1, mobileDisplay: mobile ? getComputedStyle(mobile).display : null, outside: [...card.querySelectorAll('*')].filter((n) => { const b = n.getBoundingClientRect(); return b.width > 0 && (b.right > vw + 1 || b.left < -1); }).length }; })()`);
+      assert.ok(fdLayout[name].sw <= fdLayout[name].vw && fdLayout[name].cardFits && fdLayout[name].outside === 0 && fdLayout[name].mobileDisplay !== 'none', '示意图卡 390px 不应横向溢出且应显示移动端数据文字：' + name + ' ' + JSON.stringify(fdLayout[name]));
+      if (name === 'mobile') await shot('00f-classroom-footprint-diagram-mobile');
+    }
+    await evaluate(`document.documentElement.dataset.theme = '${theme0}'; document.documentElement.dataset.projection = '${projection0}'; window.scrollTo(0, 0); true`);
+    await viewport(1440, 1000);
+    pass('结果页生态足迹示意图：单个 SVG 动画、总量常显与六类依次高亮、三项构成出场、暂停续播与计时器清理、减少动态效果、揭晓前与教师面板不出现、390px 不溢出', { result: { total: fdData.total, planets: fdData.planets, largest: fdData.largest, modules: fdData.modules }, scenes: fdFull.seen, autoplay: [fdStart.scene, fdAdvanced.scene], paused_running: fdPaused.running, after_rerender_running: 0, reduced_motion: fdCalm.total, layout: fdLayout });
+    // 3. 向导结果里应用有限行动并撤销，切换到教师面板后输入保持
+    await evaluate(`document.querySelector('.action-card [data-action="meat"]').click(); true`); await sleep(400);
+    const afterMeat = await evaluate(`({ direct: __efTest.metric('direct'), actions: [...document.querySelectorAll('#classroom-result .action-card')].map((x) => x.dataset.card), toast: document.querySelector('.toast:last-of-type').innerText })`);
+    assert.ok(afterMeat.direct < 0.82);
+    assert.deepStrictEqual(afterMeat.actions, [], '畜肉降档后不应再出现畜肉或节电行动');
+    assert.ok(afterMeat.toast.includes('已应用'));
+    const fdMeat = await evaluate(`(() => { ${fdQ} return ${fdResult}; })()`);
+    checkFdResult(fdMeat, { total: '0.725', planets: '0.49', largest: '食物', modules: [['食物', '0.487 gha', '67.1%'], ['家庭能源', '0.238 gha', '32.9%'], ['出行', '0.000 gha', '0.0%']] }, '畜肉降档后');
+    await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(400);
+    assert.strictEqual(await evaluate(`__efTest.metric('direct')`), 0.82, '撤销后回到原值');
+    const fdUndo = await evaluate(`(() => { ${fdQ} return ${fdResult}; })()`);
+    checkFdResult(fdUndo, { total: '0.820', planets: '0.55', largest: '食物', modules: [['食物', '0.582 gha', '70.9%'], ['家庭能源', '0.238 gha', '29.1%'], ['出行', '0.000 gha', '0.0%']] }, '撤销后');
+    await evaluate(`document.querySelector('.action-card [data-action="meat"]').click(); true`); await sleep(500);
+    await load('#/classroom');
+    const reloaded = await evaluate(`({ phase: document.getElementById('classroom-body').dataset.phase, direct: __efTest.metric('direct') })`);
+    assert.strictEqual(reloaded.phase, 'results', '已揭晓的向导刷新后直接回到结果页');
+    assert.ok(reloaded.direct < 0.82, '刷新后保留已应用的行动');
+    await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); true`); await sleep(400);
+    assert.strictEqual(await evaluate(`__efTest.field('畜肉食用频率').value`), '0.4', '切换模式后输入保持');
+    const dashRefText = await evaluate(`document.querySelector('#tab-classroom').textContent`);
+    assert.ok(dashRefText.includes('2024 年全国居民人均禽、蛋、奶合计 39.2 千克/年') && dashRefText.includes('2024 年全国居民人均水产品 15.1 千克/年'), '教师面板的禽蛋奶与水产品提示应写明全国人均参考量');
+    assert.ok(!dashRefText.includes('补充：'), '教师面板不应再有独立的“补充：”分区');
+    const dashboardGroups = await evaluate(`(() => { const root = document.querySelector('#tab-classroom .split-form'); const top = [...root.querySelectorAll(':scope > details.section')]; return { titles: top.map((s) => s.querySelector(':scope > summary .section-title strong').textContent), ids: top.map((s) => s.dataset.section), extraDetails: root.querySelectorAll('details:not(.section)').length }; })()`);
+    assert.deepStrictEqual(dashboardGroups.titles, ['饮食', '交通出行', '家庭能源', '纸品、木材与住房占地']);
+    assert.deepStrictEqual(dashboardGroups.ids, ['food', 'commute', 'energy', 'land']);
+    assert.ok((await evaluate(`__efTest.text('#tab-classroom .split-form .form-note')`)).startsWith('统计边界：'), '教师面板表单下方应保留一句统计边界说明');
+    assert.strictEqual(dashboardGroups.extraDetails, 0, '教师面板不应再有折叠区');
+    const mergedLabels = ['禽、蛋、奶合计', '水产品（鱼虾贝等）', '每年用纸量', '每年新增木制品（原木当量）', '住房实际占地', '共同使用这块地的人数', '主食、蔬果和油糖合计', '食物默认参照人群', '假期主要交通方式', '每年长途往返次数', '每次往返距离', '每月管道天然气', '每年液化石油气', '每年生活用煤'];
+    const mergedVisible = await evaluate(`${JSON.stringify(mergedLabels)}.every((k) => __efTest.fieldNode(k).offsetParent !== null)`);
+    assert.ok(mergedVisible, '合并后的字段应直接可见，不需展开折叠');
+    await evaluate(`__efTest.click('恢复全国参考示例'); true`); await sleep(300);
+    assert.strictEqual(await evaluate(`__efTest.field('畜肉食用频率').value`), '1');
+    // 4a. 教师面板逐项把可填项调到最低：全选最低不得超过 1 个地球
+    await evaluate(`(() => {
+      const t = __efTest;
+      [['单程距离','0'],['每年上学天数','0'],['小汽车同乘人数（含你）','1'],['家庭月用电量','0'],['共同居住人数','1'],['每周在家住几晚','0'],['每月管道天然气','0'],['每年液化石油气','0'],['每年生活用煤','0'],['每年长途往返次数','0'],['每次往返距离','0'],['畜肉食用频率','0'],['禽、蛋、奶合计','0'],['水产品（鱼虾贝等）','0'],['主食、蔬果和油糖合计','0.6'],].forEach(([k,v]) => t.set(k,v));
+      return true;
+    })()`); await sleep(500);
+    const lowUi = await evaluate(`__efTest.metric('planets')`);
+    assert.ok(lowUi < 1, '教师面板逐项选最低应低于 1 个地球，实际 ' + lowUi);
+    await evaluate(`__efTest.click('恢复全国参考示例'); true`); await sleep(300);
+    pass('有限行动的应用、撤销与模式切换', { after_meat_direct: afterMeat.direct, remaining_actions: afterMeat.actions, diagram_result_after_meat: [fdMeat.direct, fdMeat.planets, fdMeat.modules[0]], diagram_result_after_undo: [fdUndo.direct, fdUndo.planets] });
 
-    // 4. 导出与打印：按钮已去掉，脚本接口仍读取同一结果快照
-    const crExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => { window.__printed = 0; window.print = () => { window.__printed += 1; }; EF.app.printResult(); return { name: d.name, keys: Object.keys(d.data), kind: d.data.result.kind, meat: d.data.input.meat, vegetables: d.data.input.vegetables, area: d.data.input.area, direct: d.data.result.direct_gha, sources: d.data.result.sources.length, appVersion: d.data.appVersion, printed: window.__printed, print: document.getElementById('print-area').innerText, shown: __efTest.metric('direct') }; })`);
-    assert.strictEqual(crExport.kind, 'classroom'); assert.strictEqual(crExport.keys.length, 8, '导出 JSON 仍是八个顶层字段');
-    assert.deepStrictEqual([crExport.meat, crExport.vegetables, crExport.area], [2.5, 2, 'national']);
-    assert.strictEqual(Number(crExport.direct.toFixed(3)), crExport.shown); assert.strictEqual(crExport.sources, 7); assert.strictEqual(crExport.appVersion, APP_VERSION);
-    assert.strictEqual(crExport.printed, 1); assert.ok(crExport.print.includes('个人（高中课堂）：可核算足迹') && crExport.print.includes('按教材六类看'));
+    // 4. 教师面板：双账、扩展数据、方案表与有限行动（原第 1 条路径）
+    const planetsBefore = await evaluate(`__efTest.metric('planets')`);
+    const directBefore = await evaluate(`__efTest.metric('direct')`);
+    const scenarioRows = await evaluate(`[...document.querySelectorAll('#classroom-result .scenario-table tbody tr')].slice(1).map((row) => ({ direct: row.cells[1].textContent }))`);
+    assert.ok(scenarioRows.length >= 1);
+    scenarioRows.forEach((row, i) => { assert.ok(Number(row.direct) > 0, '方案行应显示可复算数值：' + i + ' ' + JSON.stringify(row)); });
+    const fit = await evaluate(`(() => { const box = document.querySelector('#classroom-result .scenario-scroll'); return { client: box.clientWidth, scroll: box.scrollWidth }; })()`);
+    assert.ok(fit.scroll <= fit.client + 1, '桌面端方案表不应横向截断：' + JSON.stringify(fit));
+    await evaluate(`__efTest.set('每年长途往返次数', 2); __efTest.set('假期主要交通方式', 'air'); true`); await sleep(300);
+    const directTravel = await evaluate(`__efTest.metric('direct')`);
+    assert.ok(directTravel > directBefore, '假期长途出行应提高直接足迹');
+    assert.ok((await evaluate(`__efTest.text('#classroom-result')`)).includes('长途出行在适合铁路时改乘高铁'));
+    await evaluate(`__efTest.set('主要通勤方式', 'gasoline'); true`); await sleep(300);
+    const planetsCar = await evaluate(`__efTest.metric('planets')`);
+    assert.ok(planetsCar > planetsBefore, '小汽车通勤应提高地球数');
+    assert.ok((await evaluate(`__efTest.text('#classroom-result')`)).includes('上学改乘公交'));
+    const directCar = await evaluate(`__efTest.metric('direct')`);
+    await evaluate(`document.querySelector('#classroom-result [data-action="commute"]').click(); true`); await sleep(400);
+    assert.strictEqual(await evaluate(`__efTest.field('主要通勤方式').value`), 'bus');
+    const directBus = await evaluate(`__efTest.metric('direct')`);
+    assert.ok(directBus < directCar, '有限行动应用后直接足迹应下降');
+    await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(400);
+    assert.strictEqual(await evaluate(`__efTest.field('主要通勤方式').value`), 'gasoline');
+    await evaluate(`document.querySelectorAll('#classroom-result details').forEach((x) => { x.open = true; }); true`);
+    assert.ok((await evaluate(`__efTest.text('#classroom-result')`)).includes('年往返距离 = 3 × 2 × 200 = 1200 公里'));
+    await evaluate(`__efTest.set('单程距离', 'abc'); true`); await sleep(250);
+    const stale = await evaluate(`({ banner: __efTest.text('#classroom-result').includes('结果未更新'), disabled: [...document.querySelectorAll('#classroom-result [data-action]')].every((b) => b.disabled), direct: __efTest.metric('direct') })`);
+    assert.deepStrictEqual(stale, { banner: true, disabled: true, direct: directCar });
+    await evaluate(`__efTest.set('单程距离', '3'); true`); await sleep(250);
+    pass('教师面板：双账、扩展数据、方案对比、行动撤销与无效输入保护', { default_planets: planetsBefore, low_ui_planets: lowUi, car_planets: planetsCar, direct_travel_added: Number((directTravel - directBefore).toFixed(4)), action: 'gasoline → bus → 撤销', stale_keeps: directCar });
+    await evaluate(`__efTest.click('恢复全国参考示例'); true`); await sleep(300);
+    await evaluate(`document.querySelector('#classroom-result .scenario-panel').scrollIntoView({ block: 'start' }); window.scrollTo(0, 0); true`);
+    await shot('00-classroom-scenarios');
+
+    // 4b. 课堂六类（T02）：只调鱼类、纸量/原木、占地、电量；按活动与按六类同一批贡献；回到答案、键盘、打印、390px、减少动态效果与旧存档迁移
+    const sixState = (extra) => `(() => { const K = EF.classroom, r = K.calculate(Object.assign({}, K.DEFAULTS, ${JSON.stringify(extra)})), card = document.querySelector('#classroom-result .six-classes');
+      const text = (l) => l.gha === null ? '待补' : l.gha.toFixed(3) + ' gha' + (l.status === 'missing' ? '（另有待补）' : '');
+      return { shown: [...card.querySelectorAll('.six-row')].map((row) => [row.dataset.land, row.dataset.status, row.querySelector('.six-value').textContent]),
+        expected: r.six.lands.map((l) => [l.id, l.status, text(l)]), composition: [...document.querySelectorAll('#classroom-result .composition .bar-row')].map((row) => row.querySelector('.bar-label strong').textContent),
+        direct: __efTest.metric('direct'), modelDirect: Number(r.direct_gha.toFixed(3)), head: card.querySelector('.notice strong').textContent, notice: card.querySelector('.notice').textContent,
+        edits: card.querySelectorAll('button[data-edit-field]').length, sum: r.six.lands.reduce((s, l) => s + (l.gha || 0), 0), complete: r.six.complete }; })()`;
+    const sixAt = async (extra, label) => { const s = await evaluate(sixState(extra)); assert.deepStrictEqual(s.shown, s.expected, label + '：六类卡应显示当前 ClassroomResult.six'); assert.strictEqual(s.direct, s.modelDirect, label + '：主卡与模型一致'); assert.ok(Math.abs(s.sum - s.direct) < 0.002, label + '：六类已知小计与活动合计相同'); return s; };
+    const changedLands = (a, b) => a.shown.filter((row, i) => row[2] !== b.shown[i][2]).map((row) => row[0]);
+    const changedGroups = (a, b) => a.composition.map((v, i) => (v !== b.composition[i] ? i : null)).filter((i) => i !== null);
+    const pressEnter = async () => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: '\r', unmodifiedText: '\r' }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 }); };
+    const sixBase = await sixAt({}, '默认');
+    assert.deepStrictEqual(sixBase.shown.map((row) => row[1]), ['known', 'missing', 'known', 'known', 'missing', 'known']);
+    assert.strictEqual(sixBase.head, '完整六类目标：未完成');
+    assert.deepStrictEqual(sixBase.composition.slice(3), ['待补', '待补'], '新增活动组留空时显示待补，不写 0');
+    await evaluate(`__efTest.set('水产品（鱼虾贝等）', '1.8'); true`); await sleep(300);
+    const sixFish = await sixAt({ fish: 1.8 }, '只调鱼类');
+    assert.deepStrictEqual([changedLands(sixBase, sixFish), changedGroups(sixBase, sixFish)], [['fishing'], [0]], '只调鱼类时只变渔业用地与食物组');
+    await evaluate(`__efTest.set('水产品（鱼虾贝等）', '1'); __efTest.set('每年新增木制品（原木当量）', '0.05'); true`); await sleep(300);
+    const sixTimber = await sixAt({ timberM3: 0.05 }, '只调原木');
+    assert.deepStrictEqual(changedLands(sixBase, sixTimber), ['forest']);
+    await evaluate(`__efTest.set('每年用纸量', '0'); true`); await sleep(300);
+    const sixPaper0 = await sixAt({ timberM3: 0.05, paperKg: 0 }, '纸量 0');
+    await evaluate(`__efTest.set('每年用纸量', '5'); true`); await sleep(300);
+    const sixPaper5 = await sixAt({ timberM3: 0.05, paperKg: 5 }, '纸量 5');
+    assert.deepStrictEqual([sixPaper0.shown[1][1], sixPaper5.shown[1][1], sixPaper5.direct], ['known', 'missing', sixPaper0.direct], '纸量非零时林地待补，已知小计不变');
+    assert.ok(sixPaper5.notice.includes('林地·纸品（缺换算系数）'), '缺系数应列为补件：' + sixPaper5.notice);
+    await evaluate(`__efTest.set('住房实际占地', '600'); true`); await sleep(300);
+    const sixLandNoUsers = await sixAt({ timberM3: 0.05, paperKg: 5, builtLandM2: 600 }, '占地缺人数');
+    assert.ok(sixLandNoUsers.notice.includes('建设用地·住房实际占地（缺共享人数）'));
+    await evaluate(`__efTest.set('共同使用这块地的人数', '60'); true`); await sleep(300);
+    const sixLand = await sixAt({ timberM3: 0.05, paperKg: 5, builtLandM2: 600, landUsers: 60 }, '只调占地');
+    assert.deepStrictEqual(changedLands(sixLandNoUsers, sixLand), ['built']);
+    await evaluate(`__efTest.set('家庭月用电量', '500'); true`); await sleep(300);
+    const sixElec = await sixAt({ timberM3: 0.05, paperKg: 5, builtLandM2: 600, landUsers: 60, monthlyKWh: 500 }, '只调电量');
+    assert.deepStrictEqual([changedLands(sixLand, sixElec), changedGroups(sixLand, sixElec)], [['carbon'], [1]], '只调电量时只变碳足迹与家庭能源组');
+    await evaluate(`document.querySelectorAll('#classroom-result details').forEach((x) => { x.open = true; }); true`);
+    const sixFormula = await evaluate(`({ card: __efTest.text('#classroom-result .six-classes'), steps: [...document.querySelectorAll('#classroom-result .formula-steps')].map((n) => n.innerText).join('\\n') })`);
+    assert.ok(sixFormula.card.includes('渔业用地 = 水产品 0.1855 = 0.1855 gha') && sixFormula.card.includes('纸品缺换算系数，待补'), '六类卡应给出简单公式与补件说明');
+    assert.ok(sixFormula.steps.includes('不能与上一行相加') && sixFormula.steps.includes('原三项（与旧版同口径）'), '计算过程应写明两种视图禁止相加及旧结果可比性');
+    // 键盘：Tab 可达的“改答案”按钮，用真实 Enter 按键回到教师面板中的对应输入框
+    await evaluate(`document.querySelector('#classroom-result .six-row[data-land="fishing"] button[data-edit-field]').focus(); true`);
+    await pressEnter(); await sleep(400);
+    const sixFocus = await evaluate(`({ tag: document.activeElement.tagName, field: document.activeElement.closest('[data-field]') && document.activeElement.closest('[data-field]').dataset.field, label: document.querySelector('#classroom-result .six-row[data-land="fishing"] button[data-edit-field]').getAttribute('aria-label') })`);
+    assert.deepStrictEqual(sixFocus, { tag: 'SELECT', field: 'fish', label: '回到答案修改水产品（渔业用地）' }, '改答案按钮应能用键盘回到对应输入');
+    const sixPrint = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return document.getElementById('print-area').innerText; })()`);
+    assert.ok(sixPrint.includes('按教材六类看（与上表同一批贡献，不能相加）') && sixPrint.includes('完整六类目标：未完成') && sixPrint.includes('缺换算系数') && sixPrint.includes('原三项（食物、家庭能源、出行）'), '打印应包含六类表、补件和旧口径可比值');
+    await evaluate(`document.querySelector('#classroom-result .six-classes').scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); true`);
+    await shot('00h-classroom-six-dashboard');
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    const sixCalm = await evaluate(`getComputedStyle(document.querySelector('#classroom-result .six-row .bar-fill')).transitionDuration`);
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    assert.ok(parseFloat(sixCalm) < 0.001, '减少动态效果时六类条形不做过渡：' + sixCalm);
+    await viewport(390, 844, true);
+    const sixMobile = await evaluate(`(() => { const card = document.querySelector('#classroom-result .six-classes'); card.scrollIntoView({ block: 'start' }); const vw = window.innerWidth; return { ...__efTest.overflow(), cardFits: card.scrollWidth <= card.clientWidth + 1, outside: [...card.querySelectorAll('*')].filter((n) => { const b = n.getBoundingClientRect(); return b.width > 0 && (b.right > vw + 1 || b.left < -1); }).length, tags: [...document.querySelectorAll('#tab-classroom .land-tag')].filter((n) => n.getBoundingClientRect().right > vw + 1).length }; })()`);
+    assert.ok(sixMobile.sw <= sixMobile.vw && sixMobile.cardFits && sixMobile.outside === 0 && sixMobile.tags === 0, '六类卡 390px 不应横向溢出：' + JSON.stringify(sixMobile));
+    await shot('00i-classroom-six-mobile');
+    await viewport(1440, 1000);
+    await evaluate(`__efTest.click('恢复全国参考示例'); window.scrollTo(0, 0); true`); await sleep(700);
+    // 旧存档：只有“禽鱼蛋奶”一个倍数、没有 fish 与新增字段，刷新后水产品沿用该倍数，结果与旧算法同口径
+    await evaluate(`(() => { const raw = JSON.parse(localStorage.getItem('ef-calculator/v1')); const input = Object.assign({}, EF.classroom.DEFAULTS, { animal: 1.8 }); ['fish', 'paperKg', 'timberM3', 'builtLandM2', 'landUsers'].forEach((k) => delete input[k]); raw.classroom = { input, mode: 'wizard', phase: 'results', step: 3, maxStep: 3, revealed: true }; localStorage.setItem('ef-calculator/v1', JSON.stringify(raw)); return true; })()`);
+    await load('#/classroom');
+    const legacy = await evaluate(`(() => { const K = EF.classroom, r = K.calculate({ animal: 1.8 }); return { phase: document.getElementById('classroom-body').dataset.phase, direct: __efTest.metric('direct'), expected: Number(r.direct_gha.toFixed(3)), comparable: document.querySelector('[data-role=comparable]').textContent, fishing: document.querySelector('.six-row[data-land="fishing"] .six-value').textContent, fishingExpected: r.six.lands[3].gha.toFixed(3) + ' gha', tags: document.querySelectorAll('[data-footprint-diagram] .fd-tag').length, reveal: document.querySelectorAll('[data-role=reveal-six]').length }; })()`);
+    assert.deepStrictEqual([legacy.phase, legacy.direct, legacy.fishing, legacy.tags], ['results', legacy.expected, legacy.fishingExpected, 6], '旧存档迁移后结果不变：' + JSON.stringify(legacy));
+    assert.ok(legacy.comparable.includes('与旧版同口径'));
+    await evaluate(`document.querySelector('#classroom-result .six-row[data-land="fishing"] button[data-edit-field]').focus(); true`);
+    await pressEnter(); await sleep(400);
+    const backToAnswer = await evaluate(`({ step: document.querySelector('.step-card').dataset.step, field: document.activeElement.closest('[data-field]') && document.activeElement.closest('[data-field]').dataset.field, value: document.activeElement.value, back: !!document.querySelector('[data-role=wizard-results]') })`);
+    assert.deepStrictEqual(backToAnswer, { step: 'food', field: 'fish', value: '1.8', back: true }, '学生向导中的改答案应回到对应步骤并聚焦该题');
+    await shot('00j-classroom-six-wizard-edit');
+    await evaluate(`__efTest.role('wizard-results').click(); true`); await sleep(400);
+    await evaluate(`document.querySelector('#classroom-result .six-classes').scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); true`);
+    await shot('00k-classroom-six-wizard');
+    await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); true`); await sleep(300);
+    await evaluate(`__efTest.click('恢复全国参考示例'); window.scrollTo(0, 0); true`); await sleep(500);
+    pass('课堂六类：只调鱼类、纸量/原木、占地、电量；两种视图同一批贡献；改答案键盘可达；打印、390px、减少动态效果与旧存档迁移', { fish: sixFish.shown[3], paper5: sixPaper5.shown[1], land: sixLand.shown[4], electricity: sixElec.shown[5], focus: sixFocus, legacy, backToAnswer, reduced_motion: sixCalm, mobile: sixMobile });
+
+    // 5a. 教师面板已有结果时切回未揭晓的学生向导：不得泄露、导出或打印课堂结果
+    const teacherPrint = await evaluate(`(() => { window.__printed = 0; window.print = () => { window.__printed += 1; }; document.getElementById('btn-print').click(); return { printed: window.__printed, text: document.getElementById('print-area').innerText }; })()`);
+    assert.strictEqual(teacherPrint.printed, 1); assert.ok(teacherPrint.text.length > 100);
+    await evaluate(`document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
+    assert.strictEqual(await evaluate(`document.getElementById('print-area').innerText`), '', '撤销课堂快照应立即清空打印区');
+    const leakCheck = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => { window.__printed = 0; window.print = () => { window.__printed += 1; }; document.getElementById('btn-print').click(); return { phase: document.getElementById('classroom-body').dataset.phase, metrics: document.querySelectorAll('#tab-classroom [data-metric]').length, exported: d, printed: window.__printed, printText: document.getElementById('print-area').innerText }; })`);
+    assert.deepStrictEqual(leakCheck, { phase: 'intro', metrics: 0, exported: null, printed: 0, printText: '' }, '未揭晓的向导不应泄露教师面板结果');
+    assert.strictEqual(await evaluate(`document.querySelectorAll('[data-footprint-diagram]').length`), 0, '未揭晓的向导不应出现生态足迹示意图');
+    await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); true`); await sleep(300);
+    pass('切回未揭晓的学生向导时不泄露、不导出、不打印课堂结果', leakCheck);
+
+    // 5. 来源卡、导出与打印（原第 2 条路径）
+    const sources = await evaluate(`[...document.querySelectorAll('#classroom-result .source-card')].map((x) => x.textContent)`);
+    assert.strictEqual(sources.length, 7);
+    assert.ok(sources.some((x) => x.includes('表 6-4') && x.includes('不含在外饮食')));
+    assert.ok(sources.some((x) => x.includes('997 kWh') && x.includes('43.4') && x.includes('表 9-13')));
+    assert.ok(sources.some((x) => x.includes('NEFBA') && x.includes('背景参照')));
+    assert.ok(sources.some((x) => x.includes('不把日常消费')));
+    const crExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => { window.print = () => {}; document.getElementById('btn-print').click(); return { name: d.name, keys: Object.keys(d.data), kind: d.data.kind, version: d.data.paramsVersion, appVersion: d.data.appVersion, sources: d.data.result.sources.length, direct: d.data.result.direct_gha, total: d.data.result.total_gha, reference: d.data.result.national_reference.gha, inputMeat: d.data.input.meat, printText: document.getElementById('print-area').innerText }; })`);
+    assert.strictEqual(crExport.name, 'ecological-footprint-classroom.json');
+    assert.deepStrictEqual(crExport.keys, ['kind', 'generatedAt', 'app', 'appVersion', 'paramsVersion', 'accountsSource', 'input', 'result']);
+    assert.strictEqual(crExport.kind, 'classroom');
+    assert.strictEqual(crExport.version, PARAMS_VERSION);
+    assert.strictEqual(crExport.appVersion, APP_VERSION);
+    assert.strictEqual(crExport.sources, 7);
+    assert.ok(Math.abs(crExport.direct - 0.82) < 0.001, '导出可核算足迹应为默认 0.820：' + crExport.direct);
+    assert.strictEqual(crExport.total, crExport.direct, '导出总结果不得回到全国人均 3.57');
+    assert.strictEqual(crExport.reference, 3.57);
+    assert.strictEqual(crExport.inputMeat, 1, '导出的输入与结果应来自同一次有效计算');
+    assert.ok(crExport.printText.includes('国家统计局') && crExport.printText.includes('可核算足迹') && crExport.printText.includes('方案情景对比'));
+    const printMedia = { screen: await evaluate(`getComputedStyle(document.getElementById('print-area')).display`) };
     await send('Emulation.setEmulatedMedia', { media: 'print' });
-    const printMedia = await evaluate(`({ header: getComputedStyle(document.getElementById('app-header')).display, area: getComputedStyle(document.getElementById('print-area')).display })`);
+    Object.assign(printMedia, await evaluate(`({ area: getComputedStyle(document.getElementById('print-area')).display, main: getComputedStyle(document.getElementById('main')).display, header: getComputedStyle(document.getElementById('app-header')).display })`));
     await send('Emulation.setEmulatedMedia', { media: '' });
-    assert.strictEqual(printMedia.header, 'none'); assert.notStrictEqual(printMedia.area, 'none');
-    pass('导出与打印脚本接口：同一快照、八个顶层字段、打印区只输出课堂结果', { name: crExport.name, printMedia });
+    assert.deepStrictEqual(printMedia, { screen: 'none', area: 'block', main: 'none', header: 'none' }, '打印样式应只输出打印区，屏幕上隐藏打印区');
+    pass('课堂来源卡、JSON 导出与打印', { sources: crExport.sources, version: crExport.version, appVersion: crExport.appVersion, printMedia });
 
-    // 5. 本地自动保存：刷新恢复、旧版存档迁移与恢复默认
+    // 6. 本地保存：刷新后恢复模式与输入；清除后回到默认
+    await evaluate(`__efTest.set('主要通勤方式', 'rail'); true`); await sleep(500);
     await load('#/classroom');
-    const restored = await evaluate(`({ meat: __efTest.rangeText('meat'), vegetables: __efTest.rangeText('vegetables'), area: document.querySelector('#tab-classroom [data-field=area] [aria-checked=true]').getAttribute('data-value'), commute: document.querySelector('#tab-classroom [data-field=commute] [aria-checked=true]').getAttribute('data-value') })`);
-    assert.ok(restored.meat.startsWith('2.5 倍') && restored.vegetables.startsWith('2 倍') && restored.area === 'national' && restored.commute === 'gasoline', '刷新后恢复左侧设置：' + JSON.stringify(restored));
-    await evaluate(`localStorage.setItem('ef-calculator/v1', JSON.stringify({ schema: 1, classroom: { input: { area: 'national', meat: 1, animal: 1.8, plant: 0.6, commute: 'bus', distanceKm: 5, monthlyKWh: 330, monthlyGasM3: 0, longTrips: 3, longRoundTripKm: 1000, longMode: 'air', paperKg: 5 }, mode: 'dashboard', phase: 'results', step: 3, maxStep: 3, revealed: true } })); true`);
-    await load('#/classroom');
-    const legacy = await evaluate(`(() => { const K = EF.classroom, s = K.normalize(EF.app.results().classroom.input); return { area: s.area, poultry: __efTest.rangeText('poultry'), grain: __efTest.rangeText('grain'), level: __efTest.rangeText('monthlyKWh'), fixed: [s.monthlyGasM3 === K.DEFAULTS.monthlyGasM3, s.longTrips, s.paperKg], kWh: s.monthlyKWh, direct: __efTest.metric('direct'), expect: Number(K.calculate({ ...K.DEFAULTS, poultry: 1.8, eggs: 1.8, milk: 1.8, fish: 1.8, grain: 0.6, vegetables: 0.6, fruit: 0.6, oilSugar: 0.6, commute: 'bus', distanceKm: 5, monthlyKWh: K.ELECTRICITY_LEVELS[3].monthlyKWh }).direct_gha.toFixed(3)) }; })()`);
-    assert.strictEqual(legacy.area, 'urban', '旧版存档的参照人群改用新默认城镇');
-    assert.ok(legacy.poultry.startsWith('1.8 倍') && legacy.grain.startsWith('0.6 倍'), '旧版四组倍数迁移到几大默认食品');
-    assert.ok(legacy.level.startsWith('较重'), '旧版任意电量按最近档位显示');
-    assert.deepStrictEqual(legacy.fixed, [true, 0, null], '界面不再询问的字段恢复默认值');
-    assert.strictEqual(legacy.direct, legacy.expect);
-    await evaluate(`__efTest.role('classroom-reset').click(); true`); await sleep(200);
-    const reset = await evaluate(`({ direct: __efTest.metric('direct'), expect: Number(EF.classroom.calculate(EF.classroom.DEFAULTS).direct_gha.toFixed(3)), area: document.querySelector('#tab-classroom [data-field=area] [aria-checked=true]').getAttribute('data-value'), toast: document.querySelector('.toast') ? document.querySelector('.toast').innerText : '' })`);
-    assert.deepStrictEqual([reset.direct, reset.area], [reset.expect, 'urban']); assert.ok(reset.toast.includes('已恢复默认设置'));
-    pass('本地自动保存：刷新恢复、旧版存档迁移（四组食物、参照人群、固定字段）与恢复默认', { restored, legacy, reset: reset.direct });
+    const restored = await evaluate(`({ mode: document.getElementById('classroom-body').dataset.mode, commute: __efTest.field('主要通勤方式').value, saved: JSON.parse(localStorage.getItem('ef-calculator/v1')).schema })`);
+    assert.deepStrictEqual(restored, { mode: 'dashboard', commute: 'rail', saved: 1 });
+    await evaluate(`document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
+    assert.strictEqual(await evaluate(`document.getElementById('classroom-body').dataset.phase`), 'intro', '教师面板恢复示例会同时重置学生向导进度');
+    await evaluate(`document.querySelector('#data-menu summary').click(); true`); await sleep(150);
+    const menuEsc = await evaluate(`(() => { const m = document.getElementById('data-menu'), s = m.querySelector('summary'); const opened = m.open; s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return { opened, open: m.open, focus: document.activeElement === s }; })()`);
+    assert.deepStrictEqual(menuEsc, { opened: true, open: false, focus: true }, 'Esc 应关闭本地数据菜单并把焦点还给按钮');
+    await evaluate(`document.querySelector('#data-menu summary').click(); true`); await sleep(150);
+    assert.ok((await evaluate(`__efTest.text('#data-menu .menu-status')`)).includes('已'));
+    await evaluate(`document.getElementById('btn-clear-data').click(); true`); await sleep(100);
+    assert.ok((await evaluate(`document.getElementById('btn-clear-data').textContent`)).includes('再次点击'));
+    await evaluate(`document.getElementById('btn-clear-data').click(); true`); await sleep(1100);
+    await evaluate(HELPERS);
+    const cleared = await evaluate(`({ mode: document.getElementById('classroom-body').dataset.mode, phase: document.getElementById('classroom-body').dataset.phase, stored: localStorage.getItem('ef-calculator/v1') })`);
+    assert.strictEqual(cleared.mode, 'wizard');
+    assert.strictEqual(cleared.phase, 'intro');
+    assert.ok(cleared.stored === null || JSON.parse(cleared.stored).classroom === undefined, '清除后不应残留课堂存档');
+    pass('本地自动保存：刷新恢复与二次确认清除', { restored, cleared: { mode: cleared.mode, phase: cleared.phase } });
 
-    // 6. 跟随系统的深色主题（主题按钮已去掉）
-    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await sleep(250);
-    const dark = await evaluate(`(() => { const m = getComputedStyle(document.body).backgroundColor.match(/[0-9]+/g).map(Number); return { theme: document.documentElement.dataset.theme, sum: m[0] + m[1] + m[2] }; })()`);
-    assert.strictEqual(dark.theme, 'auto'); assert.ok(dark.sum < 150, '系统深色时页面跟随深色：' + JSON.stringify(dark));
+    // 7. 主题与投屏大字
+    await evaluate(`document.getElementById('btn-theme').click(); document.getElementById('btn-theme').click(); true`); await sleep(300);
+    const dark = await evaluate(`(() => { const m = getComputedStyle(document.body).backgroundColor.match(/[0-9]+/g).map(Number); return { theme: document.documentElement.dataset.theme, lum: (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 }; })()`);
+    assert.strictEqual(dark.theme, 'dark');
+    assert.ok(dark.lum < 0.2, '深色主题背景应足够暗：' + dark.lum);
+    await sleep(400);
+    await load('#/classroom');
+    assert.strictEqual(await evaluate(`document.documentElement.dataset.theme`), 'dark', '主题刷新后保持');
+    await evaluate(`document.querySelector('.cr-bar [data-value=dashboard]').click(); true`); await sleep(300);
     await shot('07-classroom-dark');
-    await send('Emulation.setEmulatedMedia', { features: [] }); await sleep(150);
-    pass('跟随系统深色主题', dark);
+    await evaluate(`document.getElementById('btn-theme').click(); true`); await sleep(200);
+    assert.strictEqual(await evaluate(`document.documentElement.dataset.theme`), 'auto');
+    await evaluate(`document.getElementById('btn-projection').click(); true`); await sleep(300);
+    const proj = await evaluate(`({ fs: parseFloat(getComputedStyle(document.documentElement).fontSize), pressed: document.getElementById('btn-projection').getAttribute('aria-pressed'), ...__efTest.overflow() })`);
+    assert.ok(proj.fs >= 16 * 1.2, '投屏模式应放大根字号：' + proj.fs);
+    assert.strictEqual(proj.pressed, 'true');
+    assert.ok(proj.sw <= proj.vw, '投屏模式桌面端不应横向溢出：' + JSON.stringify(proj));
+    await shot('08-classroom-projection');
+    await viewport(390, 844, true);
+    const projMobile = await evaluate(`__efTest.overflow()`);
+    assert.ok(projMobile.sw <= projMobile.vw, '投屏模式手机端不应横向溢出：' + JSON.stringify(projMobile));
+    await viewport(1440, 1000);
+    await evaluate(`document.getElementById('btn-projection').click(); true`); await sleep(200);
+    assert.strictEqual(await evaluate(`document.documentElement.dataset.projection`), 'off');
+    pass('深色主题与投屏大字模式', { dark, projection: proj, projection_mobile: projMobile });
 
-    // 7. 手机 390px：两种版本的页面都不横向溢出，课堂设置在上、结果在下
+    // 8. 手机 390px：六个页面都不横向溢出（含原课堂版手机布局）
+    await evaluate(`document.querySelector('.cr-bar [data-value=wizard]').click(); true`); await sleep(300);
     await viewport(390, 844, true);
     const mobile = {};
-    for (const tab of ['classroom', 'regional']) { await go(tab); mobile[tab] = await evaluate(`__efTest.overflow()`); assert.ok(mobile[tab].sw <= mobile[tab].vw, tab + ' 手机端不应横向溢出：' + JSON.stringify(mobile[tab])); }
-    await go('classroom'); await evaluate(`window.scrollTo(0, 0); true`);
-    const crMobile = await evaluate(`(() => { const f = document.querySelector('#tab-classroom .cr-settings').getBoundingClientRect(), p = document.getElementById('classroom-result').getBoundingClientRect(), b = document.querySelector('#tab-classroom [data-role=jump-result]'); const shown = b.offsetParent !== null; b.click(); return { stacked: p.top >= f.bottom - 1, shown, focus: document.activeElement && document.activeElement.id, header: document.getElementById('toolbar').innerText.replace(/\\s+/g, ' ').trim() }; })()`);
-    assert.deepStrictEqual(crMobile, { stacked: true, shown: true, focus: 'classroom-result', header: '详细版 简略版' }, '窄屏设置在上、结果在下，“查看结果”跳到结果区');
-    mobile.classroom_layout = crMobile;
-    await evaluate(`window.scrollTo(0, 0); true`);
-    await shot('00-classroom-mobile');
-    for (const tab of ['personal', 'cases', 'params', 'about']) { await go(tab); mobile[tab] = await evaluate(`__efTest.overflow()`); assert.ok(mobile[tab].sw <= mobile[tab].vw, tab + ' 手机端不应横向溢出：' + JSON.stringify(mobile[tab])); }
+    for (const tab of ['classroom', 'personal', 'regional', 'cases', 'params', 'about']) { await go(tab); mobile[tab] = await evaluate(`__efTest.overflow()`); assert.ok(mobile[tab].sw <= mobile[tab].vw, tab + ' 手机端不应横向溢出：' + JSON.stringify(mobile[tab])); }
     await go('personal');
     const jump = await evaluate(`(() => { const b = document.querySelector('#tab-personal [data-role=jump-result]'); const shown = b.offsetParent !== null; b.click(); return { shown, focus: document.activeElement && document.activeElement.id }; })()`);
     assert.deepStrictEqual(jump, { shown: true, focus: 'personal-result' }, '窄屏“查看结果”应跳到结果区并移交焦点');
     mobile.jump = jump;
+    await go('classroom');
+    await evaluate(`window.scrollTo(0, 0); true`);
+    const heroLayout = await evaluate(`(() => { const hero = document.querySelector('.hero'), h = hero.querySelector('h2'); return { heroW: hero.getBoundingClientRect().width, titleW: h.getBoundingClientRect().width, cols: getComputedStyle(hero).gridTemplateColumns.split(' ').length, art: getComputedStyle(hero.querySelector('.hero-art')).display }; })()`);
+    assert.ok(heroLayout.cols === 1 && heroLayout.art === 'none' && heroLayout.titleW > heroLayout.heroW * 0.6, '手机端开场标题应占满单列，不应被挤成竖排：' + JSON.stringify(heroLayout));
+    mobile.hero = heroLayout;
+    await shot('00-classroom-mobile');
+    await evaluate(`__efTest.role('wizard-start').click(); true`); await sleep(300);
+    await shot('00d-classroom-mobile-step');
     await viewport(1440, 1000);
+    await go('personal');
     assert.strictEqual(await evaluate(`document.querySelector('#tab-personal [data-role=jump-result]').offsetParent`), null, '宽屏结果与表单并排，不显示“查看结果”');
-    await load('#/classroom', { clear: true });
-    pass('手机 390px：简略版与详细版页面无横向溢出，课堂设置在上、结果在下', mobile);
+    await go('classroom');
+    pass('手机 390px：六个页面无横向溢出', mobile);
 
     // 9. 个人研究版（原第 4—6 条路径）
     await go('personal');
@@ -324,9 +628,9 @@ async function main() {
     await shot('personal-paper-missing');
     await evaluate(`__efTest.set('纸品用量', 0); window.EF.app.store.flush(); true`);
     await load('#/personal');
-    const restoredPhysical = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({data:{input:i,result:r}}) => [i.food.answers.fish,i.builtUsers,i.paper_kg,r.by_land.built.direct_gha,r.activity.records.find(x => x.id === 'paper_kg').gha])`);
+    const restoredPhysical = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{input:i,result:r}}) => [i.food.answers.fish,i.builtUsers,i.paper_kg,r.by_land.built.direct_gha,r.activity.records.find(x => x.id === 'paper_kg').gha])`);
     assert.deepStrictEqual(restoredPhysical, [0, 6, 0, independent.built, 0]);
-    const physicalPrint = await evaluate(`window.print = () => {}; EF.app.printResult(); __efTest.text('#print-area')`);
+    const physicalPrint = await evaluate(`window.print = () => {}; document.getElementById('btn-print').click(); __efTest.text('#print-area')`);
     assert.ok(physicalPrint.includes(independent.wood.toFixed(4)) && physicalPrint.includes(independent.built.toFixed(4)));
     const partial = await evaluate(`(() => {
       __efTest.choose('食物数据来源', 'detailed');
@@ -343,9 +647,9 @@ async function main() {
     const pStale = await evaluate(`({ banner: __efTest.text('#personal-result').includes('结果未更新'), total: __efTest.kpi('#personal-result') })`);
     assert.deepStrictEqual(pStale, { banner: true, total: pTotal });
     await evaluate(`[...document.querySelectorAll('#tab-personal button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(150);
-    const invalidPersonalDay = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ period: data.result.presentation.period, householdSize: data.input.householdSize, total: data.result.total_gha }))`);
+    const invalidPersonalDay = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ period: data.result.presentation.period, householdSize: data.input.householdSize, total: data.result.total_gha }))`);
     assert.deepStrictEqual(invalidPersonalDay, { period: 'day', householdSize: 2.52, total: pTotal });
-    const invalidPersonalPrint = await evaluate(`(() => { const r = window.EF.app.results().personal.result; window.print = () => {}; EF.app.printResult(); return { text: __efTest.text('#print-area'), expected: (r.total_gha / 365).toFixed(8) }; })()`);
+    const invalidPersonalPrint = await evaluate(`(() => { const r = window.EF.app.results().personal.result; window.print = () => {}; document.getElementById('btn-print').click(); return { text: __efTest.text('#print-area'), expected: (r.total_gha / 365).toFixed(8) }; })()`);
     assert.ok(invalidPersonalPrint.text.includes(invalidPersonalPrint.expected) && invalidPersonalPrint.text.includes('展示周期：年平均日'));
     await evaluate(`[...document.querySelectorAll('#tab-personal button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(100);
     await evaluate(`__efTest.set('共同居住人数', '2.52'); true`); await sleep(250);
@@ -353,9 +657,9 @@ async function main() {
     const pHigh = await evaluate(`__efTest.kpi('#personal-result')`);
     assert.ok(pHigh > pTotal, '提高肉类消费应提高足迹');
     await evaluate(`__efTest.choose('家庭用电口径', 'actual'); true`); await sleep(200);
-    const emptyMeter = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({data:{result:r}}) => [r.by_module.housing.electricity_kWh, r.missing.includes('electricity'), r.by_module.housing.assumed_fuels.length, r.planets, r.overshoot_day_of_year, r.total_gha, r.direct.gha, r.allocation.applied_gha, r.pressure.pressure_ratio])`);
+    const emptyMeter = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.by_module.housing.electricity_kWh, r.missing.includes('electricity'), r.by_module.housing.assumed_fuels.length, r.planets, r.overshoot_day_of_year, r.total_gha, r.direct.gha, r.allocation.applied_gha, r.pressure.pressure_ratio])`);
     assert.deepStrictEqual(emptyMeter, [null, true, 3, null, null, null, null, null, null]);
-    const missingMeterPrint = await evaluate(`(() => { window.print = () => {}; EF.app.printResult(); return document.querySelector('#print-area .kpi-v').textContent; })()`);
+    const missingMeterPrint = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return document.querySelector('#print-area .kpi-v').textContent; })()`);
     assert.strictEqual(missingMeterPrint, '—');
     assert.ok((await evaluate(`__efTest.text('#personal-result')`)).includes('待补数据'), '居住能源缺项时地球当量和超载日应待补');
     await evaluate(`__efTest.set('家庭年用电量', 6000); __efTest.choose('食物数据来源', 'detailed'); true`); await sleep(200);
@@ -386,7 +690,7 @@ async function main() {
     const foodAreaError = await evaluate(`({ value: document.querySelector('#personal-form tr[data-product="粮食（原粮）"] input').value, error: document.querySelector('#personal-form tr[data-product="粮食（原粮）"] .field').classList.contains('has-error') })`);
     assert.deepStrictEqual(foodAreaError, { value: 'abc', error: true });
     await evaluate(`__efTest.choose('食物数据来源', 'quick'); true`); await sleep(250);
-    const quickWithHiddenFoodError = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ mode: data.input.food.mode, area: data.input.area }))`);
+    const quickWithHiddenFoodError = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ mode: data.input.food.mode, area: data.input.area }))`);
     assert.deepStrictEqual(quickWithHiddenFoodError, { mode: 'quick', area: 'rural' });
     await evaluate(`__efTest.choose('食物数据来源', 'detailed'); true`); await sleep(200);
     assert.strictEqual(await evaluate(`document.querySelector('#personal-form tr[data-product="粮食（原粮）"] .field').classList.contains('has-error')`), true);
@@ -394,11 +698,11 @@ async function main() {
     await evaluate(`__efTest.set('共同居住人数', '-1'); __efTest.set('管道天然气', 50); true`); await sleep(250);
     await evaluate(`__efTest.click('恢复默认输入'); true`); await sleep(300);
     await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(350);
-    const personalUndo = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ householdSize: data.input.householdSize, gas: data.input.housing.naturalGas_m3, electricity: data.input.housing.electricity_kWh, mode: data.input.food.mode, area: data.input.area }))`);
+    const personalUndo = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ householdSize: data.input.householdSize, gas: data.input.housing.naturalGas_m3, electricity: data.input.housing.electricity_kWh, mode: data.input.food.mode, area: data.input.area }))`);
     assert.deepStrictEqual(personalUndo, { householdSize: 2.52, gas: null, electricity: 6000, mode: 'detailed', area: 'rural' });
-    const pExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => ({ name: d.name, kind: d.data.kind, version: d.data.paramsVersion, hasInput: !!d.data.input, hasParams: Array.isArray(d.data.result.params), missing: d.data.result.missing }))`);
+    const pExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => ({ name: d.name, kind: d.data.kind, version: d.data.paramsVersion, hasInput: !!d.data.input, hasParams: Array.isArray(d.data.result.params), missing: d.data.result.missing }))`);
     assert.deepStrictEqual(pExport, { name: 'ecological-footprint-personal.json', kind: 'personal', version: PARAMS_VERSION, hasInput: true, hasParams: true, missing: ['食物碳系数：sugar'] });
-    const printed = await evaluate(`window.__printed = 0; window.print = () => { window.__printed += 1; }; EF.app.printResult(); ({ printed: window.__printed, length: document.getElementById('print-area').innerText.length })`);
+    const printed = await evaluate(`window.__printed = 0; window.print = () => { window.__printed += 1; }; document.getElementById('btn-print').click(); ({ printed: window.__printed, length: document.getElementById('print-area').innerText.length })`);
     assert.strictEqual(printed.printed, 1);
     assert.ok(printed.length > 100);
     const legacyPrint = await evaluate(`(() => { const old = JSON.parse(JSON.stringify(window.EF.app.results().personal.result)); delete old.presentation; window.print = () => {}; const printer = window.EF.printService.create({ P: window.EF.params, C: window.EF.calc, Cases: window.EF.cases, Classroom: window.EF.classroom, U: window.EF.ui, Scale: window.EF.core.scale }); printer.print({ kind: 'personal', entry: { result: old, input: {} }, appVersion: '${APP_VERSION}' }); return __efTest.text('#print-area'); })()`);
@@ -406,7 +710,7 @@ async function main() {
 
     for (const set of ['legacy-1990s', 'fao-2024']) {
       await evaluate(`__efTest.set('世界单产集', '${set}', '#personal-form'); true`);
-      const sugar = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({data:{result:r}}) => [r.yieldSet, r.params.find(p => p.id === 'yield.' + r.yieldSet + '.sugar').value, r.by_module.food.items.find(i => i.product === 'sugar').yield])`);
+      const sugar = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.yieldSet, r.params.find(p => p.id === 'yield.' + r.yieldSet + '.sugar').value, r.by_module.food.items.find(i => i.product === 'sugar').yield])`);
       assert.strictEqual(sugar[0], set);
       assert.strictEqual(sugar[1], sugar[2]);
     }
@@ -422,9 +726,9 @@ async function main() {
     await evaluate(`[...document.querySelectorAll('#tab-personal button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(150);
     const personalDay = await evaluate(`(() => { const r = window.EF.app.results().personal.result; return { period: r.presentation.period, text: __efTest.text('#personal-result'), total: r.total_gha }; })()`);
     assert.strictEqual(personalDay.period, 'day'); assert.ok(personalDay.text.includes('年平均日') && personalDay.text.includes('gha/人·日'));
-    const personalDayExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ period: data.result.presentation.period, total: data.result.total_gha }))`);
+    const personalDayExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ period: data.result.presentation.period, total: data.result.total_gha }))`);
     assert.strictEqual(personalDayExport.period, 'day'); assert.strictEqual(personalDayExport.total, sixPersonal.total);
-    const personalDayPrint = await evaluate(`(() => { const r = window.EF.app.results().personal.result; window.print = () => {}; EF.app.printResult(); return { text: __efTest.text('#print-area'), expected: (r.total_gha / 365).toFixed(8) }; })()`);
+    const personalDayPrint = await evaluate(`(() => { const r = window.EF.app.results().personal.result; window.print = () => {}; document.getElementById('btn-print').click(); return { text: __efTest.text('#print-area'), expected: (r.total_gha / 365).toFixed(8) }; })()`);
     assert.ok(personalDayPrint.text.includes(personalDayPrint.expected) && personalDayPrint.text.includes('gha/人·日') && personalDayPrint.text.includes('年平均日'), '个人打印应使用同一日值快照');
     const personalDetailDay = await evaluate(`(() => { document.querySelectorAll('#personal-result details').forEach((d) => { d.open = true; }); const r = window.EF.app.results().personal.result; return { text: document.getElementById('personal-result').textContent, food: (r.by_module.food.items[0].gha / 365).toFixed(8), transport: (r.by_module.transport.items[0].co2_t / 365).toFixed(8) }; })()`);
     assert.ok(personalDetailDay.text.includes(personalDetailDay.food) && personalDetailDay.text.includes(personalDetailDay.transport) && personalDetailDay.text.includes('tCO₂/日') && personalDetailDay.text.includes('年活动量'));
@@ -434,7 +738,7 @@ async function main() {
 
     // 10. 区域（原第 7—8 条路径）+ 预置撤销
     await go('regional');
-    const blank = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({data:{result:r}}) => [r.bc.gha, r.deficit_per_capita_deducted, r.coverage.missing.includes('areas.forest')])`);
+    const blank = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.bc.gha, r.deficit_per_capita_deducted, r.coverage.missing.includes('areas.forest')])`);
     assert.deepStrictEqual(blank, [null, null, true]);
     assert.ok(!(await evaluate(`__efTest.text('#regional-result')`)).includes('生态赤字'));
     const blankView = await evaluate(`({ pressure: window.EF.app.results().regional.result.pressure, kpis: __efTest.kpis('#regional-result') })`);
@@ -446,15 +750,15 @@ async function main() {
     assert.strictEqual(blankLandSupply, '—', '分地类数值表的缺失承载力不应显示为 0');
     await evaluate(`__efTest.click('载入三明 2023 土地底表'); true`); await sleep(300);
     assert.ok((await evaluate(`__efTest.text('#regional-result')`)).includes('缺少渔场/内陆水域面积'));
-    const landPrint = await evaluate(`(() => { EF.app.printResult(); return document.getElementById('print-area').innerText; })()`);
+    const landPrint = await evaluate(`(() => { document.getElementById('btn-print').click(); return document.getElementById('print-area').innerText; })()`);
     assert.ok(landPrint.includes('已知地类小计') && landPrint.includes('暂不计算总承载力和赤字'));
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(150);
-    const landDay = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; EF.app.printResult(); return { page: __efTest.text('#regional-result'), print: __efTest.text('#print-area'), expected: (r.bc.known_gha / 365).toFixed(8) }; })()`);
+    const landDay = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; document.getElementById('btn-print').click(); return { page: __efTest.text('#regional-result'), print: __efTest.text('#print-area'), expected: (r.bc.known_gha / 365).toFixed(8) }; })()`);
     assert.ok(landDay.page.includes(landDay.expected) && landDay.page.includes('gha/日'), '页面已知小计应转换为日值');
     assert.ok(landDay.print.includes(landDay.expected) && landDay.print.includes('gha/日'), '打印已知小计应使用同一日值');
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(100);
     await evaluate(`__efTest.set('水域（渔场/内陆水域）', '0'); true`); await sleep(300);
-    const supplied = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({data:{result:r}}) => [r.bc.per_capita, r.bc.missing, r.deficit_per_capita_deducted, r.ef_production.missing])`);
+    const supplied = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => [r.bc.per_capita, r.bc.missing, r.deficit_per_capita_deducted, r.ef_production.missing])`);
     assert.deepStrictEqual(supplied, [1.6386, [], null, ['electricity', 'bio']]);
     assert.ok((await evaluate(`__efTest.text('#regional-result')`)).includes('需求待补'));
     const partialCity = await evaluate(`({ pressure: window.EF.app.results().regional.result.pressure, kpis: __efTest.kpis('#regional-result') })`);
@@ -484,11 +788,11 @@ async function main() {
     await shot('03-regional-production');
     pass('区域生产口径（三明 2020 预置）与撤销', { has_sensitivity: true, has_duplicate_warning: true, undo: true });
     await evaluate(`document.querySelector('#regional-form [data-section=trade]').open = true; __efTest.click('添加调入行'); true`); await sleep(200);
-    const blankTrade = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data: { result: r } }) => ({ consumption: r.ef_consumption, missing: r.coverage.missing.filter((k) => k.startsWith('bioImports.')), econ: r.economic.consumption.missing, six: r.six_classes.records.filter((row) => row.side === 'bioImports').map((row) => row.status), text: __efTest.text('#regional-result') }))`);
+    const blankTrade = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data: { result: r } }) => ({ consumption: r.ef_consumption, missing: r.coverage.missing.filter((k) => k.startsWith('bioImports.')), econ: r.economic.consumption.missing, six: r.six_classes.records.filter((row) => row.side === 'bioImports').map((row) => row.status), text: __efTest.text('#regional-result') }))`);
     assert.deepStrictEqual([blankTrade.consumption, blankTrade.missing, blankTrade.six], [null, ['bioImports.grain'], ['missing']], '数量留空的调入行应进入缺项并暂停消费口径');
     assert.ok(blankTrade.econ.includes('ef') && blankTrade.text.includes('消费口径暂不可用') && blankTrade.text.includes('调入粮食（原粮）数量未填') && blankTrade.text.includes('调入调出有未填数量的行') && blankTrade.text.includes('消费口径足迹缺项，暂不可用'), '留空调入行应阻断消费口径强度并给出提示');
     await evaluate(`__efTest.set('数量（kg 或 m³）', 0, '#regional-form [data-list=imports]'); true`); await sleep(300);
-    const zeroTrade = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({data:{result:r}}) => r.ef_consumption?.gha === r.ef_production.gha)`);
+    const zeroTrade = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({data:{result:r}}) => r.ef_consumption?.gha === r.ef_production.gha)`);
     assert.ok(zeroTrade, '显式填 0 应保留消费口径');
     await evaluate(`__efTest.set('数量（kg 或 m³）', 100000000, '#regional-form [data-list=imports]'); true`); await sleep(300);
     rText = await evaluate(`__efTest.text('#regional-result')`);
@@ -508,9 +812,9 @@ async function main() {
     const protectedCity = await evaluate(`(() => { const snapshot = window.EF.app.results().regional, saved = window.EF.app.store.get('regional'); return { scale: snapshot.result.scale, population: snapshot.input.population, electricity: snapshot.input.energy.electricity_kWh, yieldSet: snapshot.result.yieldSet, savedElectricity: saved.electricity_kWh, savedYieldSet: saved.opts.yieldSet, rawPopulation: __efTest.field('人口').value, hasError: __efTest.fieldNode('人口').classList.contains('has-error') }; })()`);
     assert.deepStrictEqual(protectedCity, { scale: 'person', population: 100000, electricity: 10000, yieldSet: 'legacy-1990s', savedElectricity: 10000, savedYieldSet: 'legacy-1990s', rawPopulation: '-1', hasError: true });
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(150);
-    const protectedDay = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ period: data.result.presentation.period, population: data.input.population, electricity: data.input.energy.electricity_kWh, annual: data.result.ef_production.per_capita }))`);
+    const protectedDay = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ period: data.result.presentation.period, population: data.input.population, electricity: data.input.energy.electricity_kWh, annual: data.result.ef_production.per_capita }))`);
     assert.strictEqual(protectedDay.period, 'day'); assert.strictEqual(protectedDay.population, 100000); assert.strictEqual(protectedDay.electricity, 10000);
-    const protectedPrint = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; EF.app.printResult(); return { text: __efTest.text('#print-area'), expected: (r.ef_production.per_capita / 365).toFixed(8) }; })()`);
+    const protectedPrint = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; document.getElementById('btn-print').click(); return { text: __efTest.text('#print-area'), expected: (r.ef_production.per_capita / 365).toFixed(8) }; })()`);
     assert.ok(protectedPrint.text.includes(protectedPrint.expected) && protectedPrint.text.includes('展示周期：年平均日'));
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '城市').click(); true`); await sleep(300);
     const protectedCityView = await evaluate(`({ scale: window.EF.app.results().regional.result.scale, population: window.EF.app.results().regional.input.population, electricity: window.EF.app.results().regional.input.energy.electricity_kWh, hasError: __efTest.fieldNode('人口').classList.contains('has-error') })`);
@@ -561,20 +865,20 @@ async function main() {
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(150);
     const countryDay = await evaluate(`(() => { const r = window.EF.app.results().regional.result; return { period: r.presentation.period, population: r.population, annual: r.ef_consumption.per_capita, text: __efTest.text('#regional-result') }; })()`);
     assert.strictEqual(countryDay.period, 'day'); assert.strictEqual(countryDay.population, 1454060000); assert.ok(countryDay.text.includes('年平均日') && countryDay.text.includes('gha/人·日'));
-    const countryExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ scale: data.result.scale, period: data.result.presentation.period, annual: data.result.ef_consumption.per_capita }))`);
+    const countryExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ scale: data.result.scale, period: data.result.presentation.period, annual: data.result.ef_consumption.per_capita }))`);
     assert.deepStrictEqual(countryExport, { scale: 'country', period: 'day', annual: countryDay.annual });
     const countryEconDay = await evaluate(`(() => { const r = window.EF.app.results().regional.result, d = window.EF.core.scale.present(r, 'day').display.economic.consumption; return { gdpDay: d.inputs.gdp_亿元, efDay: d.inputs.ef_gha, ratioDay: d.metrics.footprintIntensity.value, ratio: r.economic.consumption.metrics.footprintIntensity.value, gdp: r.economic.consumption.inputs.gdp_亿元, ef: r.economic.consumption.inputs.ef_gha, inputs: document.querySelector('#regional-result [data-econ-inputs=consumption]').textContent, text: __efTest.text('#regional-result') }; })()`);
     assert.strictEqual(countryEconDay.gdp, 1294272, '年度 canonical GDP 不应被日值覆盖'); assert.ok(Math.abs(countryEconDay.gdpDay - countryEconDay.gdp / 365) < 1e-9 && Math.abs(countryEconDay.efDay - countryEconDay.ef / 365) < 1e-6);
     assert.strictEqual(countryEconDay.ratioDay, countryEconDay.ratio, '日值视图比率不变');
     assert.ok(countryEconDay.inputs.includes((countryEconDay.gdp / 365).toFixed(2) + ' 亿元/日') && countryEconDay.inputs.includes((countryEconDay.ef / 365).toFixed(2) + ' gha/日') && !countryEconDay.inputs.includes((countryEconDay.gdp / 365 / 365).toFixed(2)), '日值输入流量只换算一次：' + countryEconDay.inputs);
     assert.ok(countryEconDay.text.includes(countryEconDay.ratio.toFixed(4)));
-    const countryEconExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ period: data.result.presentation.period, gdp: data.result.economic.consumption.inputs.gdp_亿元, intensity: data.result.economic.consumption.metrics.footprintIntensity.value, production: data.result.economic.production.metrics.deficitIntensity.value, releaseId: data.result.economic.consumption.gdpReleaseId }))`);
+    const countryEconExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ period: data.result.presentation.period, gdp: data.result.economic.consumption.inputs.gdp_亿元, intensity: data.result.economic.consumption.metrics.footprintIntensity.value, production: data.result.economic.production.metrics.deficitIntensity.value, releaseId: data.result.economic.consumption.gdpReleaseId }))`);
     assert.deepStrictEqual(countryEconExport, { period: 'day', gdp: 1294272, intensity: countryEcon.econ.consumption.metrics.footprintIntensity.value, production: countryEcon.econ.production.metrics.deficitIntensity.value, releaseId: 'nbs-gdp-2023-revised-20241227' });
-    const countryPrint = await evaluate(`(() => { const r = window.EF.app.results().regional.result, d = window.EF.core.scale.present(r, 'day').display.economic.consumption; window.print = () => {}; EF.app.printResult(); return { text: __efTest.text('#print-area'), expected: (r.ef_consumption.per_capita / 365).toFixed(8), gdp: d.inputs.gdp_亿元.toFixed(8), intensity: d.metrics.footprintIntensity.value.toFixed(8), deficit: d.metrics.deficitIntensity.value.toFixed(8), output: d.metrics.economicOutputPerGha.value.toFixed(4), source: r.economic.consumption.sources.gdp.title, cutoff: r.economic.consumption.dataCutoffAt }; })()`);
+    const countryPrint = await evaluate(`(() => { const r = window.EF.app.results().regional.result, d = window.EF.core.scale.present(r, 'day').display.economic.consumption; window.print = () => {}; document.getElementById('btn-print').click(); return { text: __efTest.text('#print-area'), expected: (r.ef_consumption.per_capita / 365).toFixed(8), gdp: d.inputs.gdp_亿元.toFixed(8), intensity: d.metrics.footprintIntensity.value.toFixed(8), deficit: d.metrics.deficitIntensity.value.toFixed(8), output: d.metrics.economicOutputPerGha.value.toFixed(4), source: r.economic.consumption.sources.gdp.title, cutoff: r.economic.consumption.dataCutoffAt }; })()`);
     assert.ok(countryPrint.text.includes('区域：中国') && countryPrint.text.includes(countryPrint.expected) && countryPrint.text.includes('消费足迹') && countryPrint.text.includes('不适用'), '国家打印应包含消费日值和碳供给不适用');
     assert.ok(countryPrint.text.includes('经济协同（强度与差额）') && countryPrint.text.includes(countryPrint.gdp) && countryPrint.text.includes(countryPrint.intensity) && countryPrint.text.includes(countryPrint.deficit) && countryPrint.text.includes(countryPrint.output) && countryPrint.text.includes(countryPrint.source) && countryPrint.text.includes('截止日 ' + countryPrint.cutoff), '国家打印应包含经济日值、三个比率、来源和截止日');
     await go('personal');
-    const syncedPersonal = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ selected: __efTest.chosen('时间尺度'), period: data.result.presentation.period }))`);
+    const syncedPersonal = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ selected: __efTest.chosen('时间尺度'), period: data.result.presentation.period }))`);
     assert.deepStrictEqual(syncedPersonal, { selected: 'day', period: 'day' });
     await go('regional');
     await shot('11-country-six-lands-day');
@@ -627,9 +931,9 @@ async function main() {
     await evaluate(`document.querySelector('#regional-result .decoupling-card').scrollIntoView({ block: 'start' }); true`);
     await shot('15-country-decoupling-production');
     await evaluate(`__efTest.choose('足迹口径', 'consumption', '#regional-result'); true`); await sleep(120);
-    const decExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ scale: data.result.scale, decoupling: data.result.economic.decoupling }))`);
+    const decExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ scale: data.result.scale, decoupling: data.result.economic.decoupling }))`);
     assert.strictEqual(decExport.scale, 'country'); assert.deepStrictEqual(decExport.decoupling, decCore, '导出 regional 快照应包含 decoupling 对象');
-    const decPrint = await evaluate(`(() => { window.print = () => {}; EF.app.printResult(); return __efTest.text('#print-area'); })()`);
+    const decPrint = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return __efTest.text('#print-area'); })()`);
     assert.ok(decPrint.includes('时间序列脱钩（2018–2022，方向方案）') && decPrint.includes('2021→2022') && decPrint.includes('绝对脱钩') && decPrint.includes('2022→2023'), '打印应包含脱钩期间、分类与 2023 缺口');
     await evaluate(`document.querySelector('#regional-result .decoupling-card').scrollIntoView({ block: 'start' }); true`);
     await shot('15-country-decoupling');
@@ -681,9 +985,9 @@ async function main() {
     const daily = await evaluate(scenarioState);
     assert.equal(daily.period, 'day'); assert.ok(daily.text.includes('仍按年度'));
     assert.deepStrictEqual(daily.rows, applied.rows);
-    const exportedScenario = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ input: data.input.scenario, run: data.result.economic.scenario }))`);
+    const exportedScenario = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ input: data.input.scenario, run: data.result.economic.scenario }))`);
     assert.deepStrictEqual(exportedScenario, { input: applied.assumptions, run: applied.applied });
-    const printScenario = await evaluate(`EF.app.printResult(); __efTest.text('#print-area')`);
+    const printScenario = await evaluate(`document.getElementById('btn-print').click(); __efTest.text('#print-area')`);
     assert.ok(printScenario.includes('国家总量情景（2023 年度') && printScenario.includes('未独立验证') && printScenario.includes(applied.applied.violations[0]) && printScenario.includes('2.86%'));
     await scenarioPeriod('年度');
     await setScenario({ gdp: 5 });
@@ -735,7 +1039,7 @@ async function main() {
     assert.ok(cityEcon.consumption.missing.includes('ef_consumption') && cityEcon.consumption.metrics.footprintIntensity.value === null, '消费口径不可用时不得回退生产口径');
     assert.ok(cityEcon.text.includes(cityEcon.production.metrics.footprintIntensity.value.toFixed(4)) && cityEcon.text.includes(cityEcon.production.metrics.economicOutputPerGha.value.toFixed(4)) && cityEcon.text.includes('用户提供，未经本项目独立复核') && cityEcon.text.includes('初步核算 · browser-check-sm-2020') && cityEcon.text.includes('2021-03-30') && cityEcon.text.includes('生产压力与区域供给差额强度') && cityEcon.text.includes('未经本项目独立官方复核'));
     assert.ok(!cityEcon.text.includes('经济缺项（未用 0 或旧值填充）'));
-    const cityPrint = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; EF.app.printResult(); return { text: __efTest.text('#print-area'), source: r.economic.production.sources.gdp.title, cutoff: '截止日 不适用（用户提供数据）' }; })()`);
+    const cityPrint = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; document.getElementById('btn-print').click(); return { text: __efTest.text('#print-area'), source: r.economic.production.sources.gdp.title, cutoff: '截止日 不适用（用户提供数据）' }; })()`);
     assert.ok(cityPrint.text.includes('经济协同（强度与差额）') && cityPrint.text.includes(cityPrint.source) && cityPrint.text.includes(cityPrint.cutoff), '城市打印应显示经济来源与不适用截止日');
     await evaluate(`document.querySelector('#regional-result .econ-card').scrollIntoView({ block: 'start' }); true`);
     await shot('12-city-economic');
@@ -763,7 +1067,7 @@ async function main() {
     assert.ok(Object.values(cityEconReturned.metrics).every((metric) => metric.value === null), '切回原年份也不能自动重新确认');
     await evaluate(`__efTest.set('核算年份', '2023'); true`); await sleep(400);
     await evaluate(`__efTest.set('区域名称', '厦门市'); true`); await sleep(400);
-    const cityEconMisboundOutput = await evaluate(`(async () => { const { data } = await __efTest.download(() => EF.app.exportResult()); window.print = () => {}; EF.app.printResult(); return { input: data.input, production: data.result.economic.production, print: __efTest.text('#print-area') }; })()`);
+    const cityEconMisboundOutput = await evaluate(`(async () => { const { data } = await __efTest.download(() => document.getElementById('btn-export').click()); window.print = () => {}; document.getElementById('btn-print').click(); return { input: data.input, production: data.result.economic.production, print: __efTest.text('#print-area') }; })()`);
     assert.strictEqual(cityEconMisboundOutput.input.name, '厦门市'); assert.strictEqual(cityEconMisboundOutput.input.year, 2023);
     assert.strictEqual(cityEconMisboundOutput.input.economic.sourceRegionName, '三明市'); assert.strictEqual(cityEconMisboundOutput.input.economic.sourceYear, 2020);
     assert.ok(Object.values(cityEconMisboundOutput.production.metrics).every((metric) => metric.value === null), '导出不得把旧来源标为厦门 2023 并计算');
@@ -787,8 +1091,8 @@ async function main() {
       const actual = await evaluate(`(async () => {
         __efTest.choose('时间尺度', 'observed'); __efTest.choose('空间尺度', '${scale}'); __efTest.choose('时间尺度', '${period}');
         const entry = EF.app.results().regional;
-        const { data } = await __efTest.download(() => EF.app.exportResult());
-        window.print = () => {}; EF.app.printResult();
+        const { data } = await __efTest.download(() => document.getElementById('btn-export').click());
+        window.print = () => {}; document.getElementById('btn-print').click();
         const print = document.getElementById('print-area').textContent;
         return { scale: entry.result.scale, selected: __efTest.chosen('空间尺度'), period: entry.result.presentation.period,
           same: JSON.stringify(data.result) === JSON.stringify(entry.result) && JSON.stringify(data.input) === JSON.stringify(entry.input),
@@ -807,7 +1111,7 @@ async function main() {
     const cityEconDay = await evaluate(`({ inputs: document.querySelector('#regional-result [data-econ-inputs=production]').textContent, ratio: window.EF.app.results().regional.result.economic.production.metrics.footprintIntensity.value, text: __efTest.text('#regional-result') })`);
     assert.ok(cityEconDay.inputs.includes((2702.19 / 365).toFixed(2) + ' 亿元/日') && cityEconDay.inputs.includes((cityEcon.ef / 365).toFixed(2) + ' gha/日'), cityEconDay.inputs);
     assert.strictEqual(cityEconDay.ratio, cityEcon.production.metrics.footprintIntensity.value); assert.ok(cityEconDay.text.includes(cityEconDay.ratio.toFixed(4)));
-    const cityEconExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ period: data.result.presentation.period, input: data.input.economic, intensity: data.result.economic.production.metrics.footprintIntensity.value, gdp: data.result.economic.production.inputs.gdp_亿元 }))`);
+    const cityEconExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ period: data.result.presentation.period, input: data.input.economic, intensity: data.result.economic.production.metrics.footprintIntensity.value, gdp: data.result.economic.production.inputs.gdp_亿元 }))`);
     assert.deepStrictEqual(cityEconExport, { period: 'day', input: cityEconInput, intensity: cityEcon.production.metrics.footprintIntensity.value, gdp: 2702.19 });
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(150);
     await viewport(390, 844, true);
@@ -885,11 +1189,11 @@ async function main() {
     const t04Cells = await evaluate(`__efTest.row('#regional-result .compare-table', '合计')`);
     assert.deepStrictEqual(t04Cells.slice(1), [t04PersonB.total.toFixed(4), t04B.cmp.columns.city.per_capita.toFixed(4), t04B.cmp.columns.country.per_capita.toFixed(4)]);
     assert.ok(t04B.text.includes('个人研究版最近有效快照 #') && t04B.text.includes('不排名') && t04B.text.includes('相对消费基准') && t04B.text.includes('不相减'));
-    const t04Export = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ kind: data.kind, keys: Object.keys(data), cmp: data.result.comparison, input: data.input, six: data.result.six_classes.rows.length, options: data.result.options }))`);
+    const t04Export = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ kind: data.kind, keys: Object.keys(data), cmp: data.result.comparison, input: data.input, six: data.result.six_classes.rows.length, options: data.result.options }))`);
     assert.strictEqual(t04Export.kind, 'regional'); assert.strictEqual(t04Export.keys.length, 8); assert.deepStrictEqual(t04Export.cmp, t04B.cmp, '导出应使用同一 regional 快照'); assert.deepStrictEqual(t04Export.input, t04B.input); assert.strictEqual(t04Export.six, 6);
     assert.strictEqual(t04Export.cmp.columns.person.snapshot.options.oceanMode, 'anthro', '区域导出应包含本人参数选择');
     assert.strictEqual(await evaluate(`(() => { const snap = window.EF.app.results().regional.result.comparison.columns.person.snapshot; return window.EF.calc.personalFootprint(snap.input, snap.options).total_gha; })()`), t04Export.cmp.columns.person.per_capita, '用导出的本人输入与参数复算应得到本人列'); assert.deepStrictEqual(t04Export.options, { eqfSet: 'legacy-1999', yfSet: 'italy-1999', yieldSet: 'legacy-1990s', oceanMode: 'account' }, '区域导出应包含城市参数选择');
-    const t04Print = await evaluate(`(() => { window.print = () => {}; EF.app.printResult(); return __efTest.text('#print-area'); })()`);
+    const t04Print = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return __efTest.text('#print-area'); })()`);
     assert.ok(t04Print.includes('跨尺度对照') && t04Print.includes(t04PersonB.total.toFixed(4)) && t04Print.includes(t04B.cmp.columns.city.per_capita.toFixed(4)) && t04Print.includes('全市总量与城市人均') && t04Print.includes('六类需求与五类供给') && t04Print.includes('不适用') && t04Print.includes('个人研究版最近有效快照 #' + t04B.cmp.columns.person.snapshot.sequence) && t04Print.includes('参数选择') && t04Print.includes('人为排放口径'), '打印应读取同一快照的对照、总量、六类与参数选择');
     await evaluate(`__efTest.set('人口', '-1'); true`); await sleep(350);
     await go('personal'); await evaluate(`__efTest.set('公交', 'abc'); true`); await sleep(300);
@@ -1009,21 +1313,21 @@ async function main() {
     const extInvalid = await evaluate(`(() => { __ext.set('endYear', '2020'); const typing = __ext.status(); __ext.apply(); const after = { typing, state: __ext.status(), attempt: !!document.querySelector('#regional-result .ext-attempt'), error: __ext.input('endYear').closest('.field').classList.contains('has-error'), message: __ext.input('endYear').closest('.field').querySelector('.field-error').textContent, focused: document.activeElement === __ext.input('endYear') }; __ext.set('candidate.investment', 'abc'); __ext.apply(); return { ...after, invalidAmount: __ext.input('candidate.investment').getAttribute('aria-invalid'), snap: __ext.snap() }; })()`);
     assert.deepStrictEqual([extInvalid.typing, extInvalid.state, extInvalid.attempt, extInvalid.error, extInvalid.message, extInvalid.focused, extInvalid.invalidAmount], ['invalid', 'invalid', true, true, '结束年不能早于起始年', true, 'true']);
     assert.deepStrictEqual(extInvalid.snap.ext.transition.evaluation, stressedEval, '无效输入不覆盖最后有效快照'); assert.strictEqual(extInvalid.snap.ext.transition.input.baseline.endYear, 2027);
-    const extExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ kind: data.kind, keys: Object.keys(data).length, ext: data.result.extensions, scale: data.result.scale }))`);
+    const extExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then(({ data }) => ({ kind: data.kind, keys: Object.keys(data).length, ext: data.result.extensions, scale: data.result.scale }))`);
     assert.deepStrictEqual([extExport.kind, extExport.keys, extExport.scale], ['regional', 8, 'country']); assert.deepStrictEqual(extExport.ext, extInvalid.snap.ext, '导出使用同一区域快照');
-    const extPrint = await evaluate(`(() => { window.print = () => {}; EF.app.printResult(); return __efTest.text('#print-area'); })()`);
+    const extPrint = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return __efTest.text('#print-area'); })()`);
     for (const text of ['区域扩展（年度独立口径）', '深圳市 2023 年官方示例（不是当前地区或个人的值）', '104.50%', '97.8%', '产业归属：中国 2023（国家官方经济账户）', '第一产业', '待补', '不排名', '转型现金流（合成示例）', '期内未回本', '超出投资上限', '民生影响未核验', '2026–2027 年']) assert.ok(extPrint.includes(text), '打印缺少：' + text);
     await evaluate(`__efTest.click('恢复示例'); true`); await sleep(150);
     assert.strictEqual(await evaluate('__ext.status()'), 'pending');
     await evaluate('__ext.apply()'); await sleep(200);
     assert.deepStrictEqual(await evaluate('__ext.snap().ext.transition.evaluation'), recoveredEval, '恢复示例后可再次回本');
     await evaluate(`__efTest.click('清除现金流'); true`); await sleep(200);
-    const extCleared = await evaluate(`(() => { window.print = () => {}; EF.app.printResult(); return { status: __ext.snap().ext.transition.status, evaluation: __ext.snap().ext.transition.evaluation, state: __ext.status(), print: __efTest.text('#print-area') }; })()`);
+    const extCleared = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return { status: __ext.snap().ext.transition.status, evaluation: __ext.snap().ext.transition.evaluation, state: __ext.status(), print: __efTest.text('#print-area') }; })()`);
     assert.deepStrictEqual([extCleared.status, extCleared.evaluation, extCleared.state], ['not-applied', null, 'idle']);
     assert.ok(extCleared.print.includes('尚未应用合成现金流示例') && !extCleared.print.includes('期末累计净收益') && !extCleared.print.includes('回收期'), '清除后打印只保留未应用状态');
     await evaluate('__ext.apply()'); await sleep(200);
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(300);
-    const extDay = await evaluate(`(() => { window.print = () => {}; EF.app.printResult(); return { snap: __ext.snap(), card: __efTest.text('#regional-result .ext-card'), print: __efTest.text('#print-area') }; })()`);
+    const extDay = await evaluate(`(() => { window.print = () => {}; document.getElementById('btn-print').click(); return { snap: __ext.snap(), card: __efTest.text('#regional-result .ext-card'), print: __efTest.text('#print-area') }; })()`);
     assert.strictEqual(extDay.snap.period, 'day'); assert.deepStrictEqual(extDay.snap.ext.environmental, extCity.ext.environmental, '年平均日不换算年度扩展指标');
     assert.deepStrictEqual(extDay.snap.ext.transition.evaluation, recoveredEval); assert.ok(extDay.card.includes('仍按年度显示') && extDay.print.includes('扩展指标仍按年度显示'));
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(300);
@@ -1078,7 +1382,7 @@ async function main() {
     await evaluate(`__efTest.choose('年份', '2005'); true`);
     assert.ok((await evaluate(`__efTest.text('#case-result')`)).includes('2005 年可利用承载力为 0.693'));
     await evaluate(`document.querySelector('[data-case=sanming2023_landbase]').click(); true`);
-    const casePrint = await evaluate(`(() => { EF.app.printResult(); return document.getElementById('print-area').innerText; })()`);
+    const casePrint = await evaluate(`(() => { document.getElementById('btn-print').click(); return document.getElementById('print-area').innerText; })()`);
     assert.ok(casePrint.includes('已知地类承载力小计') && casePrint.includes('缺水域面积'));
     pass('长汀算例内部一致性检查', { has_2005_difference: true, has_regression_caveat: true });
 
@@ -1103,7 +1407,7 @@ async function main() {
     pass('方法说明、目录与局限', { has_scope_limits: true, toc: about.toc });
 
     // 14. 参数库与说明页导出最近一次计算结果（保持原语义）
-    const lastExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => d.data.kind)`);
+    const lastExport = await evaluate(`__efTest.download(() => document.getElementById('btn-export').click()).then((d) => d.data.kind)`);
     assert.strictEqual(lastExport, 'case');
     pass('说明页导出最近一次计算结果', { kind: lastExport });
 
@@ -1116,8 +1420,8 @@ async function main() {
         save() { __efTest.click('保存并核算当日活动'); },
         async verify(kind) {
           const entry = EF.app.results()[kind];
-          const data = (await __efTest.download(() => EF.app.exportResult())).data;
-          window.print = () => {}; EF.app.printResult();
+          const data = (await __efTest.download(() => document.getElementById('btn-export').click())).data;
+          window.print = () => {}; document.getElementById('btn-print').click();
           const printed = document.getElementById('print-area').textContent;
           const report = document.querySelector('#tab-' + kind + ' .observation-report').textContent;
           return { same: JSON.stringify(entry.result) === JSON.stringify(data.result) && JSON.stringify(entry.input) === JSON.stringify(data.input),
@@ -1129,7 +1433,8 @@ async function main() {
       const annual = await evaluate(`EF.app.results().personal.result.total_gha`);
       const emptyObserved = await evaluate(`(() => {
         __efTest.choose('时间尺度', 'observed');
-        return !EF.app.results().personal;
+        return !EF.app.results().personal && document.getElementById('btn-export').getAttribute('aria-disabled') === 'true' &&
+          document.getElementById('btn-print').getAttribute('aria-disabled') === 'true';
       })()`);
       assert.ok(emptyObserved);
       const first = await evaluate(`(async () => {

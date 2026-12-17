@@ -12,7 +12,7 @@
 
 ## 2. 入口与脚本加载
 
-`calculator/index.html` 按以下顺序加载（主题跟随系统，不再在绘制前读取主题或投屏偏好）：
+`calculator/index.html` 先应用主题/投屏偏好，再按以下顺序加载：
 
 | 顺序 | 文件/目录 | 职责 |
 |---|---|---|
@@ -77,7 +77,7 @@ accounts_2026 → params_registry → params facade
 
 ## 6. 路由、存档与版本
 
-六个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/cases`、`#/params`、`#/about`。`app_shell.js` 按偏好 `edition` 显示简略版（个人、区域）或详细版（另含个人研究版、算例复现、参数库、说明）；直接打开详细版页面的 hash 时自动切到详细版。顶栏只保留版本切换，导出与打印通过 `EF.app.exportResult()`、`EF.app.printResult()` 脚本接口读取同一快照。课堂分区保存 `{ v: 2, input }`，恢复时只取界面可调字段，其余按默认值。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`、`observations`。`regionalScale`、`period` 与实测日开关 `personalObserved`、`regionalObserved` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
+六个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/cases`、`#/params`、`#/about`。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`、`observations`。`regionalScale`、`period` 与实测日开关 `personalObserved`、`regionalObserved` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
 
 - 界面版本：`calculator/package.json`、`src/version.js`；`src/app.js` 使用版本模块，`tools/browser_check.cjs` 读取 `package.json`，测试防止漂移。
 - 参数版本：`src/params_registry.js` 的 `VERSION`、浏览器检查与文档同步。
@@ -93,8 +93,8 @@ accounts_2026 → params_registry → params facade
 
 ## 8. 验证
 
-- 单元/属性/数据/样式/架构合同测试：`cd calculator && node --test`，当前 **184 项**（含经济、强度、脱钩、情景、六类贡献、实测日、环境、产业和现金流测试）。
-- 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **29 条路径**，覆盖详细版 / 简略版、课堂左设置右结果与滑杆同步、六类、三尺度、经济强度、时间序列脱钩、国家总量情景、日值、导出/打印、缺项和移动布局；HTTP 与 `file://` 均验证。
+- 单元/属性/数据/样式/架构合同测试：`cd calculator && node --test`，当前 **183 项**（含经济、强度、脱钩、情景、六类贡献、实测日、环境、产业和现金流测试）。
+- 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **33 条路径**，覆盖旧交互、六类、三尺度、经济强度、时间序列脱钩、国家总量情景、日值、导出/打印、缺项和移动布局；HTTP 与 `file://` 均验证。
 - 浏览器检查支持 `EF_BASE`、`EF_OUT`、`EF_REPORT`、`EF_DEVTOOLS`；输出截图和报告时不要提交本地临时报告。UI 变化保留 Before/After 截图。
 - 课堂示意图保留单个 SVG 动画：总量常显、六类依次高亮、活动构成出场、暂停续播和减少动态效果；个人/区域支持窄屏“查看结果”跳转，数据菜单支持 Escape 关闭，打印媒体只输出打印区。
 
