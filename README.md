@@ -139,7 +139,7 @@ node --test
 ## 开发与验证
 
 - 自动测试：`cd calculator && node --test`，当前 211 项，覆盖核心计算、简略估算与界面、属性与不变量、经济数据、六类贡献、课堂、个人、指定实测日、环境指标、产业归属、现金流、样式和架构合同。
-- 浏览器验证：`calculator/tools/browser_check.cjs`，当前 31 条路径，覆盖详细版 / 简略版切换、简略个人与区域完整交互、详细课堂左设置右结果与滑杆同步、生态足迹示意图、本地保存与旧存档迁移、跟随系统深色主题、两种版本 390px 布局、个人六类、国家尺度、经济强度、时间序列脱钩、国家总量情景、年平均日、参数检索与导出。
+- 浏览器验证：`calculator/tools/browser_check.cjs`，当前 31 条路径，覆盖外壳、主题与字号、简略个人与区域、详细版个人（高中课堂）、经济页、个人研究版、区域三尺度、国家账户、经济强度、时间序列脱钩、国家总量情景、日值、导出打印与移动布局。
 - 推送到 `main` 且单元测试通过后，工作流会自动把 `calculator/` 部署到 GitHub Pages：<https://bin-bash-dev.github.io/ecological-footprint/>。
 - 模块边界、脚本加载顺序和状态约定见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 - 改动流程、测试要求与数据规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。
