@@ -82,7 +82,8 @@ test('三明2023简略区域显式估算缺失水域并输出三组图表', () =
   assert.ok(result.estimates.some((text) => text.includes('2020年底表水域')));
   assert.ok(result.estimates.some((text) => text.includes('2025年末常住人口')));
   assert.equal(result.charts.bio.length, 4);
-  assert.equal(result.charts.energy.length, 1);
+  assert.equal(result.charts.energy.length, 4);
+  assert.ok(Math.abs(result.charts.energy.reduce((sum, item) => sum + item.value, 0) - result.ef.gha_by_land.carbon) < 5);
   assert.equal(result.charts.land.length, 5);
   assert.ok(Number.isFinite(result.balance.value_gha));
 });

@@ -1,4 +1,4 @@
-/* 生态足迹计算器 · 简略版个人界面（simple_personal_ui.js）：左侧食堂、出行与用电，右侧估算总足迹、紧凑示意图与活动构成；数值全部来自 EF.core.simple */
+/* 生态足迹计算器 · 简略版个人界面（simple_personal_ui.js）：选项式三步问卷（重新填写清空）→ 建议置顶的紧凑单屏报告；数值全部来自 EF.core.simple */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(null, require('./core/simple.js'), require('./classroom.js'));
   else { root.EF = root.EF || {}; root.EF.simplePersonalUI = factory(root, null, null); }
@@ -8,22 +8,77 @@
   const FOOD_LABELS = Object.freeze({ grain: '主食', vegetables: '素菜', fruit: '水果', meat: '畜肉', fish: '海鲜' });
   const COMMUTE_ICONS = Object.freeze({ walk: 'walk', bus: 'bus', rail: 'train', gasoline: 'car', ev: 'plug' });
   const MODULE_CLASS = Object.freeze({ food: 'c-food', housing: 'c-housing', transport: 'c-transport', 'estimated-other': 'c-scaled' });
+  const QUIZ_STEPS = Object.freeze(['food', 'commute', 'energy']);
+  const STEP_TITLES = Object.freeze({ food: '食堂饮食', commute: '出行方式', energy: '家庭能源' });
+  const PRIORITY_LABELS = Object.freeze({ high: '优先调整', medium: '建议优化', low: '继续保持' });
   const FOOD_STEP = 0.1, FOOD_MAX = 3, SAVE_KEY = 'simplePersonal';
+
+  /** 食物生活量选项（映射到城镇均值倍数，仅保留直观主文案） */
+  const FOOD_OPTIONS = Object.freeze({
+    grain: [
+      { value: 0, title: '几乎不吃' },
+      { value: 0.5, title: '每天约 1 碗' },
+      { value: 1, title: '每天约 2 碗' },
+      { value: 1.5, title: '每天约 3 碗' },
+      { value: 2, title: '每天 4 碗及以上' }
+    ],
+    vegetables: [
+      { value: 0, title: '几乎不吃' },
+      { value: 0.5, title: '每天约半份' },
+      { value: 1, title: '每天约 1 份' },
+      { value: 1.5, title: '每天约 1.5—2 份' },
+      { value: 2, title: '每天 2 份以上' }
+    ],
+    fruit: [
+      { value: 0, title: '几乎不吃' },
+      { value: 0.5, title: '每天约半个' },
+      { value: 1, title: '每天约 1 个' },
+      { value: 1.5, title: '每天约 2 个' },
+      { value: 2, title: '每天 3 个及以上' }
+    ],
+    meat: [
+      { value: 0, title: '基本不吃' },
+      { value: 0.5, title: '少量（约半份/天）' },
+      { value: 1, title: '每天约 1 份' },
+      { value: 1.5, title: '每天约 1.5 份' },
+      { value: 2, title: '每天 2 份及以上' }
+    ],
+    fish: [
+      { value: 0, title: '基本不吃' },
+      { value: 0.5, title: '每周约 1 次' },
+      { value: 1, title: '每周 2—3 次' },
+      { value: 1.5, title: '每周 4—5 次' },
+      { value: 2, title: '几乎每天吃' }
+    ]
+  });
+
+  /** 家庭用电生活场景主文案（避免用“接近全国平均”） */
+  const POWER_SCENE_TEXT = Object.freeze({
+    light: '很少开空调或电暖器，大功率电器用得少',
+    low: '偶尔开空调或电暖器，日常家电使用适中',
+    medium: '夏冬两季常开空调，正常使用热水器与家电',
+    high: '空调、电暖器或电热水器经常长时间开启',
+    heavy: '多台空调或电暖器长时间开，大功率电器多'
+  });
+
   const snap = (x, step, max) => Math.min(max, Math.max(0, Math.round(x / step) * step));
   const visibleInput = (s, Simple) => Object.fromEntries(Simple.PERSONAL_INPUT_KEYS.map((k) => [k, s[k]]));
+  const emptyDraft = (Simple) => Object.fromEntries(Simple.PERSONAL_INPUT_KEYS.map((k) => [k, null]));
 
-  /** 只恢复简略版能调整的七项，并对齐滑杆刻度与用电档位；saved 可以是输入本身或 { input } */
+  /** 恢复简略版可见键，对齐刻度与档位；saved 可以是输入本身或 { input } */
   function restore(saved) {
     const { Simple, K } = libs();
     const defaults = () => restoreFrom(Simple.normalizePersonal({}), Simple, K);
     const raw = saved && typeof saved === 'object' ? (saved.input && typeof saved.input === 'object' ? saved.input : saved) : null;
-    if (!raw) return { input: defaults() };
-    try { return { input: restoreFrom(Simple.normalizePersonal(raw), Simple, K) }; }
-    catch (e) { return { input: defaults(), error: `本地保存的简略版个人设置无效（${e.message}），已恢复默认值。` }; }
+    if (!raw) return { input: defaults(), hasSaved: false };
+    try { return { input: restoreFrom(Simple.normalizePersonal(raw), Simple, K), hasSaved: true }; }
+    catch (e) { return { input: defaults(), hasSaved: false, error: `本地保存的简略版个人设置无效（${e.message}），已恢复默认值。` }; }
   }
   function restoreFrom(s, Simple, K) {
     for (const k of Simple.PERSONAL_FOOD_KEYS) s[k] = Number(snap(s[k], FOOD_STEP, FOOD_MAX).toFixed(1));
     s.monthlyKWh = K.electricityLevel(s.monthlyKWh).monthlyKWh;
+    s.longMode = Simple.normalizeLongMode(s.longMode);
+    s.monthlyWaterM3 = Simple.waterLevel(s.monthlyWaterM3).monthlyWaterM3;
     return visibleInput(s, Simple);
   }
   /** 课堂用的“倍数 → 每天约多少克”，只换算文案，计算仍由核心按统计基线进行 */
@@ -40,121 +95,246 @@
   function mount(container, hooks = {}) {
     const EF = root && root.EF, U = EF && EF.ui;
     if (!root || !root.document || !U) throw new Error('simplePersonalUI.mount() 需要浏览器 DOM 和 EF.ui');
-    const { Simple, K } = libs(), { el, fmt, icon } = U, LEVELS = K.ELECTRICITY_LEVELS;
+    const { Simple, K } = libs(), { el, fmt, icon } = U, LEVELS = K.ELECTRICITY_LEVELS, WATER_LEVELS = Simple.WATER_LEVELS;
     const first = restore(hooks.saved);
-    let input = first.input, result = null, computeError = null, anchor = null, dragging = false, raf = null, refreshers = [], saveWarned = false;
-    const notify = (msg, o) => (hooks.notify ? hooks.notify(msg, o) : U.toast(msg, o));
+    let input = first.input, draft = emptyDraft(Simple), result = null, computeError = null, saveWarned = false;
+    let hasSavedReport = first.hasSaved;
+    let mode = 'intro'; // 'intro' | 'quiz' | 'report'
+    let stepIndex = 0;
     let committedInput = null;
+    const notify = (msg, o) => (hooks.notify ? hooks.notify(msg, o) : U.toast(msg, o));
+
     const compute = () => {
       try { result = Simple.personal(input); committedInput = { ...input }; computeError = null; }
       catch (e) { computeError = e.message; }
     };
     const persistNow = () => {
       if (!committedInput || !hooks.store) return;
-      try { hooks.store.save(SAVE_KEY, committedInput); }
+      try { hooks.store.save(SAVE_KEY, committedInput); hasSavedReport = true; }
       catch (e) { if (!saveWarned) { saveWarned = true; notify(`简略版个人设置未能保存到本机（${e.message}），本次结果不受影响。`, { kind: 'warn' }); } }
     };
     const publishNow = () => { if (hooks.onResult) hooks.onResult(result, committedInput); };
     const live = el('p', { class: 'sr-only', 'aria-live': 'polite', 'data-role': 'simple-personal-live' });
-    const announce = U.debounce(() => { if (result) live.textContent = `估算生态足迹 ${fmt(result.total_gha, 3)} gha/年，${fmt(result.planets, 2)} 个地球当量。`; }, 600);
 
-    const jumpBtn = U.jumpButton(() => pane);
     const bar = el('div', { class: 'cr-bar sp-bar' }, [
-      el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('school')]), el('div', null, [el('h2', { text: '个人' }), el('p', { text: '简略版 · 城镇居民口径 · 左边调整食堂、出行和用电，右边同步估算总生态足迹' })])]),
-      el('div', { class: 'page-actions' }, [jumpBtn, U.button({ text: '恢复默认', icon: 'reset', kind: 'ghost', onClick: resetAll, attrs: { 'data-role': 'simple-personal-reset' } })])
+      el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('school')]), el('div', null, [el('h2', { text: '个人' }), el('p', { text: '简略版 · 选项式三步问卷（饮食、日常与远程出行、家庭能源）' })])]),
+      el('div', { class: 'page-actions', 'data-role': 'sp-header-actions' })
     ]);
-    const form = el('div', { class: 'split-form sp-settings', role: 'form', 'aria-label': '简略版个人设置' });
-    const pane = el('div', { class: 'split-result sp-result', id: 'simple-personal-result', tabindex: '-1', 'aria-label': '简略版个人结果' });
-    U.clear(container); container.append(bar, el('div', { class: 'split sp-live', id: 'simple-personal-body' }, [form, pane]), live);
+    const body = el('div', { class: 'sp-quiz-shell', id: 'simple-personal-body' });
+    U.clear(container); container.append(bar, body, live);
 
-    function begin() { if (!dragging && result) anchor = { total: result.total_gha, planets: result.planets }; }
-    function setValue(k, v) {
-      if (input[k] === v) return false;
-      try { Simple.normalizePersonal({ ...input, [k]: v }); input = { ...input, [k]: v }; return true; } catch (e) { notify(e.message, { kind: 'warn' }); return false; }
-    }
-    function refreshNow() { if (raf !== null) { (root.cancelAnimationFrame || clearTimeout)(raf); raf = null; } compute(); renderResult(); if (!computeError) { persistNow(); publishNow(); announce(); } }
-    const schedule = () => { if (raf === null) raf = (root.requestAnimationFrame || ((f) => setTimeout(f, 16)))(() => { raf = null; refreshNow(); }); };
-    const onSlide = (k, map) => (v, final) => {
-      if (!dragging) { begin(); dragging = true; }
-      const changed = setValue(k, map ? map(v) : v);
-      if (final) { dragging = false; if (changed || raf !== null) refreshNow(); } else if (changed) schedule();
+    const STEP_KEYS = {
+      food: Simple.PERSONAL_FOOD_KEYS,
+      commute: ['commute', 'longMode'],
+      energy: ['monthlyKWh', 'monthlyWaterM3']
     };
-    const onPick = (k) => (v) => { begin(); if (setValue(k, v)) { refreshNow(); } };
+    const KEY_NAMES = {
+      ...FOOD_LABELS,
+      commute: '日常代步工具',
+      longMode: '远距离出行代步方式',
+      monthlyKWh: '家庭用电档位',
+      monthlyWaterM3: '家庭用水档位'
+    };
 
-    function settingCard(step, ic, title, sub, kids) {
+    function missingInStep(stepKey) {
+      return STEP_KEYS[stepKey].filter((k) => draft[k] === null || draft[k] === undefined);
+    }
+
+    function optionGroup(key, label, options, isNumeric = false) {
+      const current = draft[key];
+      const buttons = options.map((opt) => {
+        const selected = current !== null && current !== undefined && (isNumeric ? Number(current) === Number(opt.value) : current === opt.value);
+        return el('button', {
+          type: 'button',
+          class: 'sp-opt-btn' + (selected ? ' is-selected' : ''),
+          'aria-pressed': selected ? 'true' : 'false',
+          'data-option-key': key,
+          'data-option-value': String(opt.value),
+          onclick: () => {
+            draft[key] = isNumeric ? Number(opt.value) : opt.value;
+            render();
+          }
+        }, [
+          opt.icon ? icon(opt.icon) : null,
+          el('span', { class: 'sp-opt-main' }, [
+            el('strong', { text: opt.title }),
+            opt.desc ? el('small', { text: opt.desc }) : null
+          ])
+        ]);
+      });
+      return el('div', { class: 'sp-opt-group', 'data-field': key }, [
+        el('div', { class: 'sp-opt-label' }, [
+          el('strong', { text: label }),
+          current === null || current === undefined ? el('span', { class: 'sp-opt-req', text: '请选择' }) : el('span', { class: 'sp-opt-ok', text: '已选' })
+        ]),
+        el('div', { class: 'sp-opt-grid' }, buttons)
+      ]);
+    }
+
+    function updateHeaderActions() {
+      const actions = bar.querySelector('[data-role="sp-header-actions"]');
+      U.clear(actions);
+      if (mode === 'report') {
+        actions.append(
+          U.button({ text: '重新填写问卷', icon: 'reset', kind: 'primary', onClick: startFreshQuiz, attrs: { 'data-role': 'simple-personal-retake' } })
+        );
+      } else if (mode === 'quiz') {
+        actions.append(
+          U.button({ text: '清空本页选项', icon: 'reset', kind: 'ghost', onClick: clearCurrentStep }),
+          U.button({ text: '返回首页', icon: 'left', kind: 'ghost', onClick: () => { mode = 'intro'; render(); }, attrs: { 'data-role': 'simple-personal-back-intro' } })
+        );
+      }
+    }
+
+    function clearCurrentStep() {
+      for (const k of STEP_KEYS[QUIZ_STEPS[stepIndex]]) draft[k] = null;
+      render();
+    }
+
+    function renderIntro() {
+      const introCard = el('section', { class: 'card sp-intro', 'data-role': 'simple-personal-intro' }, [
+        el('div', { class: 'sp-intro-icon' }, [icon('globe')]),
+        el('h3', { text: '测测你的年度生态足迹' }),
+        el('p', { class: 'sp-intro-lead', text: '通过 3 步直观选择题（食堂饮食、日常与远程出行、家庭水电能源），快速生成个人估算生态足迹报告、活动构成与改进意见。' }),
+        el('div', { class: 'sp-intro-meta' }, [
+          el('span', { text: '1. 食堂饮食（5 项生活量选项）' }),
+          el('span', { text: '2. 出行方式（日常 + 远程）' }),
+          el('span', { text: '3. 家庭能源（用电 + 用水档位）' })
+        ]),
+        el('div', { class: 'sp-intro-actions' }, [
+          el('button', { type: 'button', class: 'btn btn-primary sp-start-btn', 'data-role': 'simple-personal-start', onclick: startFreshQuiz }, [icon('sparkle'), el('span', { text: '进入问卷' })]),
+          hasSavedReport ? U.button({ text: '查看上次报告', icon: 'check', kind: 'ghost', onClick: showReport, attrs: { 'data-role': 'simple-personal-view-last' } }) : null
+        ])
+      ]);
+      body.appendChild(introCard);
+    }
+
+    function settingCard(step, title, kids) {
       const tid = U.nextId('sp-title');
-      return el('section', { class: 'card sp-card', 'data-step': step, 'aria-labelledby': tid }, [
-        el('div', { class: 'card-head' }, [el('span', { class: 'card-icon' }, [icon(ic)]), el('div', null, [el('h3', { id: tid, text: title }), el('p', { class: 'card-sub', text: sub })])]),
+      return el('section', { class: 'card sp-card sp-quiz-card', 'data-step': step, 'aria-labelledby': tid }, [
+        el('div', { class: 'card-head sp-quiz-head' }, [el('h3', { id: tid, text: title })]),
         el('div', { class: 'sp-card-body' }, kids)
       ]);
     }
     function foodCard() {
-      const sliders = Simple.PERSONAL_FOOD_KEYS.map((key) => {
-        const s = U.slider({ key, label: FOOD_LABELS[key], min: 0, max: FOOD_MAX, step: FOOD_STEP, value: input[key], format: (v) => foodText(key, v), ticks: [[0, '0'], [1, '1 倍'], [2, '2 倍'], [3, '3 倍']], onInput: onSlide(key, (v) => Number(v.toFixed(1))) });
-        refreshers.push(s.refresh);
-        return s.node;
-      });
-      return settingCard('food', 'food', '食堂吃什么？', '1 倍 = 2024 年城镇居民人均消费量；禽肉、蛋奶、油和糖不用调，按默认估算。', [el('div', { class: 'food-sliders' }, sliders)]);
+      const groups = Simple.PERSONAL_FOOD_KEYS.map((key) => optionGroup(key, FOOD_LABELS[key], FOOD_OPTIONS[key], true));
+      return settingCard('food', '第 1 步：食堂饮食习惯', groups);
     }
     function commuteCard() {
-      const mode = U.choiceCards({ key: 'commute', label: '上学最常用的出行方式', value: input.commute, onChange: onPick('commute'), options: K.OPTIONS.commute.map(([v, t]) => ({ value: v, title: t, icon: COMMUTE_ICONS[v] })) });
-      return settingCard('commute', 'school', '出行方式', '只选方式；单程距离、上学天数和同乘人数按默认值估算。', [mode.node]);
+      const daily = optionGroup('commute', '日常代步工具', K.OPTIONS.commute.map(([v, t]) => ({ value: v, title: t, icon: COMMUTE_ICONS[v] })), false);
+      const longCtrl = optionGroup('longMode', '远距离出行代步方式', Simple.LONG_MODE_OPTIONS.map((o) => ({ value: o.value, title: o.label, icon: o.icon })), false);
+      return settingCard('commute', '第 2 步：出行方式', [daily, longCtrl]);
     }
     function energyCard() {
-      const desc = el('p', { class: 'field-hint sp-level-desc', 'data-role': 'simple-electricity-desc' });
-      const levelIndex = (kWh) => LEVELS.findIndex((l) => l.id === K.electricityLevel(kWh).id);
-      const syncDesc = (i) => { desc.textContent = `${LEVELS[i].desc}。`; };
-      const s = U.slider({ key: 'monthlyKWh', label: '家庭用电档位', min: 0, max: LEVELS.length - 1, step: 1, value: levelIndex(input.monthlyKWh), format: (i) => `${LEVELS[i].label} · 约 ${Math.round(LEVELS[i].monthlyKWh)} kWh/月`, ticks: LEVELS.map((l, i) => [i, l.label]), tickButtons: true, onInput: (i, final) => { syncDesc(i); onSlide('monthlyKWh', (x) => LEVELS[x].monthlyKWh)(i, final); } });
-      syncDesc(levelIndex(input.monthlyKWh));
-      return settingCard('energy', 'bolt', '家庭用电', '按家里平时的用电习惯选一档；燃气等其他家庭能源按默认估算。', [s.node, desc]);
-    }
-    function renderForm() {
-      refreshers = []; U.clear(form);
-      form.append(el('div', { class: 'sp-columns' }, [foodCard(), el('div', { class: 'sp-col' }, [commuteCard(), energyCard()])]));
-    }
-    function replaceInput(next) { input = next; renderForm(); refreshNow(); }
-    function resetAll() {
-      const before = committedInput || restore(null).input; begin(); replaceInput(restore(null).input);
-      notify('已恢复默认设置。', { action: { label: '撤销', run: () => { begin(); replaceInput(before); } } });
+      const power = optionGroup('monthlyKWh', '家庭用电档位', LEVELS.map((l) => ({
+        value: l.monthlyKWh,
+        title: POWER_SCENE_TEXT[l.id] || l.desc,
+        desc: `${l.label} · 约 ${Math.round(l.monthlyKWh)} 度/月`,
+        icon: 'bolt'
+      })), true);
+      const water = optionGroup('monthlyWaterM3', '家庭用水档位', WATER_LEVELS.map((l) => ({
+        value: l.monthlyWaterM3,
+        title: l.desc,
+        desc: `${l.label} · 约 ${l.monthlyWaterM3} 吨/月`,
+        icon: 'globe'
+      })), true);
+      return settingCard('energy', '第 3 步：家庭能源', [power, water]);
     }
 
-    const deltaChip = (now, before, d) => (before == null || Math.abs(now - before) < Math.pow(10, -d) / 2 ? null : el('span', { class: 'delta ' + (now < before ? 'down' : 'up'), text: (now < before ? '▼ ' : '▲ ') + fmt(Math.abs(now - before), d) }));
-    const keyed = (node, key) => { node.setAttribute('data-key', key); return node; };
-    function fillResults(target) {
-      if (computeError || !result) { target.appendChild(U.notice('bad', '无法估算', computeError || '请检查设置。')); return; }
-      const r = result, prev = anchor, ref = r.national_reference;
-      const totalValue = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'total', text: fmt(r.total_gha, 3) }), el('span', { text: 'gha/年' }), prev ? deltaChip(r.total_gha, prev.total, 3) : null]);
-      const planetsValue = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'planets', text: fmt(r.planets, 2) }), el('span', { text: '个地球当量' }), prev ? deltaChip(r.planets, prev.planets, 2) : null]);
-      target.append(
-        U.card({ title: '我的估算生态足迹', icon: 'globe', class: 'classroom-score sp-score' }, [
-          el('div', { class: 'ledger-grid' }, [
-            el('article', { class: 'ledger ledger-direct' }, [el('span', { class: 'ledger-kicker' }, [icon('target'), '总估算足迹（含未询问项）']), totalValue, planetsValue, U.planetsGraphic(r.planets, { size: 30 }), el('span', { class: 'ledger-foot', text: overshootText(r.overshoot_day_of_year) })]),
-            el('article', { class: 'ledger ledger-model' }, [el('span', { class: 'ledger-kicker' }, [icon('globe'), '全国人均消费足迹（参照）']), el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'reference-total', text: fmt(ref.per_capita, 3) }), el('span', { text: 'gha/年' })]), el('p', { text: '全体居民平均的账户结果，只作对照，不与你的结果相加。' }), el('span', { class: 'ledger-foot', text: `${ref.year} 年数据 · 2026 版国家生态足迹账户` })])
-          ]),
-          el('p', { class: 'sp-estimate-note', 'data-role': 'simple-estimate-note' }, [icon('info'), el('span', { text: `未询问的项目已估算并计入总量（约 ${fmt(r.other_gha, 3)} gha）：其他食物、通勤距离、燃气、日常消费与公共服务等。gha 按全球平均生物生产力折算，不是实际占地。` })]),
-          keyed(U.disclosure('估算口径', 'info', [el('ul', { class: 'sp-estimates' }, r.estimates.map((t) => el('li', { text: t })))]), 'estimates')
+    function handleNextOrSubmit() {
+      const stepKey = QUIZ_STEPS[stepIndex];
+      const miss = missingInStep(stepKey);
+      if (miss.length) {
+        notify(`请先完成本页选项：${miss.map((k) => KEY_NAMES[k]).join('、')}`, { kind: 'warn' });
+        return;
+      }
+      if (stepIndex < QUIZ_STEPS.length - 1) {
+        stepIndex += 1;
+        render();
+      } else {
+        input = restoreFrom(Simple.normalizePersonal(draft), Simple, K);
+        showReport();
+      }
+    }
+
+    function renderQuiz() {
+      const stepKey = QUIZ_STEPS[stepIndex];
+      const stepper = el('ol', { class: 'sp-stepper', 'aria-label': '问卷进度' }, QUIZ_STEPS.map((key, i) => el('li', { class: 'sp-step' + (i === stepIndex ? ' is-active' : i < stepIndex ? ' is-done' : '') }, [
+        el('span', { class: 'sp-step-num', text: i < stepIndex ? '✓' : String(i + 1) }),
+        el('span', { class: 'sp-step-label', text: STEP_TITLES[key] })
+      ])));
+      const card = stepKey === 'food' ? foodCard() : stepKey === 'commute' ? commuteCard() : energyCard();
+      const isFirst = stepIndex === 0, isLast = stepIndex === QUIZ_STEPS.length - 1;
+      const nav = el('div', { class: 'sp-quiz-nav' }, [
+        U.button({ text: isFirst ? '返回' : '上一步', icon: 'left', kind: 'ghost', onClick: () => { if (isFirst) mode = 'intro'; else stepIndex -= 1; render(); }, attrs: { 'data-role': 'simple-personal-prev' } }),
+        el('span', { class: 'sp-quiz-counter', text: `第 ${stepIndex + 1} / ${QUIZ_STEPS.length} 步` }),
+        isLast
+          ? U.button({ text: '提交并查看报告', icon: 'check', kind: 'primary', onClick: handleNextOrSubmit, attrs: { 'data-role': 'simple-personal-submit' } })
+          : U.button({ text: '下一步', iconAfter: 'right', kind: 'primary', onClick: handleNextOrSubmit, attrs: { 'data-role': 'simple-personal-next' } })
+      ]);
+      body.append(stepper, card, nav);
+    }
+
+    function renderReport() {
+      compute();
+      if (!computeError) { persistNow(); publishNow(); live.textContent = `估算生态足迹 ${fmt(result.total_gha, 3)} gha/年，${fmt(result.planets, 2)} 个地球当量。`; }
+      const pane = el('div', { class: 'sp-report-compact', id: 'simple-personal-result', tabindex: '-1', 'aria-label': '简略版个人结果' });
+      if (computeError || !result) { pane.appendChild(U.notice('bad', '无法估算', computeError || '请检查设置。')); body.appendChild(pane); return; }
+      const r = result, ref = r.national_reference;
+
+      // 1. 改进建议置顶（紧凑横向卡片）
+      const tips = Simple.personalAdvice ? Simple.personalAdvice(r) : [];
+      const adviceCard = U.card({ title: '个性化改进建议', icon: 'sparkle', class: 'sp-advice-card sp-advice-top' }, [
+        el('ul', { class: 'sp-advice-list sp-advice-grid', 'data-role': 'simple-personal-advice' }, tips.map((tip) => el('li', { class: 'sp-advice-item is-' + tip.priority }, [
+          el('div', { class: 'sp-advice-head' }, [el('strong', { text: tip.title }), el('span', { class: 'sp-advice-badge', text: PRIORITY_LABELS[tip.priority] || '建议' })]),
+          el('p', { text: tip.detail })
+        ])))
+      ]);
+
+      // 2. 下方单屏双栏：左侧总足迹 + 活动构成，右侧紧凑示意图
+      const totalValue = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'total', text: fmt(r.total_gha, 3) }), el('span', { text: 'gha/年' })]);
+      const planetsValue = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'planets', text: fmt(r.planets, 2) }), el('span', { text: '个地球当量' })]);
+      const scoreCard = U.card({ title: '我的估算生态足迹', icon: 'globe', class: 'classroom-score sp-score sp-score-compact' }, [
+        el('div', { class: 'ledger-grid' }, [
+          el('article', { class: 'ledger ledger-direct' }, [el('span', { class: 'ledger-kicker' }, [icon('target'), '总估算足迹']), totalValue, planetsValue, U.planetsGraphic(r.planets, { size: 24 }), el('span', { class: 'ledger-foot', text: overshootText(r.overshoot_day_of_year) })]),
+          el('article', { class: 'ledger ledger-model' }, [el('span', { class: 'ledger-kicker' }, [icon('globe'), '全国人均参照']), el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'reference-total', text: fmt(ref.per_capita, 3) }), el('span', { text: 'gha/年' })]), el('span', { class: 'ledger-foot', text: `${ref.year} 年国家消费账户（仅作对照）` })])
         ])
-      );
-      if (EF.footprintDiagram) target.appendChild(EF.footprintDiagram.make({ result: r, variant: 'compact' }));
-      target.appendChild(U.card({ title: '活动构成', sub: `合计 ${fmt(r.total_gha, 3)} gha；条形长度按占总估算足迹的比例绘制。`, icon: 'layers', class: 'composition sp-composition' }, [
+      ]);
+      const compCard = U.card({ title: '活动构成', sub: `合计 ${fmt(r.total_gha, 3)} gha`, icon: 'layers', class: 'composition sp-composition' }, [
         U.bars(r.modules.map((m) => ({ label: m.label, value: m.gha, share: m.share, cls: MODULE_CLASS[m.id] || 'c-scaled', valueText: fmt(m.gha, 3) + ' gha' })))
-      ]));
-      if (prev && Math.abs(prev.total - r.total_gha) > 1e-9) U.flash(totalValue);
-      if (prev && Math.abs(prev.planets - r.planets) > 1e-9) U.flash(planetsValue);
+      ]);
+      const leftCol = el('div', { class: 'sp-report-left' }, [scoreCard, compCard]);
+      const rightCol = el('div', { class: 'sp-report-right' }, [
+        EF.footprintDiagram ? EF.footprintDiagram.make({ result: r, variant: 'compact' }) : null
+      ]);
+      pane.append(adviceCard, el('div', { class: 'sp-report-main' }, [leftCol, rightCol]));
+      body.appendChild(pane);
     }
-    function renderResult() {
-      const top = pane.scrollTop, open = {};
-      pane.querySelectorAll('details[data-key]').forEach((d) => { open[d.getAttribute('data-key')] = d.open; });
-      U.clear(pane); fillResults(pane);
-      pane.querySelectorAll('details[data-key]').forEach((d) => { const k = d.getAttribute('data-key'); if (k in open) d.open = open[k]; });
-      pane.scrollTop = top;
-    }
-    function refresh() { refreshers.forEach((fn) => fn()); renderResult(); publishNow(); }
 
-    compute(); renderForm(); renderResult(); persistNow(); publishNow();
+    /** 重新填写不保留原答案，全部清空 */
+    function startFreshQuiz() {
+      draft = emptyDraft(Simple);
+      mode = 'quiz';
+      stepIndex = 0;
+      render();
+    }
+    function showReport() {
+      mode = 'report';
+      render();
+    }
+    function render() {
+      updateHeaderActions();
+      U.clear(body);
+      if (mode === 'intro') renderIntro();
+      else if (mode === 'quiz') renderQuiz();
+      else renderReport();
+    }
+    function refresh() { render(); publishNow(); }
+
+    compute(); render(); publishNow();
     if (first.error) notify(first.error, { kind: 'warn' });
-    return { publish: publishNow, refresh, getState: () => ({ input: { ...input } }), getResult: () => result };
+    return { publish: publishNow, refresh, getState: () => ({ input: { ...input }, draft: { ...draft }, mode, stepIndex }), getResult: () => result };
   }
 
-  return { FOOD_LABELS, COMMUTE_ICONS, SAVE_KEY, restore, foodText, overshootText, mount };
+  return { FOOD_LABELS, FOOD_OPTIONS, COMMUTE_ICONS, SAVE_KEY, restore, foodText, overshootText, mount };
 }));

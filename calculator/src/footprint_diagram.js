@@ -103,6 +103,7 @@
     const doc = root && root.document, U = root && root.EF && root.EF.ui;
     if (!doc || !U) throw new Error('footprintDiagram.make() 需要浏览器 DOM 和 EF.ui');
     if (opts.variant === 'compact') return makeCompact(doc, U, opts);
+    if (opts.variant === 'supplyDemand') return makeSupplyDemand(doc, U, opts);
     const { el, icon } = U, stepMs = opts.stepMs > 0 ? opts.stepMs : STEP_MS, summary = summarize(opts.result);
     const scenes = summary ? SCENES : SCENES.slice(0, ITEMS.length);
     const glyph = (name) => { const s = el('span', { class: 'icon', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[name]}</svg>`; return s; };
@@ -367,6 +368,76 @@
     node.setAttribute('aria-labelledby', title.id); node.setAttribute('data-footprint-diagram', 'compact');
     return node;
   }
+
+  /** 区域版六类供需对照示意图：沿用生态足迹底图与六类绿头框，在原释义区叠加 EF vs BC 数值、对比条与超载/盈余状态 */
+  function makeSupplyDemand(doc, U, opts) {
+    const { el } = U, sx = VIEW.width / 100, sy = VIEW.height / 100;
+    const fmtGha = typeof opts.ghaText === 'function' ? opts.ghaText : (x) => (isNum(x) ? (Math.abs(x) >= 1e4 ? `${(x / 1e4).toFixed(1)} 万` : String(Math.round(x))) : '—');
+    const byId = Object.fromEntries((Array.isArray(opts.items) ? opts.items : []).map((it) => [it.land, it]));
+    const S = (tag, attrs, kids) => {
+      const n = doc.createElementNS(SVG_NS, tag);
+      for (const k in attrs || {}) { const v = attrs[k]; if (v == null || v === false) continue; if (k === 'text') n.textContent = v; else n.setAttribute(k, String(v)); }
+      (kids || []).forEach((c) => { if (c) n.appendChild(c); });
+      return n;
+    };
+    const cards = ITEMS.map((it) => {
+      const row = byId[it.id] || { ef: 0, bc: 0, deficit: 0 };
+      const over = row.deficit > 0;
+      const efColor = over ? '#c0392b' : '#2f6fad';
+      const bcColor = '#1b7a50';
+      const [bl, bt, bw, bh] = compactBody(it.box), x = bl * sx, y = bt * sy, w = bw * sx, h = bh * sy, r = 12;
+      const maxVal = Math.max(1e-6, row.ef || 0, row.bc || 0);
+      const efRatio = Math.min(1, (row.ef || 0) / maxVal);
+      const bcRatio = Math.min(1, (row.bc || 0) / maxVal);
+      const tall = h >= 66;
+      const bgPath = S('path', { class: 'fd-c-bg', d: `M${x.toFixed(1)} ${y.toFixed(1)}H${(x + w).toFixed(1)}V${(y + h - r).toFixed(1)}Q${(x + w).toFixed(1)} ${(y + h).toFixed(1)} ${(x + w - r).toFixed(1)} ${(y + h).toFixed(1)}H${(x + r).toFixed(1)}Q${x.toFixed(1)} ${(y + h).toFixed(1)} ${x.toFixed(1)} ${(y + h - r).toFixed(1)}Z` });
+      if (tall) {
+        const track = w - 24, barH = 6.5;
+        const yEf = y + 24, yBc = y + 46, yBar1 = y + 54, yBar2 = y + 64;
+        return S('g', { class: 'fd-c-card fd-sd-card', 'data-role': 'fd-sd-' + it.id, 'data-land': it.id }, [
+          bgPath,
+          S('text', { x: (x + 12).toFixed(1), y: yEf.toFixed(1), class: 'fd-num', 'font-size': 19, 'font-weight': 800, fill: efColor, text: `EF ${fmtGha(row.ef)}` }),
+          S('text', { x: (x + w - 12).toFixed(1), y: yEf.toFixed(1), 'text-anchor': 'end', 'font-size': 15.5, 'font-weight': 800, fill: over ? '#c0392b' : '#1b7a50', text: over ? '超载' : '盈余' }),
+          S('text', { x: (x + 12).toFixed(1), y: yBc.toFixed(1), class: 'fd-num', 'font-size': 16.5, 'font-weight': 700, fill: bcColor, text: `BC ${fmtGha(row.bc)}` }),
+          S('rect', { class: 'fd-c-track', x: (x + 12).toFixed(1), y: yBar1.toFixed(1), width: track.toFixed(1), height: barH, rx: barH / 2 }),
+          S('rect', { x: (x + 12).toFixed(1), y: yBar1.toFixed(1), width: (efRatio * track).toFixed(1), height: barH, rx: barH / 2, fill: efColor }),
+          S('rect', { class: 'fd-c-track', x: (x + 12).toFixed(1), y: yBar2.toFixed(1), width: track.toFixed(1), height: barH, rx: barH / 2 }),
+          S('rect', { x: (x + 12).toFixed(1), y: yBar2.toFixed(1), width: (bcRatio * track).toFixed(1), height: barH, rx: barH / 2, fill: bcColor })
+        ]);
+      }
+      const barX = x + w - 82, barW = 70, barH = 5;
+      return S('g', { class: 'fd-c-card fd-sd-card', 'data-role': 'fd-sd-' + it.id, 'data-land': it.id }, [
+        bgPath,
+        S('text', { x: (x + 10).toFixed(1), y: (y + 19).toFixed(1), class: 'fd-num', 'font-size': 15.5, 'font-weight': 800, fill: efColor, text: `EF ${fmtGha(row.ef)}` }),
+        S('text', { x: (x + w - 10).toFixed(1), y: (y + 19).toFixed(1), 'text-anchor': 'end', 'font-size': 14.5, 'font-weight': 800, fill: over ? '#c0392b' : '#1b7a50', text: over ? '超载' : '盈余' }),
+        S('text', { x: (x + 10).toFixed(1), y: (y + 39).toFixed(1), class: 'fd-num', 'font-size': 14.5, 'font-weight': 700, fill: bcColor, text: `BC ${fmtGha(row.bc)}` }),
+        S('rect', { class: 'fd-c-track', x: barX.toFixed(1), y: (y + 27).toFixed(1), width: barW, height: barH, rx: barH / 2 }),
+        S('rect', { x: barX.toFixed(1), y: (y + 27).toFixed(1), width: (efRatio * barW).toFixed(1), height: barH, rx: barH / 2, fill: efColor }),
+        S('rect', { class: 'fd-c-track', x: barX.toFixed(1), y: (y + 35).toFixed(1), width: barW, height: barH, rx: barH / 2 }),
+        S('rect', { x: barX.toFixed(1), y: (y + 35).toFixed(1), width: (bcRatio * barW).toFixed(1), height: barH, rx: barH / 2, fill: bcColor })
+      ]);
+    });
+    const titleId = U.nextId('fd-sd-title'), descId = U.nextId('fd-sd-desc');
+    const svg = S('svg', { class: 'fd-svg fd-compact-svg', 'data-role': 'fd-svg', viewBox: `0 0 ${VIEW.width} ${VIEW.height}`, role: 'img', 'aria-labelledby': `${titleId} ${descId}`, preserveAspectRatio: 'xMidYMid meet' }, [
+      S('title', { id: titleId, text: '六类土地供需对照（EF vs BC）' }),
+      S('desc', { id: descId, text: ITEMS.map((it) => { const r = byId[it.id]; return r ? `${it.name} EF ${fmtGha(r.ef)} vs BC ${fmtGha(r.bc)}（${r.deficit > 0 ? '超载' : '盈余'}）` : it.name; }).join('；') }),
+      S('rect', { x: 0, y: 0, width: VIEW.width, height: VIEW.height, fill: '#f7f5ed' }),
+      S('image', { href: IMAGE.src, 'data-role': 'fd-illustration', x: 0, y: 0, width: VIEW.width, height: VIEW.height, preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' }),
+      S('g', { class: 'fd-c-cards', 'aria-hidden': 'true' }, cards)
+    ]);
+    const legend = el('div', { class: 'econ-bar-legend srg-sd-legend' }, [
+      el('span', { class: 'econ-bar-leg-item' }, [el('span', { class: 'econ-swatch', style: 'background:#c0392b' }), 'EF 超载（需求 > 供给）']),
+      el('span', { class: 'econ-bar-leg-item' }, [el('span', { class: 'econ-swatch', style: 'background:#2f6fad' }), 'EF 未超载']),
+      el('span', { class: 'econ-bar-leg-item' }, [el('span', { class: 'econ-swatch', style: 'background:#1b7a50' }), 'BC 承载力（扣 12%）'])
+    ]);
+    const node = U.card({ title: opts.title || '六类土地供需对照（EF vs BC）', icon: 'globe', class: 'footprint-diagram fd-compact srg-chart-card srg-sd-diagram' }, [
+      legend,
+      el('figure', { class: 'fd-figure' }, [el('div', { class: 'fd-stage' }, [svg])])
+    ]);
+    node.setAttribute('data-chart', 'supply-demand');
+    return node;
+  }
+
   const mount = (container, opts) => { const node = make(opts); container.appendChild(node); return node; };
 
   return { SCOPE_NOTE, RESULT_SCOPE, SCALE_NOTE, IMAGE, ITEMS, TAG, SCENES, STEP_MS, RESULT_MS, COMPACT, COMPACT_NOTE, LAND_COLORS, summarize, compactSummary, compactBody, make, mount, running: () => active.size };

@@ -7,6 +7,7 @@ const Contributions = require('../src/core/contributions.js');
 const Personal = require('../src/core/personal.js');
 const Classroom = require('../src/classroom.js');
 const Store = require('../src/store.js');
+const Simple = require('../src/core/simple.js');
 
 function transitionPlan(investment, savings, otherBenefits) {
   return { entity: '甲厂', region: '甲地', industry: '制造业', currency: '元', priceBasis: '2025 年不变价', startYear: 2026, endYear: 2027, investment,
@@ -72,4 +73,21 @@ test('个人清单：未确认人数时明确填零的四项家庭能源仍为 k
 
 test('存档恢复：数字默认值允许已保存的显式 null 覆盖', () => {
   assert.equal(Store.mergeKnown({ year: 2024 }, { year: null }).year, null);
+});
+
+test('简略版城市转型预设：个人选项全部是合法枚举，不被静默回退', () => {
+  const longValues = new Set(Simple.LONG_MODE_OPTIONS.map((option) => option.value));
+  for (const preset of Simple.CITY_POLICY_PRESETS) {
+    if (!preset.personal) continue;
+    assert.ok(longValues.has(preset.personal.longMode), preset.id + ' longMode 应为合法选项');
+    assert.ok(Classroom.OPTIONS.commute.some(([value]) => value === preset.personal.commute), preset.id + ' commute 应为合法选项');
+    assert.equal(Simple.normalizePersonal(preset.personal).longMode, preset.personal.longMode);
+  }
+});
+
+test('简略个人改进建议：重度用电档位也生成高优先级用电建议', () => {
+  for (const monthlyKWh of [400, 500]) {
+    assert.ok(Simple.personalAdvice(Simple.personal({ monthlyKWh })).some((tip) => tip.id === 'power' && tip.priority === 'high'), String(monthlyKWh));
+  }
+  assert.ok(!Simple.personalAdvice(Simple.personal({ monthlyKWh: 250 })).some((tip) => tip.id === 'power'));
 });

@@ -12,11 +12,12 @@
   let shell = null;
   const store = ST.createStore({ storage: safeStorage(), onStatus: (status) => { if (shell) shell.setSaveStatus(status); } });
   const saved = store.load();
-  const prefs = ST.mergeKnown({ edition: 'simple', tab: 'classroom', caseId: 'sanming2020', caseYears: { fujian2006_2010: 2010, changting2000_2005: 2003 }, regionalScale: 'city', period: 'year', personalObserved: false, regionalObserved: false }, saved.prefs);
+  const prefs = ST.mergeKnown({ edition: 'simple', tab: 'classroom', fontScale: 150, caseId: 'sanming2020', caseYears: { fujian2006_2010: 2010, changting2000_2005: 2003 }, regionalScale: 'city', period: 'year', personalObserved: false, regionalObserved: false }, saved.prefs);
   prefs.edition = oneOf(prefs.edition, ['simple', 'detailed'], 'simple');
-  prefs.tab = oneOf(prefs.tab, ['classroom', 'personal', 'regional', 'cases', 'params', 'about'], 'classroom');
+  prefs.tab = oneOf(prefs.tab, ['classroom', 'personal', 'regional', 'economy', 'cases', 'params', 'about'], 'classroom');
   prefs.regionalScale = oneOf(prefs.regionalScale, ['person', 'city', 'country'], 'city');
   prefs.period = oneOf(prefs.period, ['year', 'day'], 'year');
+  prefs.fontScale = Number.isFinite(Number(prefs.fontScale)) ? Math.min(180, Math.max(85, Math.round(Number(prefs.fontScale) / 5) * 5)) : 150;
   const savePrefs = () => store.save('prefs', prefs);
   const resultCenter = EF.resultCenter.createResultCenter();
   const exporter = EF.exportService;
@@ -83,6 +84,7 @@
   const pages = {
     personal: EF.pages.personal.create(pageDeps),
     regional: regionalPage,
+    economy: EF.pages.economy.create(pageDeps),
     cases: EF.pages.cases.create(pageDeps),
     params: EF.pages.params.create(pageDeps),
     about: EF.pages.about.create(pageDeps)
