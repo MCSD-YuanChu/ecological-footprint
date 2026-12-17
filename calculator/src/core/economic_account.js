@@ -50,6 +50,11 @@
   function fromRegionalInput(input = {}) {
     const raw = input.economic || {}, missing = [];
     const requireField = (valid, field) => { if (!valid) missing.push(`economic.${field}`); };
+    const sourceRegionName = typeof raw.sourceRegionName === 'string' ? raw.sourceRegionName.trim() : '';
+    const sourceYear = raw.sourceYear;
+    const currentRegionName = typeof input.name === 'string' ? input.name.trim() : '';
+    const hasEconomicInput = isNumber(raw.gdpValue_亿元) || Boolean(raw.releaseStage || raw.releaseId || raw.publishedAt || raw.sourceTitle || raw.sourceUrl);
+    const sourceContextMatches = sourceRegionName === currentRegionName && sourceYear === input.year;
     requireField(isNumber(raw.gdpValue_亿元) && raw.gdpValue_亿元 > 0, 'gdpValue_亿元');
     requireField(['current', 'constant'].includes(raw.priceMode), 'priceMode');
     if (raw.priceMode === 'constant') requireField(Number.isInteger(raw.baseYear) && raw.baseYear >= 1900 && raw.baseYear <= input.year, 'baseYear');
@@ -59,10 +64,17 @@
     requireField(isIsoDate(raw.publishedAt), 'publishedAt');
     requireField(typeof raw.sourceTitle === 'string' && raw.sourceTitle.trim().length > 0, 'sourceTitle');
     requireField(isHttpsUrl(raw.sourceUrl), 'sourceUrl');
+    requireField(raw.sourceConfirmed === true, 'sourceConfirmation');
+    requireField(sourceRegionName.length > 0, 'sourceRegionName');
+    requireField(Number.isInteger(sourceYear), 'sourceYear');
+    requireField(sourceRegionName.length > 0 && Number.isInteger(sourceYear) && sourceContextMatches, 'sourceContext');
     const releaseId = typeof raw.releaseId === 'string' ? raw.releaseId.trim() : '';
+    const accountRegionName = sourceRegionName || (!hasEconomicInput ? currentRegionName || '未命名城市' : '未确认地区');
+    const accountRegionId = sourceRegionName || (!hasEconomicInput ? currentRegionName || 'unnamed' : 'unconfirmed');
+    const accountYear = Number.isInteger(sourceYear) ? sourceYear : !hasEconomicInput && Number.isInteger(input.year) ? input.year : null;
     const account = {
-      region: { id: `city:${input.name || 'unnamed'}`, name: input.name || '未命名城市', level: 'city', parentId: null },
-      year: input.year,
+      region: { id: `city:${accountRegionId}`, name: accountRegionName, level: 'city', parentId: null },
+      year: accountYear,
       aggregation: 'total',
       gdp: {
         value: isNumber(raw.gdpValue_亿元) ? raw.gdpValue_亿元 : null,
@@ -73,7 +85,7 @@
       },
       population: null,
       sourceId: releaseId || 'missing',
-      source: { id: releaseId || 'missing', title: raw.sourceTitle || '', publisher: '用户提供', url: raw.sourceUrl || '', accessedAt: null, publishedAt: raw.publishedAt || null, version: releaseId || 'missing', license: 'user-provided' },
+      source: { id: releaseId || 'missing', title: raw.sourceTitle || '', publisher: '用户提供', url: raw.sourceUrl || '', accessedAt: null, publishedAt: raw.publishedAt || null, version: releaseId || 'missing', license: 'user-provided', regionName: sourceRegionName || null, dataYear: Number.isInteger(sourceYear) ? sourceYear : null },
       classification: 'three-sectors-2018',
       status: missing.length ? 'missing' : 'official',
       verificationStatus: 'unverified',

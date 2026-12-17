@@ -15,7 +15,7 @@
     const publishRegional = (result, input) => { extensions.attach(result, input); publish('regional', result, input); };
 
   // ================= 区域 =================
-  const ROW_TPL = { product: 'grain', amount: null }, REGIONAL_DEF = { name: '', year: 2024, population: 100000, popType: '年末常住人口', bio: [{ product: 'grain', amount: null }, { product: 'vegetables', amount: null }, { product: 'meat', amount: null }], imports: [], exports: [], fuels: {}, electricity_kWh: null, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: null, areas: { crop: null, orchard: null, forest: null, grazing: null, fishing: null, built: null }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }, economic: { gdpValue_亿元: null, priceMode: 'current', baseYear: null, releaseStage: '', releaseId: '', publishedAt: '', sourceTitle: '', sourceUrl: '' } };
+  const ROW_TPL = { product: 'grain', amount: null }, REGIONAL_DEF = { name: '', year: 2024, population: 100000, popType: '年末常住人口', bio: [{ product: 'grain', amount: null }, { product: 'vegetables', amount: null }, { product: 'meat', amount: null }], imports: [], exports: [], fuels: {}, electricity_kWh: null, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: null, areas: { crop: null, orchard: null, forest: null, grazing: null, fishing: null, built: null }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }, economic: { gdpValue_亿元: null, priceMode: 'current', baseYear: null, releaseStage: '', releaseId: '', publishedAt: '', sourceTitle: '', sourceUrl: '', sourceRegionName: '', sourceYear: null, sourceConfirmed: false } };
   const isHttpsUrl = EA.isHttpsUrl;
   let regional = (() => {
     const g = ST.mergeKnown(REGIONAL_DEF, saved.regional, { bio: ROW_TPL, imports: ROW_TPL, exports: ROW_TPL }), d = REGIONAL_DEF, pIds = new Set(P.PRODUCTS.map((x) => x.id)), fIds = new Set(P.FUELS.map((f) => f.id));
@@ -29,6 +29,9 @@
     if (e.priceMode !== 'constant' || !Number.isInteger(e.baseYear)) e.baseYear = null;
     if (e.publishedAt && !EF.core.economicAccount.isIsoDate(e.publishedAt)) e.publishedAt = '';
     if (e.sourceUrl && !isHttpsUrl(e.sourceUrl)) e.sourceUrl = '';
+    e.sourceRegionName = e.sourceRegionName.trim();
+    if (!Number.isInteger(e.sourceYear)) e.sourceYear = null;
+    if (!e.sourceRegionName || e.sourceYear === null) e.sourceConfirmed = false;
     return g;
   })(), rErrors = {}, rLast = null, rCityValid = null, regionalScaleControl = null, regionalPeriodControl = null, observed;
   const PRESETS = [
@@ -90,13 +93,35 @@
     }
     const fuelRows = P.FUELS.map((f) => { const inp = U.numberField({ label: f.name, value: g.fuels[f.id], optional: true, min: 0, debounceMs: 200, onChange: errSet(rErrors, 'fuel.' + f.id, (res) => { if (res.ok) { if (res.value === null) delete g.fuels[f.id]; else g.fuels[f.id] = res.value; } changed(); }) }); inp.node.querySelector('.field-label').classList.add('sr-only'); return [el('div', null, [el('span', { class: 'cell-title', text: f.name }), el('small', { class: 'cell-sub', text: '单位：' + f.unit })]), inp.node, el('small', { class: 'cell-sub', text: `${f.ncvEntry.value === null ? '低位发热量未查到' : fmt(f.ncvEntry.value, 3) + ' GJ/' + f.unit} · ${fmt(f.ccEntry.value, 1)} tC/TJ · 氧化率 ${fmt(f.oxEntry.value, 2)}` })]; });
     const econ = g.economic, econKey = (k) => 'economic.' + k;
+    const savedEconomic = saved.regional && saved.regional.economic;
+    const canBindInitialGdp = !savedEconomic || !(savedEconomic.gdpValue_亿元 > 0 || savedEconomic.releaseStage || savedEconomic.releaseId || savedEconomic.publishedAt || savedEconomic.sourceTitle || savedEconomic.sourceUrl);
+    const sourceContext = el('div', { class: 'economic-source-context', 'data-economic-source-context': '', 'aria-live': 'polite' });
+    const sourceMatches = () => econ.sourceRegionName === String(g.name || '').trim() && econ.sourceYear === g.year;
+    function syncSourceContext() {
+      U.clear(sourceContext);
+      const confirmed = Boolean(econ.sourceRegionName && Number.isInteger(econ.sourceYear) && econ.sourceConfirmed && sourceMatches()), current = `${String(g.name || '').trim() || '未命名地区'} · ${g.year} 年`;
+      const bound = econ.sourceRegionName && Number.isInteger(econ.sourceYear) ? `${econ.sourceRegionName} · ${econ.sourceYear} 年` : '尚未记录';
+      sourceContext.appendChild(U.notice(confirmed ? 'info' : 'warn', confirmed ? 'GDP 来源上下文已确认' : 'GDP 来源需要确认', confirmed ? `以下来源绑定到 ${bound}。手动更改区域名称或核算年份后须重新确认。` : `来源录入时地区与数据年：${bound}；当前：${current}。确认前不计算足迹强度、经济产出倒数和差额强度。`));
+      if (!confirmed) sourceContext.appendChild(U.button({ text: `确认来源适用于 ${current}`, icon: 'check', kind: 'primary', size: 'sm', disabled: !String(g.name || '').trim() || !Number.isInteger(g.year), attrs: { 'data-action': 'confirm-economic-source' }, onClick: () => {
+        econ.sourceRegionName = String(g.name).trim(); econ.sourceYear = g.year; econ.sourceConfirmed = true;
+        syncSourceContext(); changed();
+      } }));
+    }
+    const contextChanged = () => { econ.sourceConfirmed = false; syncSourceContext(); changed(); };
     const econText = (k, label, hint) => U.textField({ label, value: econ[k], optional: true, hint, onChange: (v) => { econ[k] = v; changed(); } }).node;
     const econChecked = (k, label, isValid, message, o) => { const field = U.numberField({ key: econKey(k), label, value: econ[k], optional: true, debounceMs: 200, placeholder: o.placeholder, hint: o.hint, validate: (raw) => { const v = String(raw == null ? '' : raw).trim(); return !v ? { ok: true, value: '', message: '' } : isValid(v) ? { ok: true, value: v, message: '' } : { ok: false, value: v, message }; }, onChange: errSet(rErrors, econKey(k), (res) => { if (res.ok) econ[k] = res.value; changed(); }) }); field.input.setAttribute('inputmode', o.inputmode); return field.node; };
     const baseYearField = U.numberField({ key: econKey('baseYear'), label: '不变价基期', unit: '年', value: econ.baseYear, optional: true, integer: true, min: 1900, max: 2100, debounceMs: 200, hint: '仅不变价需要，且不能晚于核算年份', onChange: errSet(rErrors, econKey('baseYear'), (res) => { if (res.ok) econ.baseYear = res.value; changed(); }) });
     baseYearField.node.hidden = econ.priceMode !== 'constant';
     const economicSection = U.section({ id: 'economic', title: '经济数据（可选）', sub: 'GDP、价格口径、发布版本与来源', icon: 'database', open: econ.gdpValue_亿元 !== null || !!(econ.releaseId || econ.sourceTitle || econ.sourceUrl) }, [
       U.notice('info', null, '经济数据由用户提供，本项目未独立复核来源。任一字段缺失只列为经济缺项：GDP 不会按 0 计算，也不影响生态足迹结果。'),
-      U.numberField({ key: econKey('gdpValue_亿元'), label: 'GDP', unit: '亿元', value: econ.gdpValue_亿元, optional: true, minExclusive: 0, debounceMs: 200, hint: '与核算年份同年的地区生产总值，须为正数', onChange: errSet(rErrors, econKey('gdpValue_亿元'), (res) => { if (res.ok) econ.gdpValue_亿元 = res.value; changed(); }) }).node,
+      sourceContext,
+      U.numberField({ key: econKey('gdpValue_亿元'), label: 'GDP', unit: '亿元', value: econ.gdpValue_亿元, optional: true, minExclusive: 0, debounceMs: 200, hint: '与核算年份同年的地区生产总值，须为正数', onChange: errSet(rErrors, econKey('gdpValue_亿元'), (res) => {
+        if (res.ok) {
+          econ.gdpValue_亿元 = res.value;
+          if (res.value > 0 && canBindInitialGdp && !econ.sourceRegionName && econ.sourceYear === null && String(g.name || '').trim() && Number.isInteger(g.year)) { econ.sourceRegionName = String(g.name).trim(); econ.sourceYear = g.year; econ.sourceConfirmed = true; }
+        }
+        syncSourceContext(); changed();
+      }) }).node,
       U.segmented({ field: '价格口径', value: econ.priceMode, options: [['current', '现价'], ['constant', '不变价']], onChange: (v) => { econ.priceMode = v; baseYearField.node.hidden = v !== 'constant'; if (v !== 'constant') { econ.baseYear = null; baseYearField.setValue(null); delete rErrors[econKey('baseYear')]; } changed(); } }).node,
       baseYearField.node,
       el('div', { class: 'row2' }, [U.selectField({ label: '发布阶段', options: [['', '未填写'], ['initial', '初步核算（initial）'], ['revised', '修订（revised）'], ['final', '最终核实（final）']], value: econ.releaseStage, onChange: (v) => { econ.releaseStage = v; changed(); } }).node, econText('releaseId', '发布版本号', '公报或数据库的版本标识')]),
@@ -106,7 +131,7 @@
     ]);
     const form = el('div', { class: 'split-form', id: 'regional-form' }, [
       U.section({ id: 'basic', title: '基本信息', sub: '名称、年份、人口与预置数据', icon: 'map', open: true }, [
-        el('div', { class: 'row2' }, [U.textField({ label: '区域名称', value: g.name, onChange: (v) => { g.name = v; changed(); } }).node, num(g, 'year', { label: '核算年份', integer: true, min: 1900, max: 2100 })]),
+        el('div', { class: 'row2' }, [U.textField({ label: '区域名称', value: g.name, onChange: (v) => { g.name = v; contextChanged(); } }).node, num(g, 'year', { label: '核算年份', integer: true, min: 1900, max: 2100, onChange: errSet(rErrors, 'year', (res) => { if (res.ok) g.year = res.value; contextChanged(); }) })]),
         U.numberField({ key: 'population', label: '人口', unit: '人', value: g.population, minExclusive: 0, debounceMs: 200, hint: '一个数全用；' + g.popType, onChange: errSet(rErrors, 'population', (res) => { if (res.ok) g.population = res.value; changed(); }) }).node,
         U.segmented({ field: '人口口径', value: g.popType, options: [['年末常住人口', '年末常住人口'], ['年平均人口', '年平均人口'], ...(!['年末常住人口', '年平均人口'].includes(g.popType) ? [[g.popType, g.popType]] : [])], onChange: (v) => { g.popType = v; changed(); } }).node,
         el('div', { class: 'field' }, [el('span', { class: 'field-label', text: '预置数据' }), el('div', { class: 'page-actions' }, PRESETS.map(([lb, make]) => U.button({ text: lb, kind: 'ghost', size: 'sm', onClick: () => { const snap = Object.keys(rErrors).length && rCityValid ? clone(rCityValid.draft) : clone(regional); regional = make(); renderRegional(page); U.toast(`已${lb}。`, { action: { label: '撤销', run: () => restore(snap) } }); } }))), el('span', { class: 'field-hint', text: '载入或清空会覆盖当前输入，可在提示中撤销。' })])
@@ -128,7 +153,7 @@
       layout.className = country ? 'stack-col' : 'split';
     }
     page.append(pageHead('区域', '个人—城市—国家生态足迹', '城市同屏给全市总量与城市人均；本人列取个人问卷最近有效结果；国家用中国 2023 账户。缺项不填零。', [U.jumpButton(() => pane), regionalScaleControl.node, regionalPeriodControl.node]), layout);
-    syncRegionalLayout();
+    syncRegionalLayout(); syncSourceContext();
     refreshRegional(pane);
   }
   const bcPerPerson = (res, land) => res.bc.percapita_by_land ? res.bc.percapita_by_land[land] : res.bc.gha_by_land[land] === null ? null : res.bc.gha_by_land[land] / res.population;
@@ -159,7 +184,7 @@
     bio: regionalRows(g.bio), bioImports: regionalRows(g.imports), bioExports: regionalRows(g.exports),
     energy: { fuels: { ...g.fuels }, electricity_kWh: g.electricity_kWh, gridFactor: g.gridFactor, boundary: g.boundary },
     builtUp_ha: g.builtUp_ha, areas: { ...g.areas }, economic: { ...g.economic } });
-  const ECON_MISSING_LABELS = { 'economic.gdpValue_亿元': 'GDP 数值', 'economic.priceMode': '价格口径', 'economic.baseYear': '不变价基期', 'economic.releaseStage': '发布阶段', 'economic.releaseId': '发布版本号', 'economic.publishedAt': '发布日期', 'economic.sourceTitle': '来源标题', 'economic.sourceUrl': '来源 URL（HTTPS）', economic: '经济账户', gdp: '可用 GDP（数值、价格口径与基期一致）', ef: '生态足迹总量', bc: '承载力总量（面积待补时不计算差额强度）', ef_production: '生产口径足迹', ef_consumption: '消费口径足迹（未提供调入调出）', yearMismatch: 'GDP 年份与足迹年份不一致', regionMismatch: 'GDP 地域与足迹地域不一致', regionId: '区域标识', year: '核算年份', efBasis: '足迹口径' };
+  const ECON_MISSING_LABELS = { 'economic.gdpValue_亿元': 'GDP 数值', 'economic.priceMode': '价格口径', 'economic.baseYear': '不变价基期', 'economic.releaseStage': '发布阶段', 'economic.releaseId': '发布版本号', 'economic.publishedAt': '发布日期', 'economic.sourceTitle': '来源标题', 'economic.sourceUrl': '来源 URL（HTTPS）', 'economic.sourceConfirmation': 'GDP 来源地区与数据年确认', 'economic.sourceRegionName': 'GDP 来源地区', 'economic.sourceYear': 'GDP 来源数据年', 'economic.sourceContext': 'GDP 来源与当前地区/年份不一致', economic: '经济账户', gdp: '可用 GDP（数值、价格口径、基期与来源上下文一致）', ef: '生态足迹总量', bc: '承载力总量（面积待补时不计算差额强度）', ef_production: '生产口径足迹', ef_consumption: '消费口径足迹（未提供调入调出）', yearMismatch: 'GDP 年份与足迹年份不一致', regionMismatch: 'GDP 地域与足迹地域不一致', regionId: '区域标识', year: '核算年份', efBasis: '足迹口径' };
   const ECON_STAGES = { initial: '初步核算', revised: '修订', final: '最终核实' };
   const econMissingLabels = (keys) => [...new Set(keys.map((key) => ECON_MISSING_LABELS[key] || key))];
   const shownOrMissing = (value) => value === null || value === undefined || value === '' || value === 'missing' ? '缺失' : String(value);
@@ -186,6 +211,7 @@
     const publishedAt = (source && source.publishedAt) || (cityEconomic && cityEconomic.publishedAt) || null;
     const meta = [
       ['GDP 来源', source && source.title ? (url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: source.title + ' ↗' }) : source.title) : '缺失', source && source.publisher ? '（' + source.publisher + '）' : ''],
+      ['来源地区与数据年', source && source.regionName && Number.isInteger(source.dataYear) ? `${source.regionName} · ${source.dataYear} 年` : '未确认'],
       ['发布阶段与版本', `${ECON_STAGES[first.gdpReleaseStage] || '缺失'} · ${shownOrMissing(first.gdpReleaseId)}`],
       ['发布日期', shownOrMissing(publishedAt)],
       ['价格口径', first.priceMode === 'constant' ? `不变价（基期 ${shownOrMissing(first.baseYear)}）` : first.priceMode === 'current' ? '现价' : '缺失'],

@@ -1029,7 +1029,7 @@ async function main() {
     const cityEconInvalid = await evaluate(`({ gdp: __efTest.field('GDP').getAttribute('aria-invalid'), url: __efTest.fieldNode('来源 URL').querySelector('.field-error').textContent, date: __efTest.fieldNode('发布日期').querySelector('.field-error').textContent, stale: __efTest.text('#regional-result').includes('结果未更新'), saved: window.EF.app.store.get('regional').economic, resultGdp: window.EF.app.results().regional.result.economic.production.inputs.gdp_亿元 })`);
     assert.strictEqual(cityEconInvalid.gdp, 'true'); assert.ok(cityEconInvalid.url.includes('https://') && cityEconInvalid.date.includes('YYYY-MM-DD') && cityEconInvalid.stale);
     assert.strictEqual(cityEconInvalid.saved.gdpValue_亿元, null); assert.strictEqual(cityEconInvalid.saved.sourceUrl, ''); assert.strictEqual(cityEconInvalid.resultGdp, null, '无效经济输入不应进入结果或存档');
-    const cityEconInput = { gdpValue_亿元: 2702.19, priceMode: 'current', baseYear: null, releaseStage: 'initial', releaseId: 'browser-check-sm-2020', publishedAt: '2021-03-30', sourceTitle: '浏览器检查用城市 GDP 来源（测试数据）', sourceUrl: 'https://example.org/sanming-2020-gdp' };
+    const cityEconInput = { gdpValue_亿元: 2702.19, priceMode: 'current', baseYear: null, releaseStage: 'initial', releaseId: 'browser-check-sm-2020', publishedAt: '2021-03-30', sourceTitle: '浏览器检查用城市 GDP 来源（测试数据）', sourceUrl: 'https://example.org/sanming-2020-gdp', sourceRegionName: '三明市', sourceYear: 2020, sourceConfirmed: true };
     await evaluate(`__efTest.set('GDP', '2702.19'); __efTest.set('发布阶段', 'initial'); __efTest.set('发布版本号', 'browser-check-sm-2020'); __efTest.set('发布日期', '2021-03-30'); __efTest.set('来源标题', '浏览器检查用城市 GDP 来源（测试数据）'); __efTest.set('来源 URL', 'https://example.org/sanming-2020-gdp'); true`); await sleep(500);
     const cityEconRead = `(() => { const r = window.EF.app.results().regional.result; return { production: r.economic.production, consumption: r.economic.consumption, ef: r.ef_production.gha, bc: r.bc.gha, saved: window.EF.app.store.get('regional').economic, input: window.EF.app.results().regional.input.economic, text: __efTest.text('#regional-result'), fields: ['GDP', '发布阶段', '发布版本号', '发布日期', '来源标题', '来源 URL'].map((label) => __efTest.field(label).value), price: __efTest.chosen('价格口径') }; })()`;
     const cityEcon = await evaluate(cityEconRead), cityGdp10k = 2702.19 * 10000;
@@ -1048,6 +1048,42 @@ async function main() {
     assert.deepStrictEqual(cityEconReload.fields, ['2702.19', 'initial', 'browser-check-sm-2020', '2021-03-30', '浏览器检查用城市 GDP 来源（测试数据）', 'https://example.org/sanming-2020-gdp'], '刷新后应恢复经济字段');
     assert.strictEqual(cityEconReload.price, 'current'); assert.deepStrictEqual(cityEconReload.saved, cityEconInput);
     assert.strictEqual(cityEconReload.production.metrics.footprintIntensity.value, cityEcon.production.metrics.footprintIntensity.value, '刷新后经济强度应一致');
+    await evaluate(`__efTest.set('区域名称', '厦门市'); true`); await sleep(400);
+    const cityEconNameChanged = await evaluate(`EF.app.results().regional.result.economic.production`);
+    assert.ok(Object.values(cityEconNameChanged.metrics).every((metric) => metric.value === null), '已确认状态下直接改名也必须暂停经济强度');
+    assert.strictEqual(cityEconNameChanged.sources.gdp.regionName, '三明市'); assert.strictEqual(cityEconNameChanged.sources.gdp.dataYear, 2020);
+    await evaluate(`__efTest.set('区域名称', '三明市'); true`); await sleep(400);
+    const cityEconNameReturned = await evaluate(`EF.app.results().regional.input.economic`);
+    assert.strictEqual(cityEconNameReturned.sourceConfirmed, false, '直接改名后切回原名也不能自动确认');
+    await evaluate(`__efTest.set('核算年份', '2023'); true`); await sleep(400);
+    const cityEconYearChanged = await evaluate(`(() => { const entry = EF.app.results().regional, saved = EF.app.store.get('regional'); return { input: entry.input, production: entry.result.economic.production, saved, context: __efTest.text('[data-economic-source-context]') }; })()`);
+    assert.strictEqual(cityEconYearChanged.input.year, 2023); assert.strictEqual(cityEconYearChanged.input.economic.sourceYear, 2020); assert.strictEqual(cityEconYearChanged.input.economic.sourceConfirmed, false);
+    assert.ok(Object.values(cityEconYearChanged.production.metrics).every((metric) => metric.value === null), '改年后确认前不得保留任何经济强度');
+    assert.ok(cityEconYearChanged.production.missing.includes('economic.sourceConfirmation') && cityEconYearChanged.production.missing.includes('yearMismatch'));
+    assert.strictEqual(cityEconYearChanged.production.sources.gdp.dataYear, 2020); assert.strictEqual(cityEconYearChanged.saved.economic.sourceYear, 2020);
+    assert.ok(cityEconYearChanged.context.includes('来源录入时地区与数据年：三明市 · 2020 年') && cityEconYearChanged.context.includes('当前：三明市 · 2023 年'));
+    await evaluate(`__efTest.set('核算年份', '2020'); true`); await sleep(400);
+    const cityEconReturned = await evaluate(`EF.app.results().regional.result.economic.production`);
+    assert.ok(Object.values(cityEconReturned.metrics).every((metric) => metric.value === null), '切回原年份也不能自动重新确认');
+    await evaluate(`__efTest.set('核算年份', '2023'); true`); await sleep(400);
+    await evaluate(`__efTest.set('区域名称', '厦门市'); true`); await sleep(400);
+    const cityEconMisboundOutput = await evaluate(`(async () => { const { data } = await __efTest.download(() => document.getElementById('btn-export').click()); window.print = () => {}; document.getElementById('btn-print').click(); return { input: data.input, production: data.result.economic.production, print: __efTest.text('#print-area') }; })()`);
+    assert.strictEqual(cityEconMisboundOutput.input.name, '厦门市'); assert.strictEqual(cityEconMisboundOutput.input.year, 2023);
+    assert.strictEqual(cityEconMisboundOutput.input.economic.sourceRegionName, '三明市'); assert.strictEqual(cityEconMisboundOutput.input.economic.sourceYear, 2020);
+    assert.ok(Object.values(cityEconMisboundOutput.production.metrics).every((metric) => metric.value === null), '导出不得把旧来源标为厦门 2023 并计算');
+    assert.ok(cityEconMisboundOutput.print.includes('GDP 来源地区：三明市；来源数据年：2020 年'), '打印必须保留来源自身地区与数据年');
+    await load('#/regional');
+    const cityEconPendingReload = await evaluate(cityEconRead);
+    assert.strictEqual(cityEconPendingReload.input.sourceRegionName, '三明市'); assert.strictEqual(cityEconPendingReload.input.sourceYear, 2020); assert.strictEqual(cityEconPendingReload.input.sourceConfirmed, false);
+    assert.ok(Object.values(cityEconPendingReload.production.metrics).every((metric) => metric.value === null), '重开后不得自动确认旧来源');
+    await evaluate(`document.querySelector('#regional-form [data-section=economic]').open = true; document.querySelector('[data-action=confirm-economic-source]').click(); true`); await sleep(400);
+    const cityEconReconfirmed = await evaluate(cityEconRead);
+    assert.strictEqual(cityEconReconfirmed.input.sourceRegionName, '厦门市'); assert.strictEqual(cityEconReconfirmed.input.sourceYear, 2023); assert.strictEqual(cityEconReconfirmed.input.sourceConfirmed, true);
+    assert.ok(cityEconReconfirmed.production.metrics.footprintIntensity.value > 0 && cityEconReconfirmed.production.metrics.economicOutputPerGha.value > 0 && cityEconReconfirmed.production.metrics.deficitIntensity.value !== null);
+    await evaluate(`__efTest.set('区域名称', '三明市'); __efTest.set('核算年份', '2020'); true`); await sleep(400);
+    await evaluate(`document.querySelector('[data-action=confirm-economic-source]').click(); true`); await sleep(400);
+    const cityEconRestored = await evaluate(cityEconRead);
+    assert.deepStrictEqual(cityEconRestored.saved, cityEconInput); assert.deepStrictEqual(cityEconRestored.production.missing, []);
     // 实测日切换空间尺度不会更新年度缓存。退出时须恢复所选尺度，保留无效草稿和最近有效输入。
     await evaluate(`__efTest.choose('时间尺度', 'year'); __efTest.set('GDP', '-5'); true`);
     const scaleTransitions = [];
@@ -1091,7 +1127,7 @@ async function main() {
     await viewport(1440, 1000);
     await evaluate(`window.scrollTo(0, 0); __efTest.closeToasts(); __efTest.click('清空'); true`); await sleep(400);
     const cityEconCleared = await evaluate(`({ saved: window.EF.app.store.get('regional').economic, gdp: __efTest.field('GDP').value, resultGdp: window.EF.app.results().regional.result.economic.production.inputs.gdp_亿元 })`);
-    assert.deepStrictEqual(cityEconCleared, { saved: { gdpValue_亿元: null, priceMode: 'current', baseYear: null, releaseStage: '', releaseId: '', publishedAt: '', sourceTitle: '', sourceUrl: '' }, gdp: '', resultGdp: null }, '清空不应沿用旧 GDP');
+    assert.deepStrictEqual(cityEconCleared, { saved: { gdpValue_亿元: null, priceMode: 'current', baseYear: null, releaseStage: '', releaseId: '', publishedAt: '', sourceTitle: '', sourceUrl: '', sourceRegionName: '', sourceYear: null, sourceConfirmed: false }, gdp: '', resultGdp: null }, '清空不应沿用旧 GDP');
     pass('城市经济数据：缺项、无效输入保护、有效 GDP 来源计算、刷新保存、日值与导出、键盘与 390px', { intensity: cityEcon.production.metrics.footprintIntensity.value, deficit_intensity: cityEcon.production.metrics.deficitIntensity.value, mobile: econMobile, keyboard: econKeys });
 
     // 10d. T04 区域六类与跨尺度对照：缺个人入口、同城两份个人答案、同一快照导出打印、无效输入、刷新恢复、旧存档、键盘与 390px
@@ -1189,7 +1225,7 @@ async function main() {
     assert.strictEqual(t04Reload.scale, 'person'); assert.strictEqual(t04Reload.cmp.columns.person.snapshot.source, 'saved-draft'); assert.strictEqual(t04Reload.cmp.columns.person.per_capita, t04PersonB.total, '刷新后用本机最近有效问卷');
     assert.strictEqual(t04Reload.cmp.columns.person.snapshot.options.oceanMode, 'anthro', '刷新后本人列仍带个人参数选择');
     assert.deepStrictEqual(t04Reload.cmp.columns.city, t04B.cmp.columns.city); assert.ok(t04Reload.text.includes('本机保存的最近有效问卷'));
-    const t04LegacyStore = { schema: 1, savedAt: '2026-01-01T00:00:00.000Z', prefs: { tab: 'regional', regionalScale: 'person', period: 'year' }, personal: { householdSize: 2, answers: { meat: 1.5, animal: 1, plant: 1 }, quick: { electricity: 1, goods: 1 }, transport: { car_l_per100km: 7.5 } }, regional: { name: '旧存档市', year: 2019, population: 50000, popType: '年末常住人口', bio: [{ product: 'grain', amount: 1000 }, { product: 'unknown', amount: 5 }], imports: [], exports: [], fuels: { rawcoal: 10 }, electricity_kWh: 0, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: 10, areas: { crop: 10, forest: 10, grazing: 0, fishing: 0, built: 10 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }, legacyOnly: true } };
+    const t04LegacyStore = { schema: 1, savedAt: '2026-01-01T00:00:00.000Z', prefs: { tab: 'regional', regionalScale: 'person', period: 'year' }, personal: { householdSize: 2, answers: { meat: 1.5, animal: 1, plant: 1 }, quick: { electricity: 1, goods: 1 }, transport: { car_l_per100km: 7.5 } }, regional: { name: '旧存档市', year: 2019, population: 50000, popType: '年末常住人口', bio: [{ product: 'grain', amount: 1000 }, { product: 'unknown', amount: 5 }], imports: [], exports: [], fuels: { rawcoal: 10 }, electricity_kWh: 0, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: 10, areas: { crop: 10, forest: 10, grazing: 0, fishing: 0, built: 10 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }, economic: { gdpValue_亿元: 100, priceMode: 'current', baseYear: null, releaseStage: 'final', releaseId: 'legacy-city-2019', publishedAt: '2020-03-30', sourceTitle: '旧存档 GDP 来源', sourceUrl: 'https://example.org/legacy-2019' }, legacyOnly: true } };
     await evaluate(`localStorage.setItem('ef-calculator/v1', ${JSON.stringify(JSON.stringify(t04LegacyStore))}); true`);
     await load('#/regional');
     const t04Legacy = await evaluate(`(() => { const entry = window.EF.app.results().regional; return { chosen: __efTest.chosen('空间尺度'), label: __efTest.fieldNode('空间尺度').querySelector('[role=radio][aria-checked=true]').textContent.trim(), name: entry.result.name, missing: entry.result.ef_production.missing, person: entry.result.comparison.columns.person.status, source: entry.result.comparison.columns.person.snapshot && entry.result.comparison.columns.person.snapshot.source, rows: entry.input.bio.length, text: __efTest.text('#regional-result') }; })()`);
@@ -1198,6 +1234,13 @@ async function main() {
     assert.strictEqual(t04Legacy.source, 'saved-draft'); assert.ok(['complete', 'partial'].includes(t04Legacy.person));
     const t04LegacyPrint = await evaluate(`(() => { const old = JSON.parse(JSON.stringify(window.EF.app.results().regional.result)); delete old.comparison; delete old.six_classes; delete old.deficit_gha; delete old.bc.gha_deducted; delete old.ef_production.percapita_by_land; delete old.bc.percapita_by_land; window.print = () => {}; const printer = window.EF.printService.create({ P: window.EF.params, C: window.EF.calc, Cases: window.EF.cases, Classroom: window.EF.classroom, U: window.EF.ui, Scale: window.EF.core.scale }); printer.print({ kind: 'regional', entry: { result: old, input: {} }, appVersion: '${APP_VERSION}' }); return __efTest.text('#print-area'); })()`);
     assert.ok(t04LegacyPrint.includes('全市总量与城市人均') && !t04LegacyPrint.includes('跨尺度对照') && t04LegacyPrint.includes('林地产品（没有数据行）'), '旧快照打印不应报错或伪造对照');
+    await evaluate(`__efTest.choose('空间尺度', 'city'); true`); await sleep(400);
+    await evaluate(`__efTest.set('GDP', '101'); true`); await sleep(400);
+    const t04LegacyEconomic = await evaluate(`({ saved: EF.app.store.get('regional').economic, production: EF.app.results().regional.result.economic.production })`);
+    assert.strictEqual(t04LegacyEconomic.saved.gdpValue_亿元, 101); assert.strictEqual(t04LegacyEconomic.saved.sourceConfirmed, false);
+    assert.strictEqual(t04LegacyEconomic.saved.sourceRegionName, ''); assert.strictEqual(t04LegacyEconomic.saved.sourceYear, null, '旧存档编辑 GDP 也不能自动绑定当前地区与年份');
+    assert.strictEqual(t04LegacyEconomic.production.regionId, 'city:unconfirmed'); assert.strictEqual(t04LegacyEconomic.production.year, null);
+    assert.ok(Object.values(t04LegacyEconomic.production.metrics).every((metric) => metric.value === null));
     pass('区域六类录入、全市总量与城市人均、跨尺度对照（同城两份个人答案、同一快照导出打印、无效输入、刷新、旧存档、键盘与 390px）', { person_a: t04PersonA.total, person_b: t04PersonB.total, city_per_capita: t04B.cmp.columns.city.per_capita, country: t04B.cmp.columns.country.per_capita, city_country: t04B.cmp.differences[0].value, mobile: t04Mobile });
 
     // 10e. T08–T10 区域扩展：独立环境示例、产业缺证据、合成现金流回本/未回本/无效输入、同一快照导出打印、年平均日与实测日边界、键盘、390px、减少动态效果与旧存档

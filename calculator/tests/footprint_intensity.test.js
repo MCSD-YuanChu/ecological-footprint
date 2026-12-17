@@ -98,7 +98,7 @@ test('城市经济输入：缺字段不计算，完整用户提供来源仍标 u
   const blank = EconomicAccount.fromRegionalInput({ name: '测试市', year: 2024, economic: { gdpValue_亿元: null, priceMode: 'current', baseYear: null, releaseStage: '', releaseId: '', publishedAt: '', sourceTitle: '', sourceUrl: '' } });
   assert.strictEqual(blank.complete, false);
   assert.ok(blank.missing.includes('economic.gdpValue_亿元') && blank.missing.includes('economic.sourceUrl'));
-  const input = { name: '测试市', year: 2024, economic: { gdpValue_亿元: 100, priceMode: 'constant', baseYear: 2020, releaseStage: 'final', releaseId: 'city-final-2024', publishedAt: '2025-12-26', sourceTitle: '测试官方公告', sourceUrl: 'https://example.com/gdp' } };
+  const input = { name: '测试市', year: 2024, economic: { gdpValue_亿元: 100, priceMode: 'constant', baseYear: 2020, releaseStage: 'final', releaseId: 'city-final-2024', publishedAt: '2025-12-26', sourceTitle: '测试官方公告', sourceUrl: 'https://example.com/gdp', sourceRegionName: '测试市', sourceYear: 2024, sourceConfirmed: true } };
   const complete = EconomicAccount.fromRegionalInput(input);
   assert.strictEqual(complete.complete, true);
   assert.strictEqual(complete.account.verificationStatus, 'unverified');
@@ -116,6 +116,38 @@ test('城市经济输入：缺字段不计算，完整用户提供来源仍标 u
   assert.strictEqual(EconomicAccount.fromRegionalInput(upperUrl).complete, true);
 });
 
+test('城市 GDP 来源上下文：改名改年和旧存档必须显式重新确认', () => {
+  const input = { name: '三明市', year: 2020, economic: { gdpValue_亿元: 100, priceMode: 'current', baseYear: null, releaseStage: 'initial', releaseId: 'city-2020', publishedAt: '2021-03-30', sourceTitle: '三明 2020 来源', sourceUrl: 'https://example.com/2020', sourceRegionName: '三明市', sourceYear: 2020, sourceConfirmed: true } };
+  const changed = clone(input); changed.name = '厦门市'; changed.year = 2023; changed.economic.sourceConfirmed = false;
+  const unconfirmed = EconomicAccount.fromRegionalInput(changed);
+  assert.strictEqual(unconfirmed.complete, false);
+  assert.strictEqual(unconfirmed.account.region.name, '三明市');
+  assert.strictEqual(unconfirmed.account.year, 2020);
+  assert.ok(unconfirmed.missing.includes('economic.sourceConfirmation') && unconfirmed.missing.includes('economic.sourceContext'));
+  const city = { scale: 'city', name: changed.name, year: changed.year, ef_production: { gha: 20 }, ef_consumption: null, bc: { gha: 10 } };
+  const attached = Intensity.attachEconomic(city, economic, { cityInput: changed });
+  assert.ok(Object.values(attached.economic.production.metrics).every((metric) => metric.value === null));
+  assert.ok(['economic.sourceConfirmation', 'regionMismatch', 'yearMismatch'].every((key) => attached.economic.production.missing.includes(key)));
+  assert.strictEqual(attached.economic.production.sources.gdp.regionName, '三明市');
+  assert.strictEqual(attached.economic.production.sources.gdp.dataYear, 2020);
+  const payload = Exporter.buildPayload({ kind: 'regional', entry: { result: attached, input: changed } }, 'test');
+  assert.strictEqual(payload.input.year, 2023);
+  assert.strictEqual(payload.input.economic.sourceYear, 2020);
+  assert.strictEqual(payload.result.economic.production.metrics.footprintIntensity.value, null);
+
+  const returnedWithoutConfirmation = clone(input); returnedWithoutConfirmation.economic.sourceConfirmed = false;
+  assert.strictEqual(EconomicAccount.fromRegionalInput(returnedWithoutConfirmation).complete, false, '切回来源地区与年份也不能替代显式确认');
+  const legacy = clone(input); delete legacy.economic.sourceRegionName; delete legacy.economic.sourceYear; delete legacy.economic.sourceConfirmed;
+  const legacyAccount = EconomicAccount.fromRegionalInput(legacy);
+  assert.strictEqual(legacyAccount.complete, false);
+  assert.strictEqual(legacyAccount.account.region.id, 'city:unconfirmed');
+  assert.strictEqual(legacyAccount.account.year, null);
+  assert.ok(legacyAccount.missing.includes('economic.sourceRegionName') && legacyAccount.missing.includes('economic.sourceYear'));
+
+  const confirmed = clone(changed); confirmed.economic.sourceRegionName = '厦门市'; confirmed.economic.sourceYear = 2023; confirmed.economic.sourceConfirmed = true;
+  assert.strictEqual(EconomicAccount.fromRegionalInput(confirmed).complete, true);
+});
+
 test('经济日值：GDP/EF/BC 各除一次 365，三个比率不变且原快照不改', () => {
   const annual = Intensity.attachEconomic(National.nationalAccount(), economic), original = clone(annual);
   const day = Scale.present(annual, 'day'), again = Scale.present(annual, 'day');
@@ -131,7 +163,7 @@ test('经济日值：GDP/EF/BC 各除一次 365，三个比率不变且原快照
 test('经济附加边界：个人尺度不附加，城市消费缺项不回退生产', () => {
   const national = National.nationalAccount(), person = { ...national, scale: 'person' };
   assert.strictEqual(Intensity.attachEconomic(person, economic).economic, undefined);
-  const cityInput = { name: '测试市', year: 2023, economic: { gdpValue_亿元: 100, priceMode: 'current', baseYear: null, releaseStage: 'revised', releaseId: 'city-2023', publishedAt: '2024-12-27', sourceTitle: '公告', sourceUrl: 'https://example.com/city' } };
+  const cityInput = { name: '测试市', year: 2023, economic: { gdpValue_亿元: 100, priceMode: 'current', baseYear: null, releaseStage: 'revised', releaseId: 'city-2023', publishedAt: '2024-12-27', sourceTitle: '公告', sourceUrl: 'https://example.com/city', sourceRegionName: '测试市', sourceYear: 2023, sourceConfirmed: true } };
   const city = { scale: 'city', year: 2023, ef_production: { gha: 20 }, ef_consumption: null, bc: { gha: 10 } };
   const attached = Intensity.attachEconomic(city, economic, { cityInput });
   assert.ok(attached.economic.production.metrics.footprintIntensity.value > 0);

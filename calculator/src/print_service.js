@@ -115,6 +115,7 @@
             { k: '每 gha 经济产出', v: fmt(metrics.economicOutputPerGha.value, 4), u: metrics.economicOutputPerGha.unit }
           ]),
           el('p', { class: 'mini', text: `${side.inputs.gdp_亿元 === null ? 'GDP 缺失' : `GDP ${side.inputs.gdp_亿元} 亿元`}；比率不随年/日展示换算。${side.estimated ? ' 含估计值。' : ''}` }),
+          source && source.regionName && Number.isInteger(source.dataYear) ? el('p', { class: 'mini', text: `GDP 来源地区：${source.regionName}；来源数据年：${source.dataYear} 年。` }) : null,
           source && source.url ? el('a', { href: source.url, target: '_blank', rel: 'noopener', text: `GDP 来源：${source.title || side.gdpReleaseId} ↗` }) : null,
           side.missing.length ? U.notice('warn', '经济缺项（未填零）', side.missing) : null,
           ...(side.warnings || []).map((warning) => U.notice('info', null, warning))
