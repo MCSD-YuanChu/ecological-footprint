@@ -13,7 +13,7 @@
     ev: ['plug', '单车约 84.9 gCO₂/公里，按 2 人同乘分摊']
   };
   const FOOD_HINT = '1 倍 = 参照人群 2024 年人均消费量（《中国统计年鉴2025》，不含在外饮食，也不是高中生专属均值）。滑杆每格 0.1 倍。';
-  const BOUNDARY = '统计边界：只算左边能调整、并能按公式复算的项目；日常消费、公共服务和学校道路等公共用地没有个人数据，不估算，也不按全国平均补。木材纸品和住房占地课堂版不询问，标为待补，不当作 0。';
+  const BOUNDARY = '统计边界：只算页面设置和固定默认值中能按公式复算的项目；日常消费、公共服务和学校道路等公共用地没有个人数据，不估算，也不按全国平均补。木材纸品和住房占地课堂版不询问，标为待补，不当作 0。';
   const snap = (x, step, max) => Math.min(max, Math.max(0, Math.round(x / step) * step));
   const tagLand = (node, k) => { const lb = node.querySelector('.field-label'); if (lb) lb.appendChild(el('span', { class: 'land-tag', text: K.landHint(k) })); return node; };
   const levelIndex = (kWh) => LEVELS.findIndex((l) => l.id === K.electricityLevel(kWh).id);
@@ -170,7 +170,7 @@
       const pVal = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'planets', text: fmt(r.planets, 2) }), el('span', { text: '个地球当量' }), prev ? deltaChip(r.planets, prev.planets, 2) : null]);
       target.append(
         U.card({ title: '我的可核算足迹', icon: 'globe', class: 'classroom-score' }, [el('div', { class: 'ledger-grid' }, [
-          el('article', { class: 'ledger ledger-direct' }, [el('span', { class: 'ledger-kicker' }, [icon('target'), '我能自己算的账']), dVal, pVal, U.planetsGraphic(r.planets, { size: 30 }), el('p', { text: r.six && !r.six.complete ? `这是已知小计：只算左边设置、能按公式复算的项目；${pendingLands(r)}待补，不按全国平均补。` : '只算左边设置、能按公式复算的项目，不是完整生态足迹；公式在下面，可以自己复算。' }), el('span', { class: 'ledger-foot', text: '最大直接项：' + r.largest.name })]),
+          el('article', { class: 'ledger ledger-direct' }, [el('span', { class: 'ledger-kicker' }, [icon('target'), '我能自己算的账']), dVal, pVal, U.planetsGraphic(r.planets, { size: 30 }), el('p', { text: r.six && !r.six.complete ? `这是已知小计：只算页面设置和固定默认值中能按公式复算的项目；${pendingLands(r)}待补，不按全国平均补。` : '只算页面设置和固定默认值中能按公式复算的项目，不是完整生态足迹；公式在下面，可以自己复算。' }), el('span', { class: 'ledger-foot', text: '最大直接项：' + r.largest.name })]),
           el('article', { class: 'ledger ledger-model' }, [el('span', { class: 'ledger-kicker' }, [icon('globe'), '全国人均消费足迹（只作参照）']), el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'reference-total', text: fmt(ref.gha, 3) }), el('span', { text: 'gha/年' })]), el('p', { text: `约 ${fmt(ref.planets, 2)} 个地球当量。全体居民平均，不是你的结果，也不与你的足迹相加或补差。` }), el('span', { class: 'ledger-foot', text: `${ref.dataYear} 年数据 · 2026 版国家生态足迹账户` })])
         ]), el('p', { class: 'scope-note', text: 'gha（全球公顷）按全球平均生物生产力折算，不是实际占地面积。' })]),
         U.card({ title: '按活动看：足迹由哪些部分构成？', sub: `和下面“按教材六类看”是同一批贡献的两种分法，合计都是 ${fmt(r.direct_gha, 3)} gha，不能相加。条形长度按数值比例绘制。`, icon: 'layers', class: 'composition' }, [U.bars(r.modules.map((m) => ({ label: m.name, value: m.gha, share: m.share, cls: 'c-' + m.id + (m.gha === null ? ' is-pending' : ''), valueText: m.gha === null ? '待补' : fmt(m.gha, 3) + ' gha' + (m.status === 'missing' ? '（另有待补）' : '') })))]),

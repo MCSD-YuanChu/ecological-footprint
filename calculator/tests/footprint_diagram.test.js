@@ -40,7 +40,7 @@ test('生态足迹示意图：六类释义保持概念性，结果边界明确�
     assert.ok(!/你|可核算|gha/.test(it.desc), '释义不应指向学生结果：' + it.name);
   }
   assert.ok(!/[0-9０-９%％]/.test(D.SCOPE_NOTE + D.IMAGE.alt));
-  assert.strictEqual(D.RESULT_SCOPE, '只含你填写并能复算的项目，不是完整生态足迹；图上的六类数值和活动构成是同一批贡献的两种分法，不能相加，也不能与六类地类的概念示意相加。');
+  assert.strictEqual(D.RESULT_SCOPE, '只含页面设置和固定默认值中能按公式复算的项目，不是完整生态足迹；图上的六类数值和活动构成是同一批贡献的两种分法，不能相加，也不能与六类地类的概念示意相加。');
   assert.ok(!/[0-9０-９%％]|3\.57|全国/.test(D.RESULT_SCOPE), '结果说明不应写死数值或引入全国参照');
   assert.strictEqual(D.SCALE_NOTE, '比例说明：图中六块区域的大小不按比例；六类数字标签大小固定，只写数值；只有活动构成卡里的短条长度按数值比例绘制。');
   assert.ok(!/[0-9０-９%％]/.test(D.SCALE_NOTE) && D.SCALE_NOTE.includes('不按比例') && D.SCALE_NOTE.includes('按数值比例'), '图解应同时写明哪些按比例、哪些不按比例');
