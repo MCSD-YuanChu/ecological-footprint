@@ -6,7 +6,7 @@
   'use strict';
   const PERSONAL_FOOD_KEYS = ['grain', 'vegetables', 'fruit', 'meat', 'fish'];
   const PERSONAL_INPUT_KEYS = [...PERSONAL_FOOD_KEYS, 'commute', 'longMode', 'monthlyKWh', 'monthlyWaterM3'];
-  const CITY_OPTIONS = [{ id: 'sanming', name: '三明市', years: [2020, 2023] }];
+  const CITY_OPTIONS = [{ id: 'sanming', name: '三明市', years: [2020, 2023] }, { id: 'fujian', name: '福建省', years: [2010] }, { id: 'changting', name: '长汀县', years: [2003] }];
   const NATIONAL_YEAR = 2023;
   const MAX_RESIDENTS = 1e9;
   const OPTS = { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' };
@@ -240,7 +240,9 @@
   function cityYear(city = 'sanming', year = 2020) {
     const option = CITY_OPTIONS.find((item) => item.id === city);
     if (typeof year === 'string') year = Number(year);
-    if (!option || !option.years.includes(year)) throw new Error('简略版暂只提供有三明底表的2020年和2023年。');
+    if (!option || !option.years.includes(year)) throw new Error('简略版暂只提供有底表的地区年份。');
+    if (city === 'fujian') return { city, name: option.name, year: 2010, population: 36930000, populationSource: '2010 年末常住人口（重建输入）', areas: { crop: 2024941.25, orchard: 0, forest: 6256412.90, grazing: 1026.12, fishing: 107560.09, built: 415724.55 }, estimatedAreas: [] };
+    if (city === 'changting') return { city, name: option.name, year: 2003, population: 493000, populationSource: '2003 年末人口（论文表 2 推算）', areas: { crop: 28846.78, orchard: 0, forest: 254536.65, grazing: 99.69, fishing: 5143.85, built: 5536.71 }, estimatedAreas: [] };
     if (year === 2020) {
       const data = Cases.SANMING;
       return { city, name: option.name, year: 2020, population: data.population.census2020, populationSource: '2020年第七次人口普查', areas: { crop: data.land.crop, orchard: data.land.orchard, forest: data.land.forest, grazing: data.land.grazing, fishing: data.land.waterDerived, built: data.land.built }, estimatedAreas: [] };

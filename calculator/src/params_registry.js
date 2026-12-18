@@ -241,6 +241,12 @@
     classroomHouseholdShare: P('service.classroom_household_share', 0.703, '无量纲', 2023, SRC.nbsFinalConsumptionShare2023.name, SRC.nbsFinalConsumptionShare2023.url, 'medium', '已停用的旧课堂版假设：曾把居民消费支出占最终消费支出的 70.3% 当作“可随个人消费调整”的模型上限。课堂版现已取消全国差额回填，此参数不参与任何计算，只留作方法史记录。', { publisher: '国家统计局', table: '2023 年支出法 GDP 最终消费构成', accessedAt: '2026-12-15', sourceType: 'official-statistics', scope: '全国宏观最终消费支出：居民消费 493247.2 亿元 ÷ 最终消费 701360.6 亿元 = 70.3%；旧课堂估算的公开依据，现已停用，不是个人足迹的实测比例。' })
   };
 
+  const fjPrimaryMeta = { publisher: '福建省统计局、国家统计局福建调查总队', table: '《福建统计年鉴 2011》3-1、6-10 及 2010 年福建能源平衡表（实物量）', accessedAt: '2026-12-18', sourceType: 'official-statistics', scope: '福建 2010 年省级统计原表；用户提供 xls 已归档 docs/research/statistical-yearbook-tables/' };
+  P('province.fujian.2010.population', 36930000, '人', 2010, '《福建统计年鉴 2011》3-1', 'https://tjj.fujian.gov.cn/tongjinianjian/dz2011/cn/html/0301.htm', 'high', '2010 年末常住人口。', fjPrimaryMeta);
+  P('province.fujian.2010.energy.rawcoal_terminal', 31631900, 't', 2010, '《福建统计年鉴 2011》6-13 福建能源平衡表（实物量）2010 四.终端消费量', 'https://tjj.fujian.gov.cn/tongjinianjian/dz2011/', 'high', '原煤终端消费量 3163.19 万吨。', fjPrimaryMeta);
+  P('province.fujian.2010.energy.coke_terminal', 6845400, 't', 2010, '《福建统计年鉴 2011》6-13 福建能源平衡表（实物量）2010 四.终端消费量', 'https://tjj.fujian.gov.cn/tongjinianjian/dz2011/', 'high', '焦炭终端消费量 684.54 万吨。', fjPrimaryMeta);
+  P('province.fujian.2010.energy.electricity_terminal', 123309000000, 'kWh', 2010, '《福建统计年鉴 2011》6-13 福建能源平衡表（实物量）2010 四.终端消费量', 'https://tjj.fujian.gov.cn/tongjinianjian/dz2011/', 'high', '电力终端消费量 1233.09 亿千瓦时。', fjPrimaryMeta);
+
   const get = (id) => registry[id] || null;
   const value = (id) => { const e = registry[id]; return e ? e.value : null; };
   const list = () => allList.slice();
