@@ -7,6 +7,11 @@
   const scaleOf = (o) => (o && o.eqfScale != null ? L.reqPos(o.eqfScale, 'eqfScale') : 1);
   const eqfOf = (o, land) => { const value = P.eqf((o && o.eqfSet) || 'nfa-2026-derived', land); return value === null ? null : value * scaleOf(o); };
   const bcFactor = (yfSet, o, land) => {
+    if (o && o.bcFactorOverrides) {
+      const value = o.bcFactorOverrides[land];
+      if (!L.isNum(value) || value <= 0) throw new Error(`同年账户综合承载力系数缺少 ${land}`);
+      return value * scaleOf(o);
+    }
     const yf = P.yf(yfSet, land); if (yf === null) throw new Error(`产量因子集 ${yfSet} 缺少 ${land}`);
     if (yfSet === 'account-gha-per-ha') return yf * scaleOf(o);
     const eqf = eqfOf(o, land === 'built' ? 'crop' : land);

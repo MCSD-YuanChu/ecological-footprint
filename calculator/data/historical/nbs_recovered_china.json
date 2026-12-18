@@ -1,0 +1,3252 @@
+{
+  "schemaVersion": "ef-historical-coverage/v1",
+  "datasetId": "nbs-recovered-china",
+  "kind": "coverage-only",
+  "coverage": "partial",
+  "sources": {
+    "balance-1999en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/YB1999e/g03e.htm",
+      "title": "7-3 OVERALL ENERGY BALANCE",
+      "sha256": "4c1990419ddcf64741145cea992cac79f2e0096c18e9b8b6f9e92d97699800da"
+    },
+    "balance-2000": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/zgnj/2000/G03c.htm",
+      "title": "7-3 综合能源平衡表",
+      "sha256": "146598a162dd45eacbb20ed0f5eabe3d0736e647722cdaa35731cadf0eef67fb"
+    },
+    "balance-2001": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2001c/g0703c.htm",
+      "title": "7-3 综合能源平衡表",
+      "sha256": "ab3a8c01db5b80d4384ba3bd4379a151f61dfdcccfd78807034f9992be20df2f"
+    },
+    "balance-2002en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/YB2002e/htm/G0703e.htm",
+      "title": "7-3 Overall Energy Balance Sheet",
+      "sha256": "031c65d4b953db3fda8f7a8562af22a77d4c241f721cb78b784ee5402300c44a"
+    },
+    "balance-2004en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/yb2004-e/html/G0703ae.htm",
+      "title": "7-3 Overall Energy Balance Sheet",
+      "sha256": "863a570a7dca0be94cf3300111d36189a8cb12babb0e87247b285387e4d53084"
+    },
+    "balance-2005en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2005/html/G0703e.htm",
+      "title": "7-3 Overall Energy Balance Sheet",
+      "sha256": "4752eb75f5645c9cd4ff531e73b6c17869a6fe39778ced8c0de226b938d9d00d"
+    },
+    "balance-2006en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2006/html/G0703e.htm",
+      "title": "7-3 Overall Energy Balance Sheet",
+      "sha256": "fd1a8c340f099adc0a0220f27ea8c1daef23f828215d6ae701b1a721ed026e33"
+    },
+    "balance-2007en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2007/html/G0703e.htm",
+      "title": "7-3 Overall Energy Balance Sheet",
+      "sha256": "99dfd4cf38589492781e778e5cd8a16153c0334e1d800ede6b659c9201a1c462"
+    },
+    "balance-2008en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2008/html/G0603e.htm",
+      "title": "6-3 Overall Energy Balance Sheet",
+      "sha256": "f56ab807596a1b38e0de8b47254b5b7c90865a41fec2c8b00c01c711aa3e46b3"
+    },
+    "balance-2011en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2011/html/G0703e.htm",
+      "title": "7-3 Overall Energy Balance Sheet",
+      "sha256": "310668e7fe81be1aeeedda51b06e82acf9bf6fe4d018c1f1072c3b0cc367795f"
+    },
+    "balance-2012en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2012/html/G0703e.htm",
+      "title": "7-3 Overall Energy Balance Sheet",
+      "sha256": "0f466e84a37dd0cacf62b813e8d5cb9b609ab5c27d540ba1bf5a36892278e4c5"
+    },
+    "balance-2013en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2013/html/Z0803E.xls",
+      "title": "8-3 Overall Energy Balance Sheet",
+      "sha256": "d63b924407d703c000650cdbe430d39b7880f5b00f872d5fc32fe71e54bf5a5b"
+    },
+    "balance-2014": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2014/zk/html/Z0903C.jpg",
+      "title": "9-3 综合能源平衡表",
+      "sha256": "473a4a52242b0f64fcbe07f3fa501336e74e3c097db207649cb1373146c80f71"
+    },
+    "coal-2000": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/zgnj/2000/G05c.htm",
+      "title": "7-5 煤炭平衡表",
+      "sha256": "cc854b8e1c0c7eb3926e03927244dc96e9883e7c394d19af98b733ed54122f9d"
+    },
+    "coal-2001": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2001c/g0705c.htm",
+      "title": "7-5 煤炭平衡表",
+      "sha256": "f5d46ac8ca3c8027806e81f5d4cfcb8e8a9631a7ee5ad75ee77e7f00ae92ed51"
+    },
+    "coal-2002en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/YB2002e/htm/G0705e.htm",
+      "title": "7-5 Coal Balance Sheet",
+      "sha256": "adfe900e33362a8f73842f64e14abf5008f676c70addb3075a35bcbdbed4398c"
+    },
+    "coal-2005en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2005/html/G0705e.htm",
+      "title": "7-5 Coal Balance Sheet",
+      "sha256": "dc73be6a46dc6746a1110e4832795e4ccffb4269014e38ede78a78b1cb76fc62"
+    },
+    "coal-2006en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2006/html/G0705e.htm",
+      "title": "7-5 Coal Balance Sheet",
+      "sha256": "76f36c28ad89f172294472139a1b0a1ac4c1430d2b10fc1a296cce2d29253644"
+    },
+    "coal-2007en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2007/html/G0705e.htm",
+      "title": "7-5 Coal Balance Sheet",
+      "sha256": "499422d586026ecc8c50ad00175d03b3651ce50e7e9f105f624cf664fd7ae5fb"
+    },
+    "coal-2008en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2008/html/G0605e.htm",
+      "title": "6-5 Coal Balance Sheet",
+      "sha256": "606f09f1d3aea781730ca265c72862207bafeebf7d7ff73810481908957c95a5"
+    },
+    "coal-2011en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2011/html/G0705e.htm",
+      "title": "7-5 Coal Balance Sheet",
+      "sha256": "dccb4cd728d1ed51185a72ea8ddb46ef011dab847c02ea13e795817dd7a60af7"
+    },
+    "coal-2012en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2012/html/G0705e.htm",
+      "title": "7-5 Coal Balance Sheet",
+      "sha256": "ad1edba41e390c2448b9a95194cd403beb11e8c38cc26c10ffeacbe8c232984f"
+    },
+    "coal-2014": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2014/zk/html/Z0905C.jpg",
+      "title": "9-5 煤炭平衡表",
+      "sha256": "538d1700656cd22f1303efd1ec9ef05b03f5c477fbc269818a27bff47e7d991a"
+    },
+    "cons-2000": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/zgnj/2000/C16c.htm",
+      "title": "3-16 居民消费水平",
+      "sha256": "9740774bad2d6d089c5e58b33b6f35d382d87da4749be315a7cdb52989d6aa8b"
+    },
+    "cons-2001": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2001c/c0316c.htm",
+      "title": "3-16 居民消费水平",
+      "sha256": "2d89e703e95b7ab3d6e3a5ef000aa23e00162f3b2d0f0658446d4fe45f83627a"
+    },
+    "cons-2002en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/YB2002e/htm/C0316e.htm",
+      "title": "3-16 Household Consumption",
+      "sha256": "fd3e76e16f27b25eb0d1afc73ac42563c39188e1a34a9c1903bdfeb719146b6b"
+    },
+    "cons-2005en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2005/html/C0318e.htm",
+      "title": "3-18 Household Consumption Expenditure",
+      "sha256": "cdab50c27ac8c8ad081190e61b98ef748d22c920d6658bdc1a236fe9637c4da6"
+    },
+    "cons-2006en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2006/html/C0317e.htm",
+      "title": "3-17 Household Consumption Expenditure",
+      "sha256": "60ec2fb57b798e7a9e4639f279a3c343a20ffa4b2a1dfe1335057d353edfeb46"
+    },
+    "cons-2007en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2007/html/C0322e.htm",
+      "title": "3-22 Household Consumption Expenditure",
+      "sha256": "1b8fd8905f9eb8648938fe1968e13b1cecf67efd399b60d95cf2f40b8caee27d"
+    },
+    "cons-2008en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2008/html/C0224e.htm",
+      "title": "2-24 Household Consumption Expenditure",
+      "sha256": "d733dcc6a7a83f2bb631731835c2227559fa47be569d93c677afbfd9c4538092"
+    },
+    "cons-2011en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2011/html/C0224e.htm",
+      "title": "2-24 Household Consumption Expenditure",
+      "sha256": "b5b01228ce950c2b01f034148f1769a095e0446280d6a5930ad718233aed062e"
+    },
+    "cons-2012en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2012/html/C0224e.htm",
+      "title": "2-24 Household Consumption Expenditure",
+      "sha256": "e9c0770d10b37c70ef9752d18f6e84e126ee9bf3cfadd4bcbe348cf9a626cb01"
+    },
+    "cons-2014": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2014/zk/html/Z0323C.jpg",
+      "title": "3-23 居民消费水平",
+      "sha256": "ba3d666fdaf3cea0d646f12ed44d0bc863cf6efcd4092364617aca505cd60d79"
+    },
+    "electric-2000": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/zgnj/2000/G06c.htm",
+      "title": "7-6 电力平衡表",
+      "sha256": "8c70ac71e90a21e6adcb5bdf9619cd7fd19fed561a1e84637bf108cda45a658e"
+    },
+    "electric-2001": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2001c/g0706c.htm",
+      "title": "7-6 电力平衡表",
+      "sha256": "1bedda9dba789e44340f33344a5af3d003f5e4446449dda5cfbdfc77d2268851"
+    },
+    "electric-2002en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/YB2002e/htm/G0706e.htm",
+      "title": "7-6 Electricity Balance Sheet",
+      "sha256": "99f508aa2dff70659220a21189b05b3e451d2a633bad4c83f99cf121c3179ded"
+    },
+    "electric-2005en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2005/html/G0706e.htm",
+      "title": "7-6 Electricity Balance Sheet",
+      "sha256": "62a5e6a3137bae94082f8661999874542a89c6cf5d43b1524d7ac1dfcdd4148f"
+    },
+    "electric-2006en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2006/html/G0706e.htm",
+      "title": "7-6 Electricity Balance Sheet",
+      "sha256": "08d434cc24b6d4222750dd39bb53f73510762002e8345cc492b430481b252d8f"
+    },
+    "electric-2007en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2007/html/G0706e.htm",
+      "title": "7-6 Electricity Balance Sheet",
+      "sha256": "e44724b680c8529f2f8ae63102a52e4a667e310018ab539c112c18e1eeb607e4"
+    },
+    "electric-2008en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2008/html/G0606e.htm",
+      "title": "6-6 Electricity Balance Sheet",
+      "sha256": "ce3c42f651232549600c825979ce14f2ce971968a0b64ace8fa873a203a5d6c1"
+    },
+    "electric-2011en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2011/html/G0706e.htm",
+      "title": "7-6 Electricity Balance Sheet",
+      "sha256": "a76a9774767ae41a35c81c5fd73615695526d0b4d9b8577e8a8bc6733e3f05e7"
+    },
+    "electric-2012en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2012/html/G0706e.htm",
+      "title": "7-6 Electricity Balance Sheet",
+      "sha256": "46139990c98d82a8f81f31c3ed927d782fd60d25c3bdce14d9c33c1a6a4b6d40"
+    },
+    "electric-2014": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2014/zk/html/Z0906C.jpg",
+      "title": "9-6 电力平衡表",
+      "sha256": "16c72b9baebf15c6356e3081896f66ab5e357b242bdc1d4311e6d0392e9296bc"
+    },
+    "energyuse-2000": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/zgnj/2000/G02c.htm",
+      "title": "7-2 能源消费总量及构成",
+      "sha256": "93eb2f61d3c7a0b86d2fcdc33aa22b3ded488694bb20caf816b10892dc703785"
+    },
+    "energyuse-2001": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2001c/g0702c.htm",
+      "title": "7-2 能源消费总量及构成",
+      "sha256": "b13c4552749988c88afb9fc1e02a227d4f30c8126278e6ad3b9278a86bf0a63b"
+    },
+    "energyuse-2002en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/YB2002e/htm/G0702e.htm",
+      "title": "7-2 Total Consumption of Energy and Its Composition",
+      "sha256": "c754d2922d041fe872be567b0b4e1b23351e1b0e41e5041754cc0fd84a98b5fd"
+    },
+    "energyuse-2005en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2005/html/G0702e.htm",
+      "title": "7-2 Total Consumption of Energy and Its Composition",
+      "sha256": "3ed8bde723c8a179b4eba36bbf98386995a6b01b679fefacc3cf097a20b6d0a3"
+    },
+    "energyuse-2006en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2006/html/G0702e.htm",
+      "title": "7-2 Total Consumption of Energy and Its Composition",
+      "sha256": "631f8b20d6a2ed93de7d11c617b4f615bcb6a3be13b46ca877d19517ee79fdfc"
+    },
+    "energyuse-2007en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2007/html/G0702e.htm",
+      "title": "7-2 Total Consumption of Energy and Its Composition",
+      "sha256": "9936fa3bb3c76bc5ebc8e2cc34cc214676866cd0e4c11f7b4eba75119bf0dc32"
+    },
+    "energyuse-2008en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2008/html/G0602e.htm",
+      "title": "6-2 Total Consumption of Energy and Its Composition",
+      "sha256": "bb08668cd82866ee0e52a1b0ceff62e789c05b4fb951ffd659ccb3d029042de1"
+    },
+    "energyuse-2011en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2011/html/G0702e.htm",
+      "title": "7-2 Total Consumption of Energy and Its Composition",
+      "sha256": "9739453edc16f0f4bd8edf6b3744b518cf57f84a36a297ce1750097254a08a0f"
+    },
+    "energyuse-2012en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2012/html/G0702e.htm",
+      "title": "7-2 Total Consumption of Energy and Its Composition",
+      "sha256": "9792e815ac9e759ccfa71f7b8bcd928c0eea486ba22928c6dd3d8e746cb89ca7"
+    },
+    "energyuse-2014": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2014/zk/html/Z0902C.jpg",
+      "title": "9-2 能源消费总量及构成",
+      "sha256": "fa9b77b71e118e40b5b2dc784eeaea13e0594003b79541a13d35bb9af5aec022"
+    },
+    "gdp-2000": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/zgnj/2000/C01c.htm",
+      "title": "3-1 国内生产总值",
+      "sha256": "9d88285128924a1af5902831a90e0ca9c50d9f7a5714b8667ac0663470b1c615"
+    },
+    "gdp-2001": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2001c/c0301c.htm",
+      "title": "3-1 国内生产总值",
+      "sha256": "7f6051fabb264f942e267ea810668dc0f317544bc7426d60f54ae64fddf1bad7"
+    },
+    "gdp-2002en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/YB2002e/htm/C0301e.htm",
+      "title": "3-1 Gross Domestic Product",
+      "sha256": "04c8a0d78afd76a305d96b611b2899bb5714757227d56fa20977dbbbeaf9b65d"
+    },
+    "gdp-2005en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2005/html/C0301e.htm",
+      "title": "3-1 Gross Domestic Product",
+      "sha256": "c56edc8d4a50387eac9e25597c32abec31bfacf8e78356c0fd83a723551ed636"
+    },
+    "gdp-2006en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2006/html/C0301e.htm",
+      "title": "3-1 Gross Domestic Product",
+      "sha256": "529132eb663918839f0f50677c1a9404bb17a89a1d6db697e3cf7e05cd863336"
+    },
+    "gdp-2007en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2007/html/C0301e.htm",
+      "title": "3-1 Gross Domestic Product",
+      "sha256": "00afb614390773dc2ecfdca64f55224f093898fc41a6e99d5348acdd7ae3340a"
+    },
+    "gdp-2008en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2008/html/C0201e.htm",
+      "title": "2-1 Gross Domestic Product",
+      "sha256": "8f638e59e641e94c5627caed95711e62a06b8b5cd28ee5634d2243afd056834d"
+    },
+    "gdp-2009en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2009/html/C0201e.htm",
+      "title": "2-1 Gross Domestic Product",
+      "sha256": "5901f553ad33b6c17de0f1b4faa0820221f802ad52e0e43a3178b999112af182"
+    },
+    "gdp-2011en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2011/html/C0201e.htm",
+      "title": "2-1 Gross Domestic Product",
+      "sha256": "5a2661331f28535647d9ecc72ae31db41c7ba773d52eb4c26ceadd96811872bd"
+    },
+    "gdp-2012en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2012/html/C0201e.htm",
+      "title": "2-1 Gross Domestic Product",
+      "sha256": "75a74cb071e162eaa9625efd8631e6c3ec3a53e0ec37414e0c41f3408462001e"
+    },
+    "gdp-2014": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2014/zk/html/Z0301C.jpg",
+      "title": "3-1 国内生产总值",
+      "sha256": "a10529a976eede4cacc1b118dee2152d02c69f7f872d70b9a0d70b140513bb43"
+    },
+    "oil-2000": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/zgnj/2000/G04c.htm",
+      "title": "7-4 石油平衡表",
+      "sha256": "69d8291bd282826f04fe052ba302001bbb6e3f4850db8a3666db1be41a17bf4c"
+    },
+    "oil-2001": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2001c/g0704c.htm",
+      "title": "7-4 石油平衡表",
+      "sha256": "5adc314533cbb59f05b068b55ae5a2211211ed175d24cd256844b20ce55522ae"
+    },
+    "oil-2002en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/YB2002e/htm/G0704e.htm",
+      "title": "7-4 Petroleum Balance Sheet",
+      "sha256": "4317288e15c88b6ea91e6fd158d9f9dcdc9e820fb3d1d657d700fa61d6d965bd"
+    },
+    "oil-2005en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2005/html/G0704e.htm",
+      "title": "7-4 Petroleum Balance Sheet",
+      "sha256": "d6180e48c0413d4dc1016616139cf27664bb89e49eb247b301db6275eda3e262"
+    },
+    "oil-2006en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2006/html/G0704e.htm",
+      "title": "7-4 Petroleum Balance Sheet",
+      "sha256": "b9e66e7d11db01c9b632808e99c6360aaa4c597a3d1c8ac5a6d9f828f2e5628f"
+    },
+    "oil-2007en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2007/html/G0704e.htm",
+      "title": "7-4 Petroleum Balance Sheet",
+      "sha256": "6d54ac087aaa3bfe2d05d4a9f455fabb7ffaed2a09ca7443291e2cbc5ffc6392"
+    },
+    "oil-2008en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2008/html/G0604e.htm",
+      "title": "6-4 Petroleum Balance Sheet",
+      "sha256": "6d0b113915a9e9258ed4dbac74d0d7aecbc531ad85806338906cbf0f22719ba1"
+    },
+    "oil-2011en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2011/html/G0704e.htm",
+      "title": "7-4 Petroleum Balance Sheet",
+      "sha256": "a09342eb86187207d78da9dac7b6490e228605fffe060ea02c7d03c0337421fe"
+    },
+    "oil-2012en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2012/html/G0704e.htm",
+      "title": "7-4 Petroleum Balance Sheet",
+      "sha256": "b30f42db9864ef641091c16d6bb7c7d6e0ceae7f3f2a38881988899869bf0fa4"
+    },
+    "oil-2014": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2014/zk/html/Z0904C.jpg",
+      "title": "9-4 石油平衡表",
+      "sha256": "3bfd758215775d1611d0ed312f6eddece5a80ee1fb4d0f0b2f68aac6a60b5509"
+    },
+    "pop-2000": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/zgnj/2000/D01c.htm",
+      "title": "4-1 人口数及构成",
+      "sha256": "2c2d8b5c7c35c8159148a93f7904075874848d6e165066116f302794a2e7fa76"
+    },
+    "pop-2001": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2001c/d0401c.htm",
+      "title": "4-1 人口数及构成",
+      "sha256": "9163d54cad63d1cd518c0f55112539e48096d3c8173e305d1168597243f51c03"
+    },
+    "pop-2002en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/YB2002e/htm/D0401e.htm",
+      "title": "4-1 Population and Its Composition",
+      "sha256": "e2e18d6844c5dbe4b47816e2c1eeb398e870a9635aeb446780ab1c9b8eea7325"
+    },
+    "pop-2005en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2005/html/D0401e.htm",
+      "title": "4-1 Population and Its Composition",
+      "sha256": "91453516e4197dc55ea2fe939fb46a23eff144399ff91973639cca69ee556d37"
+    },
+    "pop-2006en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2006/html/D0401e.htm",
+      "title": "4-1 Population and Its Composition",
+      "sha256": "e4301ef78558f0d0273a34fc2695828a4eeced4d78d708a41b725eafe001a441"
+    },
+    "pop-2007en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2007/html/D0401e.htm",
+      "title": "4-1 Population and Its Composition",
+      "sha256": "2dcc2c33713637847f6028a7080b084bdfad6c9b89c80306a3f871611f652e52"
+    },
+    "pop-2008en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2008/html/D0301e.htm",
+      "title": "3-1 Population and Its Composition",
+      "sha256": "5ca3db4d351baec9a9b8e02bfe152b3403b744638817dd16b8d49ef2e7bb7668"
+    },
+    "pop-2011en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2011/html/D0301e.htm",
+      "title": "3-1 Population and Its Composition",
+      "sha256": "061bb5a91b497d4a4c143b91eae3fe02e9479744d774294d7d5d48750103d6a9"
+    },
+    "pop-2012en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2012/html/D0301e.htm",
+      "title": "3-1 Population and Its Composition",
+      "sha256": "5bb1108029f46e4c986f4d1e1773a6a9cb25d9aacadf4fe0341ec02b6b5e520d"
+    },
+    "production-2000": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/zgnj/2000/G01c.htm",
+      "title": "7-1 能源生产总量及构成",
+      "sha256": "be2ee610424a01f4ae96200bedcde26153022cd098630ada9b0325332679081c"
+    },
+    "production-2001": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2001c/g0701c.htm",
+      "title": "7-1 能源生产总量及构成",
+      "sha256": "50b3127e54bfa3bf79095ca98064da6c1242530234146b6503fde74f744432e8"
+    },
+    "production-2002en": {
+      "url": "https://www.stats.gov.cn/english/Statisticaldata/yearlydata/YB2002e/htm/G0701e.htm",
+      "title": "7-1 Total Production of Energy and Its Composition",
+      "sha256": "298d1c196d820f22c4ac7ebbf461a42177e4b5207c5a72a614bbe7eb16de8b78"
+    },
+    "production-2005en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2005/html/G0701e.htm",
+      "title": "7-1 Total Production of Energy and Its Composition",
+      "sha256": "d03b023098e1bae0ef37454986446e8f3ba09bcbe10c020cf8e67bde1f686459"
+    },
+    "production-2006en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2006/html/G0701e.htm",
+      "title": "7-1 Total Production of Energy and Its Composition",
+      "sha256": "7a4e50f5ca302472120f96f5e1cb07d30060dfff4f4963887f13a05658e4f107"
+    },
+    "production-2007en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2007/html/G0701e.htm",
+      "title": "7-1 Total Production of Energy and Its Composition",
+      "sha256": "90dc83ab5929d6a556c968b1763a643c44f9adf1822056133a8153fa3f8a589e"
+    },
+    "production-2008en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2008/html/G0601e.htm",
+      "title": "6-1 Total Production of Energy and Its Composition",
+      "sha256": "ec04a37a29844a5b44ee70e4adf5771dfc433a71807774f03c6b865f2c1d0c3c"
+    },
+    "production-2011en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2011/html/G0701e.htm",
+      "title": "7-1 Total Production of Energy and Its Composition",
+      "sha256": "97a7bf5c3613e04685db80621f2d5986129def2e0e569a96bcfeb8a38b287a5f"
+    },
+    "production-2012en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2012/html/G0701e.htm",
+      "title": "7-1 Total Production of Energy and Its Composition",
+      "sha256": "54b76b42af3ebf162af4ec7d17c6f7863e4e5e7b6a7bcb2126fab44ec872898c"
+    },
+    "production-2014": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2014/zk/html/Z0901C.jpg",
+      "title": "9-1 能源生产总量及构成",
+      "sha256": "bdf5c3169f2dfbe65e81e167b764b62639d0817624a3ab044b54fc6fee6bbfca"
+    },
+    "realgdp-2008en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2008/html/C0203e.htm",
+      "title": "2-3 Gross Domestic Product at Constant Prices",
+      "sha256": "ea5def5e1a7a505c73fde73ebb1367d8bceac10c63d0b07d76209bf3f832be75"
+    },
+    "realgdp-2009en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2009/html/C0203e.htm",
+      "title": "2-3 Gross Domestic Product at Constant Prices",
+      "sha256": "cc304b5605814e65d94cc3af450d31859fc373b73006837da0c96054504b04ba"
+    },
+    "realgdp-2011en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2011/html/C0203e.htm",
+      "title": "2-3 Gross Domestic Product at Constant Prices",
+      "sha256": "63097457f6963a30af42c12b0cf27958846df83bb41811f07714bec4a7c49bdb"
+    },
+    "realgdp-2012en": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2012/html/C0203e.htm",
+      "title": "2-3 Gross Domestic Product at Constant Prices",
+      "sha256": "e313f3b29e23bfdcdcbd4520ad9eb4789ed1ced862119f05cbc332cfe1b793b1"
+    },
+    "realgdp-2014": {
+      "url": "https://www.stats.gov.cn/sj/ndsj/2014/zk/html/Z0303C.jpg",
+      "title": "3-3 不变价国内生产总值",
+      "sha256": "b7c55f1be019cf3a3eea5c631ea3242deae20eff997fbda07f257c893767ca5b"
+    }
+  },
+  "tables": [
+    {
+      "source": "balance-1999en",
+      "indicator": "balance",
+      "editionYear": 1999,
+      "locator": "7-3 OVERALL ENERGY BALANCE",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1996,
+        1997
+      ]
+    },
+    {
+      "source": "balance-2000",
+      "indicator": "balance",
+      "editionYear": 2000,
+      "locator": "7-3 综合能源平衡表",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1997,
+        1998
+      ]
+    },
+    {
+      "source": "balance-2001",
+      "indicator": "balance",
+      "editionYear": 2001,
+      "locator": "7-3 综合能源平衡表",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1998,
+        1999
+      ]
+    },
+    {
+      "source": "balance-2002en",
+      "indicator": "balance",
+      "editionYear": 2002,
+      "locator": "7-3 Overall Energy Balance Sheet",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1999,
+        2000
+      ]
+    },
+    {
+      "source": "balance-2004en",
+      "indicator": "balance",
+      "editionYear": 2004,
+      "locator": "7-3 Overall Energy Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2001,
+        2002
+      ]
+    },
+    {
+      "source": "balance-2005en",
+      "indicator": "balance",
+      "editionYear": 2005,
+      "locator": "7-3 Overall Energy Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2002,
+        2003
+      ]
+    },
+    {
+      "source": "balance-2006en",
+      "indicator": "balance",
+      "editionYear": 2006,
+      "locator": "7-3 Overall Energy Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2003,
+        2004,
+        2005
+      ]
+    },
+    {
+      "source": "balance-2007en",
+      "indicator": "balance",
+      "editionYear": 2007,
+      "locator": "7-3 Overall Energy Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2004,
+        2005,
+        2006
+      ]
+    },
+    {
+      "source": "balance-2008en",
+      "indicator": "balance",
+      "editionYear": 2008,
+      "locator": "6-3 Overall Energy Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2006,
+        2007
+      ]
+    },
+    {
+      "source": "balance-2011en",
+      "indicator": "balance",
+      "editionYear": 2011,
+      "locator": "7-3 Overall Energy Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2009
+      ]
+    },
+    {
+      "source": "balance-2012en",
+      "indicator": "balance",
+      "editionYear": 2012,
+      "locator": "7-3 Overall Energy Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010
+      ]
+    },
+    {
+      "source": "balance-2013en",
+      "indicator": "balance",
+      "editionYear": 2013,
+      "locator": "8-3 Overall Energy Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2011
+      ]
+    },
+    {
+      "source": "balance-2014",
+      "indicator": "balance",
+      "editionYear": 2014,
+      "locator": "9-3 综合能源平衡表",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2011,
+        2012
+      ]
+    },
+    {
+      "source": "coal-2000",
+      "indicator": "coal",
+      "editionYear": 2000,
+      "locator": "7-5 煤炭平衡表",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1997,
+        1998
+      ]
+    },
+    {
+      "source": "coal-2001",
+      "indicator": "coal",
+      "editionYear": 2001,
+      "locator": "7-5 煤炭平衡表",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1998,
+        1999
+      ]
+    },
+    {
+      "source": "coal-2002en",
+      "indicator": "coal",
+      "editionYear": 2002,
+      "locator": "7-5 Coal Balance Sheet",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1999,
+        2000
+      ]
+    },
+    {
+      "source": "coal-2005en",
+      "indicator": "coal",
+      "editionYear": 2005,
+      "locator": "7-5 Coal Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2002,
+        2003
+      ]
+    },
+    {
+      "source": "coal-2006en",
+      "indicator": "coal",
+      "editionYear": 2006,
+      "locator": "7-5 Coal Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2003,
+        2004,
+        2005
+      ]
+    },
+    {
+      "source": "coal-2007en",
+      "indicator": "coal",
+      "editionYear": 2007,
+      "locator": "7-5 Coal Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2004,
+        2005,
+        2006
+      ]
+    },
+    {
+      "source": "coal-2008en",
+      "indicator": "coal",
+      "editionYear": 2008,
+      "locator": "6-5 Coal Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2006,
+        2007
+      ]
+    },
+    {
+      "source": "coal-2011en",
+      "indicator": "coal",
+      "editionYear": 2011,
+      "locator": "7-5 Coal Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2009
+      ]
+    },
+    {
+      "source": "coal-2012en",
+      "indicator": "coal",
+      "editionYear": 2012,
+      "locator": "7-5 Coal Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010
+      ]
+    },
+    {
+      "source": "coal-2014",
+      "indicator": "coal",
+      "editionYear": 2014,
+      "locator": "9-5 煤炭平衡表",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2011,
+        2012
+      ]
+    },
+    {
+      "source": "cons-2000",
+      "indicator": "cons",
+      "editionYear": 2000,
+      "locator": "3-16 居民消费水平",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999
+      ]
+    },
+    {
+      "source": "cons-2001",
+      "indicator": "cons",
+      "editionYear": 2001,
+      "locator": "3-16 居民消费水平",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000
+      ]
+    },
+    {
+      "source": "cons-2002en",
+      "indicator": "cons",
+      "editionYear": 2002,
+      "locator": "3-16 Household Consumption",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001
+      ]
+    },
+    {
+      "source": "cons-2005en",
+      "indicator": "cons",
+      "editionYear": 2005,
+      "locator": "3-18 Household Consumption Expenditure",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1989,
+        1990,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004
+      ]
+    },
+    {
+      "source": "cons-2006en",
+      "indicator": "cons",
+      "editionYear": 2006,
+      "locator": "3-17 Household Consumption Expenditure",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005
+      ]
+    },
+    {
+      "source": "cons-2007en",
+      "indicator": "cons",
+      "editionYear": 2007,
+      "locator": "3-22 Household Consumption Expenditure",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006
+      ]
+    },
+    {
+      "source": "cons-2008en",
+      "indicator": "cons",
+      "editionYear": 2008,
+      "locator": "2-24 Household Consumption Expenditure",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007
+      ]
+    },
+    {
+      "source": "cons-2011en",
+      "indicator": "cons",
+      "editionYear": 2011,
+      "locator": "2-24 Household Consumption Expenditure",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010
+      ]
+    },
+    {
+      "source": "cons-2012en",
+      "indicator": "cons",
+      "editionYear": 2012,
+      "locator": "2-24 Household Consumption Expenditure",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011
+      ]
+    },
+    {
+      "source": "cons-2014",
+      "indicator": "cons",
+      "editionYear": 2014,
+      "locator": "3-23 居民消费水平",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1995,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013
+      ]
+    },
+    {
+      "source": "electric-2000",
+      "indicator": "electric",
+      "editionYear": 2000,
+      "locator": "7-6 电力平衡表",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1997,
+        1998
+      ]
+    },
+    {
+      "source": "electric-2001",
+      "indicator": "electric",
+      "editionYear": 2001,
+      "locator": "7-6 电力平衡表",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1998,
+        1999
+      ]
+    },
+    {
+      "source": "electric-2002en",
+      "indicator": "electric",
+      "editionYear": 2002,
+      "locator": "7-6 Electricity Balance Sheet",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1999,
+        2000
+      ]
+    },
+    {
+      "source": "electric-2005en",
+      "indicator": "electric",
+      "editionYear": 2005,
+      "locator": "7-6 Electricity Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2002,
+        2003
+      ]
+    },
+    {
+      "source": "electric-2006en",
+      "indicator": "electric",
+      "editionYear": 2006,
+      "locator": "7-6 Electricity Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2003,
+        2004,
+        2005
+      ]
+    },
+    {
+      "source": "electric-2007en",
+      "indicator": "electric",
+      "editionYear": 2007,
+      "locator": "7-6 Electricity Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2004,
+        2005,
+        2006
+      ]
+    },
+    {
+      "source": "electric-2008en",
+      "indicator": "electric",
+      "editionYear": 2008,
+      "locator": "6-6 Electricity Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2006,
+        2007
+      ]
+    },
+    {
+      "source": "electric-2011en",
+      "indicator": "electric",
+      "editionYear": 2011,
+      "locator": "7-6 Electricity Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2009
+      ]
+    },
+    {
+      "source": "electric-2012en",
+      "indicator": "electric",
+      "editionYear": 2012,
+      "locator": "7-6 Electricity Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010
+      ]
+    },
+    {
+      "source": "electric-2014",
+      "indicator": "electric",
+      "editionYear": 2014,
+      "locator": "9-6 电力平衡表",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2011,
+        2012
+      ]
+    },
+    {
+      "source": "energyuse-2000",
+      "indicator": "energyuse",
+      "editionYear": 2000,
+      "locator": "7-2 能源消费总量及构成",
+      "dataYears": [
+        1957,
+        1962,
+        1965,
+        1970,
+        1975,
+        1978,
+        1980,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999
+      ]
+    },
+    {
+      "source": "energyuse-2001",
+      "indicator": "energyuse",
+      "editionYear": 2001,
+      "locator": "7-2 能源消费总量及构成",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000
+      ]
+    },
+    {
+      "source": "energyuse-2002en",
+      "indicator": "energyuse",
+      "editionYear": 2002,
+      "locator": "7-2 Total Consumption of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001
+      ]
+    },
+    {
+      "source": "energyuse-2005en",
+      "indicator": "energyuse",
+      "editionYear": 2005,
+      "locator": "7-2 Total Consumption of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004
+      ]
+    },
+    {
+      "source": "energyuse-2006en",
+      "indicator": "energyuse",
+      "editionYear": 2006,
+      "locator": "7-2 Total Consumption of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005
+      ]
+    },
+    {
+      "source": "energyuse-2007en",
+      "indicator": "energyuse",
+      "editionYear": 2007,
+      "locator": "7-2 Total Consumption of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006
+      ]
+    },
+    {
+      "source": "energyuse-2008en",
+      "indicator": "energyuse",
+      "editionYear": 2008,
+      "locator": "6-2 Total Consumption of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007
+      ]
+    },
+    {
+      "source": "energyuse-2011en",
+      "indicator": "energyuse",
+      "editionYear": 2011,
+      "locator": "7-2 Total Consumption of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010
+      ]
+    },
+    {
+      "source": "energyuse-2012en",
+      "indicator": "energyuse",
+      "editionYear": 2012,
+      "locator": "7-2 Total Consumption of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011
+      ]
+    },
+    {
+      "source": "energyuse-2014",
+      "indicator": "energyuse",
+      "editionYear": 2014,
+      "locator": "9-2 能源消费总量及构成",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013
+      ]
+    },
+    {
+      "source": "gdp-2000",
+      "indicator": "gdp",
+      "editionYear": 2000,
+      "locator": "3-1 国内生产总值",
+      "dataYears": [
+        1952,
+        1953,
+        1954,
+        1955,
+        1956,
+        1957,
+        1958,
+        1959,
+        1960,
+        1961,
+        1962,
+        1963,
+        1964,
+        1965,
+        1966,
+        1967,
+        1968,
+        1969,
+        1970,
+        1971,
+        1972,
+        1973,
+        1974,
+        1975,
+        1976,
+        1977,
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999
+      ]
+    },
+    {
+      "source": "gdp-2001",
+      "indicator": "gdp",
+      "editionYear": 2001,
+      "locator": "3-1 国内生产总值",
+      "dataYears": [
+        1952,
+        1953,
+        1954,
+        1955,
+        1956,
+        1957,
+        1958,
+        1959,
+        1960,
+        1961,
+        1962,
+        1963,
+        1964,
+        1965,
+        1966,
+        1967,
+        1968,
+        1969,
+        1970,
+        1971,
+        1972,
+        1973,
+        1974,
+        1975,
+        1976,
+        1977,
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000
+      ]
+    },
+    {
+      "source": "gdp-2002en",
+      "indicator": "gdp",
+      "editionYear": 2002,
+      "locator": "3-1 Gross Domestic Product",
+      "dataYears": [
+        1952,
+        1953,
+        1954,
+        1955,
+        1956,
+        1957,
+        1958,
+        1959,
+        1960,
+        1961,
+        1962,
+        1963,
+        1964,
+        1965,
+        1966,
+        1967,
+        1968,
+        1969,
+        1970,
+        1971,
+        1972,
+        1973,
+        1974,
+        1975,
+        1976,
+        1977,
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001
+      ]
+    },
+    {
+      "source": "gdp-2005en",
+      "indicator": "gdp",
+      "editionYear": 2005,
+      "locator": "3-1 Gross Domestic Product",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004
+      ]
+    },
+    {
+      "source": "gdp-2006en",
+      "indicator": "gdp",
+      "editionYear": 2006,
+      "locator": "3-1 Gross Domestic Product",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005
+      ]
+    },
+    {
+      "source": "gdp-2007en",
+      "indicator": "gdp",
+      "editionYear": 2007,
+      "locator": "3-1 Gross Domestic Product",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006
+      ]
+    },
+    {
+      "source": "gdp-2008en",
+      "indicator": "gdp",
+      "editionYear": 2008,
+      "locator": "2-1 Gross Domestic Product",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007
+      ]
+    },
+    {
+      "source": "gdp-2009en",
+      "indicator": "gdp",
+      "editionYear": 2009,
+      "locator": "2-1 Gross Domestic Product",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008
+      ]
+    },
+    {
+      "source": "gdp-2011en",
+      "indicator": "gdp",
+      "editionYear": 2011,
+      "locator": "2-1 Gross Domestic Product",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010
+      ]
+    },
+    {
+      "source": "gdp-2012en",
+      "indicator": "gdp",
+      "editionYear": 2012,
+      "locator": "2-1 Gross Domestic Product",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011
+      ]
+    },
+    {
+      "source": "gdp-2014",
+      "indicator": "gdp",
+      "editionYear": 2014,
+      "locator": "3-1 国内生产总值",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013
+      ]
+    },
+    {
+      "source": "oil-2000",
+      "indicator": "oil",
+      "editionYear": 2000,
+      "locator": "7-4 石油平衡表",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1997,
+        1998
+      ]
+    },
+    {
+      "source": "oil-2001",
+      "indicator": "oil",
+      "editionYear": 2001,
+      "locator": "7-4 石油平衡表",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1998,
+        1999
+      ]
+    },
+    {
+      "source": "oil-2002en",
+      "indicator": "oil",
+      "editionYear": 2002,
+      "locator": "7-4 Petroleum Balance Sheet",
+      "dataYears": [
+        1985,
+        1990,
+        1995,
+        1999,
+        2000
+      ]
+    },
+    {
+      "source": "oil-2005en",
+      "indicator": "oil",
+      "editionYear": 2005,
+      "locator": "7-4 Petroleum Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2002,
+        2003
+      ]
+    },
+    {
+      "source": "oil-2006en",
+      "indicator": "oil",
+      "editionYear": 2006,
+      "locator": "7-4 Petroleum Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2003,
+        2004,
+        2005
+      ]
+    },
+    {
+      "source": "oil-2007en",
+      "indicator": "oil",
+      "editionYear": 2007,
+      "locator": "7-4 Petroleum Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2004,
+        2005,
+        2006
+      ]
+    },
+    {
+      "source": "oil-2008en",
+      "indicator": "oil",
+      "editionYear": 2008,
+      "locator": "6-4 Petroleum Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2006,
+        2007
+      ]
+    },
+    {
+      "source": "oil-2011en",
+      "indicator": "oil",
+      "editionYear": 2011,
+      "locator": "7-4 Petroleum Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2009
+      ]
+    },
+    {
+      "source": "oil-2012en",
+      "indicator": "oil",
+      "editionYear": 2012,
+      "locator": "7-4 Petroleum Balance Sheet",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010
+      ]
+    },
+    {
+      "source": "oil-2014",
+      "indicator": "oil",
+      "editionYear": 2014,
+      "locator": "9-4 石油平衡表",
+      "dataYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2011,
+        2012
+      ]
+    },
+    {
+      "source": "pop-2000",
+      "indicator": "pop",
+      "editionYear": 2000,
+      "locator": "4-1 人口数及构成",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999
+      ]
+    },
+    {
+      "source": "pop-2001",
+      "indicator": "pop",
+      "editionYear": 2001,
+      "locator": "4-1 人口数及构成",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000
+      ]
+    },
+    {
+      "source": "pop-2002en",
+      "indicator": "pop",
+      "editionYear": 2002,
+      "locator": "4-1 Population and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001
+      ]
+    },
+    {
+      "source": "pop-2005en",
+      "indicator": "pop",
+      "editionYear": 2005,
+      "locator": "4-1 Population and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004
+      ]
+    },
+    {
+      "source": "pop-2006en",
+      "indicator": "pop",
+      "editionYear": 2006,
+      "locator": "4-1 Population and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005
+      ]
+    },
+    {
+      "source": "pop-2007en",
+      "indicator": "pop",
+      "editionYear": 2007,
+      "locator": "4-1 Population and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006
+      ]
+    },
+    {
+      "source": "pop-2008en",
+      "indicator": "pop",
+      "editionYear": 2008,
+      "locator": "3-1 Population and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007
+      ]
+    },
+    {
+      "source": "pop-2011en",
+      "indicator": "pop",
+      "editionYear": 2011,
+      "locator": "3-1 Population and Its Composition",
+      "dataYears": [
+        1949,
+        1950,
+        1951,
+        1955,
+        1960,
+        1965,
+        1970,
+        1971,
+        1972,
+        1973,
+        1974,
+        1975,
+        1976,
+        1977,
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010
+      ]
+    },
+    {
+      "source": "pop-2012en",
+      "indicator": "pop",
+      "editionYear": 2012,
+      "locator": "3-1 Population and Its Composition",
+      "dataYears": [
+        1949,
+        1950,
+        1951,
+        1955,
+        1960,
+        1965,
+        1970,
+        1971,
+        1972,
+        1973,
+        1974,
+        1975,
+        1976,
+        1977,
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011
+      ]
+    },
+    {
+      "source": "production-2000",
+      "indicator": "production",
+      "editionYear": 2000,
+      "locator": "7-1 能源生产总量及构成",
+      "dataYears": [
+        1952,
+        1957,
+        1962,
+        1965,
+        1970,
+        1975,
+        1978,
+        1980,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999
+      ]
+    },
+    {
+      "source": "production-2001",
+      "indicator": "production",
+      "editionYear": 2001,
+      "locator": "7-1 能源生产总量及构成",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000
+      ]
+    },
+    {
+      "source": "production-2002en",
+      "indicator": "production",
+      "editionYear": 2002,
+      "locator": "7-1 Total Production of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001
+      ]
+    },
+    {
+      "source": "production-2005en",
+      "indicator": "production",
+      "editionYear": 2005,
+      "locator": "7-1 Total Production of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004
+      ]
+    },
+    {
+      "source": "production-2006en",
+      "indicator": "production",
+      "editionYear": 2006,
+      "locator": "7-1 Total Production of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005
+      ]
+    },
+    {
+      "source": "production-2007en",
+      "indicator": "production",
+      "editionYear": 2007,
+      "locator": "7-1 Total Production of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006
+      ]
+    },
+    {
+      "source": "production-2008en",
+      "indicator": "production",
+      "editionYear": 2008,
+      "locator": "6-1 Total Production of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007
+      ]
+    },
+    {
+      "source": "production-2011en",
+      "indicator": "production",
+      "editionYear": 2011,
+      "locator": "7-1 Total Production of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010
+      ]
+    },
+    {
+      "source": "production-2012en",
+      "indicator": "production",
+      "editionYear": 2012,
+      "locator": "7-1 Total Production of Energy and Its Composition",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011
+      ]
+    },
+    {
+      "source": "production-2014",
+      "indicator": "production",
+      "editionYear": 2014,
+      "locator": "9-1 能源生产总量及构成",
+      "dataYears": [
+        1978,
+        1980,
+        1985,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013
+      ]
+    },
+    {
+      "source": "realgdp-2008en",
+      "indicator": "realgdp",
+      "editionYear": 2008,
+      "locator": "2-3 Gross Domestic Product at Constant Prices",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006
+      ]
+    },
+    {
+      "source": "realgdp-2009en",
+      "indicator": "realgdp",
+      "editionYear": 2009,
+      "locator": "2-3 Gross Domestic Product at Constant Prices",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007
+      ]
+    },
+    {
+      "source": "realgdp-2011en",
+      "indicator": "realgdp",
+      "editionYear": 2011,
+      "locator": "2-3 Gross Domestic Product at Constant Prices",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009
+      ]
+    },
+    {
+      "source": "realgdp-2012en",
+      "indicator": "realgdp",
+      "editionYear": 2012,
+      "locator": "2-3 Gross Domestic Product at Constant Prices",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010
+      ]
+    },
+    {
+      "source": "realgdp-2014",
+      "indicator": "realgdp",
+      "editionYear": 2014,
+      "locator": "3-3 不变价国内生产总值",
+      "dataYears": [
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012
+      ]
+    }
+  ],
+  "indicators": {
+    "pop": {
+      "name": "年末总人口",
+      "unit": "万人",
+      "basis": "按各版脚注分辨户籍统计、普查推算和抽样调查推算，不等同于普查时点登记数。"
+    },
+    "census": {
+      "name": "人口普查表 1-1 短表全国或合计栏人口数",
+      "unit": "人",
+      "basis": "普查登记时点，使用分地区表汇总栏，不替代年末常住人口，不替代经调整的公报总人口。"
+    },
+    "gdp": {
+      "name": "国内生产总值",
+      "unit": "亿元",
+      "basis": "当年价格，不是国民总收入；保留各版核算修订。"
+    },
+    "realgdp": {
+      "name": "不变价国内生产总值",
+      "unit": "亿元",
+      "basis": "不同价格基期不能直接连成一个序列，换基年份可能重复。仅登记表内年份。"
+    },
+    "cons": {
+      "name": "全体居民消费水平",
+      "unit": "元",
+      "basis": "国民核算，当年价绝对数；不是住户调查支出。"
+    },
+    "expense": {
+      "name": "全国居民人均消费支出",
+      "unit": "元",
+      "basis": "当年价绝对数，1978—2012 为可比口径推算，2013 年起为一体化住户调查。"
+    },
+    "production": {
+      "name": "一次能源生产总量",
+      "unit": "万吨标准煤",
+      "basis": "年鉴能源篇全国总量，不以规上工业产量代替。"
+    },
+    "energyuse": {
+      "name": "能源消费总量",
+      "unit": "万吨标准煤",
+      "basis": "年鉴能源篇全国总量，不以规上工业能耗代替。"
+    },
+    "balance": {
+      "name": "综合能源平衡表",
+      "unit": "万吨标准煤",
+      "basis": "按表头列年，空格不代表零。"
+    },
+    "oil": {
+      "name": "石油平衡表",
+      "unit": "万吨",
+      "basis": "实物量，按表头列年。"
+    },
+    "coal": {
+      "name": "煤炭平衡表",
+      "unit": "万吨",
+      "basis": "实物量，按表头列年。"
+    },
+    "electric": {
+      "name": "电力平衡表",
+      "unit": "亿千瓦时",
+      "basis": "实物量，按表头列年。"
+    }
+  },
+  "addedYears": {
+    "pop": {
+      "added": [],
+      "uncoveredWithinOriginalSpan": [
+        1953,
+        1954,
+        1956,
+        1958,
+        1959,
+        1961,
+        1963,
+        1964,
+        1966,
+        1967,
+        1968,
+        1969
+      ]
+    },
+    "gdp": {
+      "added": [
+        1952,
+        1953,
+        1954,
+        1955,
+        1956,
+        1957,
+        1958,
+        1959,
+        1960,
+        1961,
+        1962,
+        1963,
+        1964,
+        1965,
+        1966,
+        1967,
+        1968,
+        1969,
+        1970,
+        1971,
+        1972,
+        1973,
+        1974,
+        1975,
+        1976,
+        1977
+      ],
+      "uncoveredWithinOriginalSpan": []
+    },
+    "realgdp": {
+      "added": [],
+      "uncoveredWithinOriginalSpan": []
+    },
+    "cons": {
+      "added": [],
+      "uncoveredWithinOriginalSpan": []
+    },
+    "production": {
+      "added": [
+        1952,
+        1957,
+        1962,
+        1965,
+        1970,
+        1975,
+        1979,
+        1981,
+        1982,
+        1983,
+        1984,
+        1986,
+        1987,
+        1988
+      ],
+      "uncoveredWithinOriginalSpan": []
+    },
+    "energyuse": {
+      "added": [
+        1957,
+        1962,
+        1965,
+        1970,
+        1975,
+        1979,
+        1981,
+        1982,
+        1983,
+        1984,
+        1986,
+        1987,
+        1988
+      ],
+      "uncoveredWithinOriginalSpan": []
+    },
+    "balance": {
+      "added": [
+        1985,
+        1996,
+        1997,
+        1998,
+        2002,
+        2003,
+        2004,
+        2006,
+        2009,
+        2011
+      ],
+      "uncoveredWithinOriginalSpan": [
+        1991,
+        1992,
+        1993,
+        1994
+      ]
+    },
+    "oil": {
+      "added": [
+        1985,
+        1997,
+        1998,
+        2002,
+        2003,
+        2004,
+        2006,
+        2009,
+        2011
+      ],
+      "uncoveredWithinOriginalSpan": [
+        1991,
+        1992,
+        1993,
+        1994,
+        1996
+      ]
+    },
+    "coal": {
+      "added": [
+        1985,
+        1997,
+        1998,
+        2002,
+        2003,
+        2004,
+        2006,
+        2009,
+        2011
+      ],
+      "uncoveredWithinOriginalSpan": [
+        1991,
+        1992,
+        1993,
+        1994,
+        1996
+      ]
+    },
+    "electric": {
+      "added": [
+        1985,
+        1997,
+        1998,
+        2002,
+        2003,
+        2004,
+        2006,
+        2009,
+        2011
+      ],
+      "uncoveredWithinOriginalSpan": [
+        1991,
+        1992,
+        1993,
+        1994,
+        1996
+      ]
+    },
+    "expense": {
+      "added": [],
+      "uncoveredWithinOriginalSpan": [
+        1979,
+        1981,
+        1982,
+        1983,
+        1984,
+        1986,
+        1987,
+        1988,
+        1989,
+        1991,
+        1992,
+        1993,
+        1994,
+        1996,
+        1997,
+        1998,
+        1999
+      ]
+    }
+  },
+  "acquisition": {
+    "newYearbookTables": 98,
+    "recoveredFromRejected": 80,
+    "additionalEditions2000And2001": 18,
+    "unresolvedRejectedTables": 24,
+    "independentComparisonTables": 2,
+    "navigationAndGuidance": 6
+  },
+  "notes": {
+    "scope": "同版官方英文/图表替代及2000/2001版公开表的年份覆盖登记，不复制整表数值。",
+    "boundary": "跨版年份不得自动拼接为同口径序列；未标年末的人口对照表不并入年末人口；居民消费水平不代替住户人均消费支出。",
+    "access": "仍有24份受限原表未补；未绕过注册、验证码或访问控制。",
+    "license": "公开来源URL、原件SHA-256与年份覆盖登记；整表再分发许可未核明。"
+  }
+}

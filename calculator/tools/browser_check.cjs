@@ -277,8 +277,8 @@ async function main() {
     const sr0 = await evaluate(`(() => { const v = document.querySelector('#tab-regional [data-edition-view=simple]'), r = EF.app.results().regional.result; return { fields: [...v.querySelectorAll('[data-field]')].map((x) => x.dataset.field), charts: [...v.querySelectorAll('[data-chart]')].map((x) => x.dataset.chart), year: r.year, residents: r.residents, kind: r.kind, ef: r.ef.gha, text: v.innerText }; })()`);
     assert.deepStrictEqual(sr0.fields, ['city', 'year', 'residents', 'grain', 'vegetables', 'fruit', 'meat', 'fish', 'commute', 'longMode', 'monthlyKWh', 'monthlyWaterM3', 'cleanEnergyPct', 'industrySavePct', 'landRecyclePct', 'ecoRestorePct']);
     assert.deepStrictEqual(sr0.charts, ['footprint-composition', 'supply-demand', 'energy', 'deficit-pie']); assert.strictEqual(sr0.kind, 'simple-regional');
-    assert.ok(sr0.text.includes('三明 2020 · 人均生态足迹构成（合计约 2.534 gha）') && sr0.text.indexOf('人均生态足迹构成') < sr0.text.indexOf('居民生活调整'), '城市年份下方应先展示人均生态足迹构成，再进入居民生活调整');
-    assert.ok(['六类土地供需对照（EF vs BC）', '能源足迹 · 全市分项构成', '生态赤字来源占比', '城市基础转型（政策情景）'].every((s) => sr0.text.includes(s)));
+    assert.ok(sr0.text.includes('三明 2020 · 人均生态足迹构成（论文原表，合计约 2.534 gha）') && sr0.text.indexOf('人均生态足迹构成') < sr0.text.indexOf('居民生活调整'), '城市年份下方应先展示人均生态足迹构成，再进入居民生活调整');
+    assert.ok(['六类土地供需对照（EF vs BC · 教学情景）', '能源足迹 · 全市分项构成（教学情景）', '生态赤字来源占比（教学情景）', '城市基础转型（政策情景）', '不可直接相减', '不是当地当年实测或历史重建'].every((s) => sr0.text.includes(s)));
     await evaluate(`(() => { const s = document.querySelector('#tab-regional [data-edition-view=simple] [data-field=year] select'); s.value = '2023'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`); await sleep(500);
     assert.strictEqual(await evaluate(`EF.app.results().regional.result.year`), 2023);
     assert.strictEqual(await evaluate(`(() => { const s = document.querySelector('#tab-regional [data-edition-view=simple] [data-role=simple-footprint-composition]'); return !s.querySelector('[data-chart]') && s.innerText.includes('暂无文献刊载的分项人均足迹'); })()`), true, '三明 2023 无刊载分项时显示缺项，不补值');
@@ -289,6 +289,12 @@ async function main() {
     assert.strictEqual(srAdj.residents, 1000000); assert.strictEqual(srAdj.grain, 2);
     const srScenario = await evaluate(`(() => { const v = document.querySelector('#tab-regional [data-edition-view=simple]'); const b = [...v.querySelectorAll('button')].find((x) => x.textContent.trim() === '个人 + 城市综合转型'); b.click(); return v.innerText.includes('综合转型'); })()`); assert.ok(srScenario);
     await evaluate(`document.querySelector('[data-role=simple-regional-reset]').click(); true`); await sleep(200); assert.strictEqual(await evaluate(`EF.app.results().regional.result.year`), 2020);
+    await evaluate(`(() => { const s = document.querySelector('#tab-regional [data-edition-view=simple] [data-field=city] select'); s.value = 'changting'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`); await sleep(400);
+    const srBasis = await evaluate(`(() => { const v = document.querySelector('#tab-regional [data-edition-view=simple]'), r = EF.app.results().regional.result, p = EF.core.simple.publishedFootprint('changting', 2003); window.__publishedBefore = JSON.stringify(p); window.__scenarioBefore = r.ef.per_capita; return { year: r.year, ef: r.ef.per_capita, paper: p.total, basis: r.accounting.basis, paperBasis: p.accounting.basis, summaryBasis: v.querySelector('.srg-summary [data-accounting-basis]').dataset.accountingBasis, chartBasis: v.querySelector('[data-role=simple-footprint-composition]').dataset.accountingBasis, text: v.innerText }; })()`);
+    assert.deepStrictEqual([srBasis.year, srBasis.ef, srBasis.paper, srBasis.basis, srBasis.paperBasis, srBasis.summaryBasis, srBasis.chartBasis], [2003, 1.9223, 1.318, 'national-account-scenario', 'published-paper-table', 'national-account-scenario', 'published-paper-table']);
+    assert.ok(srBasis.text.includes('长汀 2003 · 人均生态足迹构成（论文原表') && srBasis.text.includes('不可直接相减') && srBasis.text.includes('BC 使用所选地区土地底表与中国 2003 年账户综合系数'));
+    await evaluate(`(() => { const v = document.querySelector('#tab-regional [data-edition-view=simple]'); const b = [...v.querySelectorAll('button')].find((x) => x.textContent.trim() === '个人 + 城市综合转型'); b.click(); return true; })()`); await sleep(400);
+    assert.strictEqual(await evaluate(`JSON.stringify(EF.core.simple.publishedFootprint('changting', 2003)) === window.__publishedBefore && EF.app.results().regional.result.ef.per_capita !== window.__scenarioBefore`), true, '政策和个人输入只改变教学情景，不改变论文原表');
     pass('简略区域：城市年度、三组图、人数缩放与无效保护、政策情景、恢复默认', { start: [sr0.year, sr0.residents, sr0.ef], adjusted: srAdj });
 
     // 7. 详细版个人（高中课堂）：入口 → 三步选项问卷 → 完整报告
@@ -499,17 +505,17 @@ async function main() {
     const blankLandSupply = await evaluate(`(() => { const table = [...document.querySelectorAll('#regional-result table')].find((t) => t.querySelector('thead') && t.querySelector('thead').textContent.includes('承载力')); const row = table && [...table.tBodies[0].rows].find((r) => r.textContent.includes('耕地')); return row ? row.cells[row.cells.length - 1].textContent : null; })()`);
     assert.strictEqual(blankLandSupply, '—', '分地类数值表的缺失承载力不应显示为 0');
     await evaluate(`__efTest.click('载入三明 2023 土地底表'); true`); await sleep(300);
-    assert.ok((await evaluate(`__efTest.text('#regional-result')`)).includes('缺少渔场/内陆水域面积'));
+    assert.ok(!(await evaluate(`__efTest.text('#regional-result')`)).includes('缺少渔场/内陆水域面积'));
     const landPrint = await evaluate(`(() => { EF.app.printResult(); return document.getElementById('print-area').innerText; })()`);
-    assert.ok(landPrint.includes('已知地类小计') && landPrint.includes('暂不计算总承载力和赤字'));
+    assert.ok(landPrint.includes('2,429,000 人') && landPrint.includes('1.6270') && !landPrint.includes('缺少渔场/内陆水域面积'));
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(150);
-    const landDay = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; EF.app.printResult(); return { page: __efTest.text('#regional-result'), print: __efTest.text('#print-area'), expected: (r.bc.known_gha / 365).toFixed(8) }; })()`);
+    const landDay = await evaluate(`(() => { const r = window.EF.app.results().regional.result; window.print = () => {}; EF.app.printResult(); return { page: __efTest.text('#regional-result'), print: __efTest.text('#print-area'), expected: (r.bc.known_gha / 365).toFixed(2), printExpected: Math.round(r.bc.known_gha / 365).toLocaleString('en-US') }; })()`);
     assert.ok(landDay.page.includes(landDay.expected) && landDay.page.includes('gha/日'), '页面已知小计应转换为日值');
-    assert.ok(landDay.print.includes(landDay.expected) && landDay.print.includes('gha/日'), '打印已知小计应使用同一日值');
+    assert.ok(landDay.print.includes(landDay.printExpected) && landDay.print.includes('gha/日'), '打印已知小计应使用同一日值');
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(100);
     await evaluate(`__efTest.set('水域（渔场/内陆水域）', '0'); true`); await sleep(300);
     const supplied = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({data:{result:r}}) => [r.bc.per_capita, r.bc.missing, r.deficit_per_capita_deducted, r.ef_production.missing])`);
-    assert.deepStrictEqual(supplied, [1.6386, [], null, ['electricity', 'bio']]);
+    assert.deepStrictEqual(supplied, [1.6197, [], null, ['electricity', 'bio']]);
     assert.ok((await evaluate(`__efTest.text('#regional-result')`)).includes('需求待补'));
     const partialCity = await evaluate(`({ pressure: window.EF.app.results().regional.result.pressure, kpis: __efTest.kpis('#regional-result') })`);
     assert.strictEqual(partialCity.pressure.status, 'missing-demand');
@@ -1122,22 +1128,25 @@ async function main() {
     // 11. 算例（原第 9—10 条路径）
     await go('cases');
     let caseText = await evaluate(`__efTest.text('#tab-cases')`);
-    assert.ok(caseText.includes('三明市 2020 年') && caseText.includes('0.7138') && caseText.includes('已核对期刊原表') && caseText.includes('供给侧补乘均衡因子'));
+    assert.ok(caseText.includes('三明市 2020 年') && caseText.includes('0.7138') && caseText.includes('已核对期刊原表') && caseText.includes('供给侧补乘均衡因子') && caseText.includes('能源覆盖率 9/10'));
     await evaluate(`document.querySelector('[data-case=fujian2006_2010]').click(); true`); await sleep(250);
     await evaluate(`__efTest.choose('年份', '2010'); true`); await sleep(250);
     caseText = await evaluate(`__efTest.text('#tab-cases')`);
-    assert.ok(caseText.includes('完整对调修正') && caseText.includes('4.18%'));
+    assert.ok(caseText.includes('替代参数：化石能源与建设用地同步对调') && caseText.includes('4.18%') && caseText.includes('未明确表 3 必须使用哪一种'));
     assert.ok(['足迹分项和', '5.0102', '5.0103', '0.47695', '0.47696', '4.59049'].every(s => caseText.includes(s)));
-    pass('福建算例逐步修正与五年序列', { has_cagr: true, has_full_fix: true });
+    pass('福建算例原表复算、替代情景与五年序列', { has_cagr: true, has_full_fix: true });
     await shot('05-cases-fujian');
     await evaluate(`document.querySelector('[data-case=changting2000_2005]').click(); true`); await sleep(250);
     caseText = await evaluate(`__efTest.text('#tab-cases')`);
-    assert.ok(caseText.includes('2005 年差 0.035') && caseText.includes('残差自由度为零'));
+    assert.ok(caseText.includes('2005 年差 0.035') && caseText.includes('残差自由度为零') && caseText.includes('即使考虑三位小数也不相容'));
+    await evaluate(`__efTest.choose('年份', '2003'); true`); await sleep(250);
+    caseText = await evaluate(`__efTest.text('#tab-cases')`);
+    assert.ok(['官方生产代理分项复算', '0.3139', '0.4177', '0.1652', '三类已知项小计 0.8969', '不包含完整总 EF'].every(text => caseText.includes(text)));
     await evaluate(`__efTest.choose('年份', '2005'); true`);
     assert.ok((await evaluate(`__efTest.text('#case-result')`)).includes('2005 年可利用承载力为 0.693'));
     await evaluate(`document.querySelector('[data-case=sanming2023_landbase]').click(); true`);
     const casePrint = await evaluate(`(() => { EF.app.printResult(); return document.getElementById('print-area').innerText; })()`);
-    assert.ok(casePrint.includes('已知地类承载力小计') && casePrint.includes('缺水域面积'));
+    assert.ok(casePrint.includes('已知地类承载力小计') && casePrint.includes('同年官方河流、水库、坑塘'));
     pass('长汀算例内部一致性检查', { has_2005_difference: true, has_regression_caveat: true });
 
     // 12. 参数库（原第 11 条路径）：检索时焦点不丢失

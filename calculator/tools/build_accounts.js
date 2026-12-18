@@ -28,5 +28,10 @@ const body = `/* 自动生成：tools/build_accounts.js；请勿手改。数据�
   };
 }));
 `;
-fs.writeFileSync(out, body);
-console.log('written', out, body.length, 'chars');
+if (process.argv.includes('--check')) {
+  if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8') !== body) throw new Error('accounts_2026.js 已过期，请运行 node tools/build_accounts.js');
+  console.log('accounts_2026.js 与 baselines_2026.json 一致，中国与世界覆盖 1961—2025。');
+} else {
+  fs.writeFileSync(out, body);
+  console.log('written', out, body.length, 'chars');
+}

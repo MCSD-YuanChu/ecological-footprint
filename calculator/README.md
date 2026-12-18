@@ -154,11 +154,17 @@ calculator/
 │   ├── simple_personal_ui.js  简略个人界面
 │   ├── simple_regional_ui.js  简略区域界面与三组主要数据图
 │   └── app.js                 唯一依赖装配与启动组合根
-├── tests/                     200 项 node:test 测试（核心、简略估算/UI、属性、经济、课堂、个人、区域、贡献、实测日、环境、产业、现金流、Pages、样式与架构合同）
+├── tests/                     245 项 node:test 测试（核心、简略估算/UI、属性、经济、历史数据、课堂、个人、区域、贡献、实测日、论文全量审计、环境、产业、现金流、Pages、样式与架构合同）
 ├── tools/
 │   ├── build_accounts.js      baselines JSON → accounts_2026.js
 │   ├── build_economic.js      经济审核 JSON → economic_accounts.js
 │   ├── verify_economic.js     经济来源、版本、哈希与 NEFBA 对照校验
+│   ├── audit_cases.js         三篇论文 12 年份全量审计与报告生成
+│   ├── extract_nefba.py       NEFBA 1961—2025 标准库全历史提取
+│   ├── extract_faostat.py     FAO 生产、林业与贸易全历史提取
+│   ├── extract_fishstat.py    中国渔业生产与贸易全历史提取
+│   ├── verify_historical.js   历史数据结构、年份、零值与缺项校验
+│   ├── reconstruct_changting.js 长汀归档哈希、全历史与论文差异流水线
 │   └── browser_check.cjs      Chromium DevTools 三十一条路径验证
 ├── data/                      NEFBA 工作簿、基线 JSON 与 economic/；MEE 文件仅本地保留
 ├── screenshots/               浏览器验证截图
@@ -169,8 +175,9 @@ calculator/
 | 文件 | 内容 | 公开仓库 |
 |---|---|---|
 | `data/NEFBA_2026_public.xlsx` | 2026 版账户公开工作簿，约 4.4 MB | 收录（CC BY-SA 4.0） |
-| `data/baselines_2026.json` | 从工作簿提取的世界与中国 2018—2025 基线 | 收录（CC BY-SA 4.0） |
+| `data/baselines_2026.json` | 从工作簿完整提取的世界与中国 1961—2025 全历史基线 | 收录（CC BY-SA 4.0） |
 | `data/economic/` | 阶段 A GDP 发布记录、来源登记册、校验口径；不含论文全文 | 收录（代码 MIT；文档与派生数据按各自来源） |
+| `data/historical/` | FAO、渔业、电力、GCB 历史数据与统一索引 | 按各来源许可收录；受限原件仅本地 |
 | `data/MEE_2023_electricity_factors.pdf` | 2023 年全国、区域与省级电力二氧化碳排放因子 | 仅本地，不收录 |
 | `data/MEE_provincial_GHG_guide_2025.pdf` | 省级温室气体清单编制指南（2025 年版） | 仅本地，不收录 |
 | `data/ghg_guide_2025.txt` | 指南文本提取，供检索燃料系数 | 仅本地，不收录 |
@@ -180,13 +187,19 @@ calculator/
 ## 重新生成账户基线
 
 ```bash
+python3 tools/extract_nefba.py
+python3 tools/extract_nefba.py --check
 node tools/build_accounts.js
+node tools/build_accounts.js --check
 # 阶段 A 经济数据包的再生成与校验（打开页面无需执行）
 node tools/build_economic.js
 node tools/verify_economic.js
+# 三篇论文表内审计报告再生成与同步检查
+node tools/audit_cases.js
+node tools/audit_cases.js --check
 ```
 
-`build_accounts.js` 读取 `data/baselines_2026.json` 并重写 `src/accounts_2026.js`。原始工作簿到 `baselines_2026.json` 的提取属于一次性数据整理，脚本未包含在工作簿读取流程中。`build_economic.js` 是同类离线数据生成器；阶段 A 不加载，阶段 B 起由区域页使用。
+`extract_nefba.py` 使用 Python 标准库读取官方工作簿并生成完整历史 JSON；`build_accounts.js` 读取该 JSON 并重写 `src/accounts_2026.js`。两者都有同步检查，公开派生数据重建不依赖本地 `docs/research/`。`build_economic.js` 是同类离线数据生成器；阶段 A 不加载，阶段 B 起由区域页使用。
 
 ## 课堂示意图与动画
 
@@ -211,7 +224,7 @@ node --test
 - 课堂界面元数据：字段范围表与 `normalize()` 报错逐字一致、逐字段校验、三张设置卡与固定字段恰好覆盖全部输入、答案摘要；
   - 生态足迹示意图：六类顺序与释义逐字一致、隔离声明、冻结图 SHA-256、热点框不重叠、结果摘要的原始数值与 ClassroomResult 同步；
 - 本地保存：分区往返、防抖与立即写入、损坏 JSON、未知版本、读取被拒、写入超限退回内存、清除数据、按默认值过滤存档；
-- 三明、福建、长汀三篇研究转录数据的复算，以及三明统计年鉴禽蛋对照。
+- 三明、福建、长汀三篇研究转录数据的复算，以及三明统计年鉴禽蛋对照；12 个论文年份共 66 项表内检查、舍入界、异常发现和确定性报告同步。
 - 三明 2023 缺水域面积，仅显示已知地类承载力小计，缺少能源和消费数据。
 - 经济数据合同：canonical 截止日与同日冲突、三次产业合计、现价/实际增速分离、NEFBA 舍入差、估计年缺项、UMD 和哈希反例。
 

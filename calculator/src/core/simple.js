@@ -7,7 +7,7 @@
   const PERSONAL_FOOD_KEYS = ['grain', 'vegetables', 'fruit', 'meat', 'fish'];
   const PERSONAL_INPUT_KEYS = [...PERSONAL_FOOD_KEYS, 'commute', 'longMode', 'monthlyKWh', 'monthlyWaterM3'];
   const CITY_OPTIONS = [{ id: 'sanming', name: '三明市', years: [2020, 2023] }, { id: 'fujian', name: '福建省', years: [2010] }, { id: 'changting', name: '长汀县', years: [2003] }];
-  const NATIONAL_YEAR = 2023;
+  const PERSONAL_NATIONAL_YEAR = 2023;
   const MAX_RESIDENTS = 1e9;
   const OPTS = { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' };
 
@@ -138,7 +138,7 @@
       planets, overshoot_day_of_year: overshootDay, world_biocapacity_per_capita: worldBc,
       modules, by_land: byLand,
       adjustable_by_land: mapLands((land) => land === 'forest' || land === 'built' ? 0 : byLand[land].direct_gha),
-      national_reference: { year: NATIONAL_YEAR, per_capita: National.nationalAccount({ year: NATIONAL_YEAR }).ef_consumption.per_capita },
+      national_reference: { year: PERSONAL_NATIONAL_YEAR, per_capita: National.nationalAccount({ year: PERSONAL_NATIONAL_YEAR }).ef_consumption.per_capita },
       estimates: [
         '食堂只调整主食、素菜、水果、畜肉和海鲜；禽肉、蛋类、奶类、食用油和糖默认采用2024年城镇居民人均量。',
         '日常出行按单程 3 km、每日往返、每年 200 天估算；远程出行按每年 2 次往返（约 1,520 人公里）估算并计入碳足迹。',
@@ -256,13 +256,13 @@
     if (typeof year === 'string') year = Number(year);
     if (!option || !option.years.includes(year)) throw new Error('简略版暂只提供有底表的地区年份。');
     if (city === 'fujian') return { city, name: option.name, year: 2010, population: 36930000, populationSource: '2010 年末常住人口（重建输入）', areas: { crop: 2024941.25, orchard: 0, forest: 6256412.90, grazing: 1026.12, fishing: 107560.09, built: 415724.55 }, estimatedAreas: [] };
-    if (city === 'changting') return { city, name: option.name, year: 2003, population: 493000, populationSource: '2003 年末人口（论文表 2 推算）', areas: { crop: 28846.78, orchard: 0, forest: 254536.65, grazing: 99.69, fishing: 5143.85, built: 5536.71 }, estimatedAreas: [] };
+    if (city === 'changting') return { city, name: option.name, year: 2003, population: 492370, populationSource: '2003 年末户籍统计人口（福建统计年鉴 2004 表 17-6 XLS，49.237 万人）', populationUrl: 'https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1706.xls', areas: { crop: 28846.78, orchard: 0, forest: 254536.65, grazing: 99.69, fishing: 5143.85, built: 5536.71 }, estimatedAreas: [] };
     if (year === 2020) {
       const data = Cases.SANMING;
       return { city, name: option.name, year: 2020, population: data.population.census2020, populationSource: '2020年第七次人口普查', areas: { crop: data.land.crop, orchard: data.land.orchard, forest: data.land.forest, grazing: data.land.grazing, fishing: data.land.waterDerived, built: data.land.built }, estimatedAreas: [] };
     }
-    const data = Cases.SANMING2023, fallback = Cases.SANMING.land.waterDerived;
-    return { city, name: option.name, year: 2023, population: data.population, populationSource: '底表登记的2025年末常住人口（2023核算的跨年参照）', areas: { ...data.areas, fishing: Land.isNum(data.areas.fishing) ? data.areas.fishing : fallback }, estimatedAreas: Land.isNum(data.areas.fishing) ? [] : ['fishing'] };
+    const data = Cases.SANMING2023;
+    return { city, name: option.name, year: 2023, population: data.population, populationSource: data.populationSource, areas: { ...data.areas }, estimatedAreas: ['fishing'] };
   }
 
   const PUBLISHED_LAND_LABELS = Object.freeze({ grazing: '牧草地', crop: '耕地', fishing: '水域', forest: '林地', carbon: '化石燃料', built: '建设用地' });
@@ -288,15 +288,26 @@
     const leading = items.slice(0, 2);
     return {
       city: selected.city, year: selected.year, name, total, citation, source, items,
+      accounting: {
+        basis: 'published-paper-table', dataYear: selected.year,
+        verification: 'table-arithmetic-audited-not-full-reproduction',
+        comparableWithNationalScenario: false
+      },
       leading: { labels: leading.map((item) => item.label), share: leading.reduce((sum, item) => sum + item.share, 0) }
     };
   }
 
   const defaultPersonal = personal();
-  const national = National.nationalAccount({ year: NATIONAL_YEAR });
-  const nationalByLand = national.ef_consumption.percapita_by_land;
-  const referenceAdjustable = mapLands((land) => Math.min(defaultPersonal.adjustable_by_land[land], nationalByLand[land]));
-  const basePerCapita = mapLands((land) => nationalByLand[land] - referenceAdjustable[land]);
+  function sameYearAccount(year) {
+    const national = National.nationalAccount({ year });
+    if (!national.ef_consumption) throw new Error(`中国 ${year} 年国家消费账户缺少完整分项，不借用其他年份。`);
+    const nationalByLand = national.ef_consumption.percapita_by_land;
+    const referenceAdjustable = mapLands((land) => Math.min(defaultPersonal.adjustable_by_land[land], nationalByLand[land]));
+    const basePerCapita = mapLands((land) => nationalByLand[land] - referenceAdjustable[land]);
+    const bcFactors = P.ACCOUNTS.china[String(year)].eqf_times_yf;
+    if (!bcFactors || Land.LAND5.some((land) => !Land.isNum(bcFactors[land]) || bcFactors[land] <= 0)) throw new Error(`中国 ${year} 年账户综合承载力系数不完整，不借用其他年份。`);
+    return { national, referenceAdjustable, basePerCapita, bcFactors };
+  }
 
   const DEFAULT_CITY_POLICY = Object.freeze({ cleanEnergyPct: 0, industrySavePct: 0, landRecyclePct: 0, ecoRestorePct: 0 });
   const CITY_POLICY_DEFS = Object.freeze([
@@ -323,6 +334,7 @@
 
   function regional(input = {}) {
     const selected = cityYear(input.city, input.year);
+    const { national, referenceAdjustable, basePerCapita, bcFactors } = sameYearAccount(selected.year);
     const residents = input.residents === undefined ? selected.population : input.residents;
     if (!Number.isInteger(residents) || residents <= 0 || residents > MAX_RESIDENTS) throw new Error(`核算人数必须是不超过 ${MAX_RESIDENTS} 的正整数。`);
     const rawPersonal = input.personal || {};
@@ -343,7 +355,10 @@
     const baseByLand = mapLands((land) => effectiveBasePerCapita[land] * residents);
     const adjustableByLand = mapLands((land) => adjustablePerCapita[land] * residents);
     const efByLand = mapLands((land) => percapitaByLand[land] * residents);
-    const bcRaw = Biocapacity.biocapacity(selected.areas, { ...OPTS, population: residents });
+    const bcRaw = Biocapacity.biocapacity(selected.areas, {
+      ...OPTS, population: residents, eqfSet: `account-published-${selected.year}`,
+      yfSet: `account-published-${selected.year}`, bcFactorOverrides: bcFactors
+    });
     if (bcRaw.gha_total === null) throw new Error('简略版土地底表不完整，无法判断赤字或盈余。');
     const bcScale = 1 + policy.ecoRestorePct / 100;
     const bc = {
@@ -366,21 +381,29 @@
     const longDelta = longTravelCarbonGha(longMode) - defaultLongCarbon;
     const waterDelta = waterCarbonGha(monthlyWaterM3) - defaultWaterCarbon;
     const estimates = [
-      '城市基础部分采用中国2023年国家消费账户扣除个人可调份额后的人均估值，并按核算人数放大；不是该市当年工业或电力实测清单。',
+      `城市基础部分采用中国 ${selected.year} 年国家消费账户扣除个人可调份额后的人均估值，并按核算人数放大；不是该市当年工业或电力实测清单。`,
+      '个人与政策调整是当前问卷参数作用于同年全国基准的假设情景，不是当地历史消费复原。',
       '日常代步工具按单程 3 km、每日往返、每年 200 天（小汽车 2 人同乘）估算；远程代步工具参考交通运输部 2023 年铁路平均运距 382.1 km，按每年 2 次往返（合计 1,520 人公里）估算并折算碳足迹。',
       `家庭用水按 3 人户城镇均值（中等 16 m³/月 ≈ 178 L/人·天）设五档，按供水与污水处理综合电耗 ${WATER_KWH_PER_M3} kWh/m³ 乘电网排放因子折算碳足迹计入 EF。`,
       '燃气、液化石油气、煤炭等其他杂项不可调节，默认按 2023 年国家统计局人均生活用能估算（天然气 43.4 m³/人·年、LPG 17.3 kg/人·年、煤 31 kg/人·年）。',
-      '林产品和建设用地固定计入城市基础；承载力使用所选城市土地底表和当前均衡/产量因子，扣除12%生物多样性保护面积后判断赤字或盈余。'
+      `林产品和建设用地固定计入城市基础；承载力使用所选城市土地底表和 NEFBA 2026 版中国 ${selected.year} 年账户综合系数，扣除12%生物多样性保护面积后判断赤字或盈余。`
     ];
     if (selected.year === 2023) estimates.push(`底表人口采用${selected.populationSource}，本次按 ${residents} 人核算。`);
-    if (selected.estimatedAreas.includes('fishing')) estimates.push('2023年水域面积缺失，使用三明2020年底表水域面积估算，已在结果中显式标记。');
+    if (selected.estimatedAreas.includes('fishing')) estimates.push(Cases.SANMING2023.fishingSource);
     return {
       kind: 'simple-regional', scale: 'city', presentation: { period: 'year' }, city: selected.city, name: selected.name, year: selected.year, residents,
-      population: residents, population_reference: { value: selected.population, source: selected.populationSource },
+      accounting: {
+        basis: 'national-account-scenario', accountEdition: 'NEFBA-2026',
+        accountYear: selected.year, referenceRegion: 'china', targetYear: selected.year,
+        historicalReconstruction: false, comparableWithPublishedPaper: false,
+        biocapacityBasis: 'local-areas-same-year-national-account-factors',
+        biocapacityFactorYear: selected.year, personalAdjustmentBasis: 'current-questionnaire-parameters'
+      },
+      population: residents, population_reference: { value: selected.population, source: selected.populationSource, ...(selected.populationUrl ? { url: selected.populationUrl } : {}) },
       base: { label: '城市基础与未单独调整部分（估算）', gha_by_land: roundLands(baseByLand), gha: round(sumLands(baseByLand)), percapita_by_land: roundLands(effectiveBasePerCapita, 8), per_capita: round(sumLands(effectiveBasePerCapita)) },
       personal: { label: '个人可调部分（按人数放大）', input: person.input, gha_by_land: roundLands(adjustableByLand), gha: round(sumLands(adjustableByLand)), percapita_by_land: roundLands(adjustablePerCapita, 8), per_capita: round(sumLands(adjustablePerCapita)) },
       ef: { gha_by_land: roundLands(efByLand), gha: round(efTotal), percapita_by_land: roundLands(percapitaByLand, 8), per_capita: round(efTotal / residents) },
-      bc: { gha_by_land: bc.gha_by_land, gha: round(bc.gha_total), gha_deducted: round(bcDeducted), per_capita: round(bc.gha_per_capita), per_capita_deducted: round(bc.gha_per_capita_deducted), carbon_supply: 'not_applicable', estimatedAreas: selected.estimatedAreas.slice() },
+      bc: { gha_by_land: bc.gha_by_land, gha: round(bc.gha_total), gha_deducted: round(bcDeducted), per_capita: round(bc.gha_per_capita), per_capita_deducted: round(bc.gha_per_capita_deducted), carbon_supply: 'not_applicable', factor_by_land: { ...bcFactors }, factor_year: selected.year, estimatedAreas: selected.estimatedAreas.slice() },
       balance: { status: balance > 0 ? 'deficit' : 'surplus', value_gha: round(balance), value_per_capita: round(balance / residents), absolute_gha: round(Math.abs(balance)), deducted: true, without_deduction_gha: round(efTotal - bc.gha_total) },
       policy,
       extras: { longMode, monthlyWaterM3, long_delta_gha_per_capita: round(longDelta), water_delta_gha_per_capita: round(waterDelta), long_pkm: LONG_TRIP_PKM, water_kwh_per_m3: WATER_KWH_PER_M3 },
@@ -409,7 +432,7 @@
           deficit_mode: defSum > 0 ? 'deficit' : 'ef'
         };
       })(),
-      national_reference: { year: NATIONAL_YEAR, per_capita: national.ef_consumption.per_capita, source: national.account.source, url: national.account.url },
+      national_reference: { year: selected.year, per_capita: national.ef_consumption.per_capita, source: national.account.source, url: national.account.url },
       estimates, warnings: estimates.slice(), params: [...national.params, ...person.params]
     };
   }

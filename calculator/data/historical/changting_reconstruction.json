@@ -1,0 +1,551 @@
+{
+  "schemaVersion": "ef-paper-reconstruction/v1",
+  "datasetId": "changting-production-proxy-1993-yields",
+  "status": "partial-production-proxy",
+  "method": {
+    "boundary": "官方农产品产量代理，不等于消费；不输出完整总 EF 或生态赤字",
+    "crop": "Σ(官方产量kg / FAOSTAT 1993世界单产kg·ha⁻¹) / 当年人口 × 耕地EQF 2.11",
+    "grazing": "肉类kg / 107 kg·hm²⁻¹ / 当年人口 × 草地EQF 0.47",
+    "fishing": "水产品kg / 29 kg·hm²⁻¹ / 当年人口 × 水域EQF 0.35",
+    "population": "优先年末户籍人口；早期仅有时使用年末总人口；不混用常住人口",
+    "faoWorldYield1993_kg_ha": {
+      "grain": 2737.7,
+      "oil": 422,
+      "sugar": 59196.4,
+      "tea": 4827.2,
+      "fruit": 9400.1
+    }
+  },
+  "archive": {
+    "verifiedFiles": 250,
+    "totalBytes": 22619977,
+    "seriesRows": 423,
+    "manifestSha256": "6db6aee2a64db94b72eb7be1506f0b1a41aba2ed0425a948261d3f7b55c0fe74",
+    "seriesSha256": "fd368c031eb2773b7f7e7dd7594b1ec3b39ad22a7ac3a1c2b26884d5be49b8ae"
+  },
+  "coverage": {
+    "historyFirstYear": 1999,
+    "historyLastYear": 2025,
+    "calculatedYears": [
+      1999,
+      2000,
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009
+    ],
+    "comparedYears": [
+      2000,
+      2001,
+      2002,
+      2003,
+      2004,
+      2005
+    ],
+    "missing": [
+      "food-consumption-and-trade",
+      "forest",
+      "built",
+      "carbon",
+      "same-classification-land-original"
+    ]
+  },
+  "years": [
+    {
+      "year": 1999,
+      "population": 482400,
+      "populationType": "年末总人口数",
+      "byLand": {
+        "crop": 0.36714,
+        "grazing": 0.349981,
+        "fishing": 0.14841,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.296639,
+        "oil": 0.05511,
+        "sugar": 0.000283,
+        "tea": 0.000686,
+        "fruit": 0.014422
+      },
+      "knownSubtotal": 0.865532,
+      "ef_per_capita": null,
+      "paper": null,
+      "sources": {
+        "population": {
+          "table": "17-6  各地市县年末总人口数",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz00/nj2000/1706.htm",
+          "sha256": "2f7821d0058f5c2d766f4b4c3f69c5440954b0389ab28f165e37af4c754f834e"
+        },
+        "production": {
+          "table": "17-20  各地市县主要农产品产量",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz00/nj2000/1720.htm",
+          "sha256": "7a1690a64fcf378546988ed7c59925cc5bb8df792db8a0c597e5a5b9e049628c"
+        }
+      }
+    },
+    {
+      "year": 2000,
+      "population": 488319,
+      "populationType": "年末总人口数",
+      "byLand": {
+        "crop": 0.326882,
+        "grazing": 0.342807,
+        "fishing": 0.162602,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.249605,
+        "oil": 0.064794,
+        "sugar": 0.000364,
+        "tea": 0.000744,
+        "fruit": 0.011375
+      },
+      "knownSubtotal": 0.83229,
+      "ef_per_capita": null,
+      "paper": {
+        "byLand": {
+          "crop": 0.411,
+          "grazing": 0.399,
+          "fishing": 0.126
+        },
+        "knownSubtotal": 0.936,
+        "publishedTotal": 1.085,
+        "deltaByLand": {
+          "crop": -0.084118,
+          "grazing": -0.056193,
+          "fishing": 0.036602
+        },
+        "knownDelta": -0.10371
+      },
+      "sources": {
+        "population": {
+          "table": "17-6  年末总人口数",
+          "locator": "0324!行66",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz01/xls/1706.xls",
+          "sha256": "0587980af3743866ca30acb9ed034d91b9943c0395f519f84d6751f83d1016fa"
+        },
+        "production": {
+          "table": "17-20  主要农产品产量",
+          "locator": "0836!行65",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz01/xls/1720.xls",
+          "sha256": "1e8f4f3333bb17cc7b660dc4153158f45e0ae0dd1511fccb9b8de7e7f69f9b89"
+        }
+      }
+    },
+    {
+      "year": 2001,
+      "population": 490551,
+      "populationType": "年末总人口数",
+      "byLand": {
+        "crop": 0.324754,
+        "grazing": 0.347658,
+        "fishing": 0.167349,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.242239,
+        "oil": 0.066242,
+        "sugar": 0.000377,
+        "tea": 0.000822,
+        "fruit": 0.015074
+      },
+      "knownSubtotal": 0.839761,
+      "ef_per_capita": null,
+      "paper": {
+        "byLand": {
+          "crop": 0.397,
+          "grazing": 0.545,
+          "fishing": 0.131
+        },
+        "knownSubtotal": 1.073,
+        "publishedTotal": 1.246,
+        "deltaByLand": {
+          "crop": -0.072246,
+          "grazing": -0.197342,
+          "fishing": 0.036349
+        },
+        "knownDelta": -0.233239
+      },
+      "sources": {
+        "population": {
+          "table": "17-6  年末总人口数(2001年)",
+          "locator": "1706!行66",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz02/xls/1706.xls",
+          "sha256": "2fcadc4aebe2cca7e99d95d8c344589105a629bb178f25ac4c006a9a858cf6ec"
+        },
+        "production": {
+          "table": "17-20  主要农产品产量(2001年)",
+          "locator": "1720!行65",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz02/xls/1720.xls",
+          "sha256": "905c6f346f1f8c7dc2296c437c08bd4169a36330ad76cf574e94abe57b33bd32"
+        }
+      }
+    },
+    {
+      "year": 2002,
+      "population": 491976,
+      "populationType": "年末户籍统计人口数",
+      "byLand": {
+        "crop": 0.313962,
+        "grazing": 0.380052,
+        "fishing": 0.180209,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.233567,
+        "oil": 0.062706,
+        "sugar": 0.000472,
+        "tea": 0.00087,
+        "fruit": 0.016347
+      },
+      "knownSubtotal": 0.874224,
+      "ef_per_capita": null,
+      "paper": {
+        "byLand": {
+          "crop": 0.394,
+          "grazing": 0.514,
+          "fishing": 0.18
+        },
+        "knownSubtotal": 1.088,
+        "publishedTotal": 1.256,
+        "deltaByLand": {
+          "crop": -0.080038,
+          "grazing": -0.133948,
+          "fishing": 0.000209
+        },
+        "knownDelta": -0.213776
+      },
+      "sources": {
+        "population": {
+          "table": "17-6  年末户籍统计人口数（2002年）",
+          "locator": "1706-1!行70",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz03/xls/1706.xls",
+          "sha256": "a9118987f6296c8c62be4599d379be8292395c9d6ea97081774d975abbcac200"
+        },
+        "production": {
+          "table": "17-20  主要农产品产量(2002年)",
+          "locator": "1720-1!行68",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz03/xls/1720.xls",
+          "sha256": "6d25c16fad43efc7cb3b599a5021299fa2156d829094113a6cd2fde2910d36e6"
+        }
+      }
+    },
+    {
+      "year": 2003,
+      "population": 492370,
+      "populationType": "年末户籍统计人口数",
+      "byLand": {
+        "crop": 0.313919,
+        "grazing": 0.417734,
+        "fishing": 0.165235,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.234603,
+        "oil": 0.060463,
+        "sugar": 0.000486,
+        "tea": 0.00092,
+        "fruit": 0.017448
+      },
+      "knownSubtotal": 0.896889,
+      "ef_per_capita": null,
+      "paper": {
+        "byLand": {
+          "crop": 0.403,
+          "grazing": 0.559,
+          "fishing": 0.17
+        },
+        "knownSubtotal": 1.132,
+        "publishedTotal": 1.318,
+        "deltaByLand": {
+          "crop": -0.089081,
+          "grazing": -0.141266,
+          "fishing": -0.004765
+        },
+        "knownDelta": -0.235111
+      },
+      "sources": {
+        "population": {
+          "table": "17-6  年末户籍统计人口数（2003年）",
+          "locator": "1706!行70",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1706.xls",
+          "sha256": "49afceed03efcac7a6b9fa2871e9b0c81b82a3d1a99f581a1319d7a32bb6d5af"
+        },
+        "production": {
+          "table": "17-20  主要农产品产量(2003年)",
+          "locator": "1720!行68",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1720.xls",
+          "sha256": "bc8eb7dc77f50ffccf1c1cd5f1e2e9e1291c29b5dbf04786f84ecdfb92a3b004"
+        }
+      }
+    },
+    {
+      "year": 2004,
+      "population": 494129,
+      "populationType": "年末户籍统计人口数",
+      "byLand": {
+        "crop": 0.328703,
+        "grazing": 0.45153,
+        "fishing": 0.191783,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.247619,
+        "oil": 0.061694,
+        "sugar": 0.000502,
+        "tea": 0.000943,
+        "fruit": 0.017944
+      },
+      "knownSubtotal": 0.972016,
+      "ef_per_capita": null,
+      "paper": {
+        "byLand": {
+          "crop": 0.44,
+          "grazing": 0.614,
+          "fishing": 0.192
+        },
+        "knownSubtotal": 1.246,
+        "publishedTotal": 1.419,
+        "deltaByLand": {
+          "crop": -0.111297,
+          "grazing": -0.16247,
+          "fishing": -0.000217
+        },
+        "knownDelta": -0.273984
+      },
+      "sources": {
+        "population": {
+          "table": "16-6  年末户籍统计人口数（2004年）",
+          "locator": "1606-1!行66",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz05/xls/1606.xls",
+          "sha256": "250e0f28b93a552421576bf4937d1a8c46a0da434fa141f0c1758e5dde8d4ece"
+        },
+        "production": {
+          "table": "16-20  主要农产品产量(2004年)",
+          "locator": "1620-1!行65",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz05/xls/1620.xls",
+          "sha256": "bd238a5be4b0b2597bb5eac8f1d088580280db55ac0f9803edeccc48fadfddf7"
+        }
+      }
+    },
+    {
+      "year": 2005,
+      "population": 493742,
+      "populationType": "年末户籍统计人口数",
+      "byLand": {
+        "crop": 0.341514,
+        "grazing": 0.486731,
+        "fishing": 0.195942,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.254222,
+        "oil": 0.066897,
+        "sugar": 0.000535,
+        "tea": 0.000976,
+        "fruit": 0.018883
+      },
+      "knownSubtotal": 1.024186,
+      "ef_per_capita": null,
+      "paper": {
+        "byLand": {
+          "crop": 0.459,
+          "grazing": 0.66,
+          "fishing": 0.19
+        },
+        "knownSubtotal": 1.309,
+        "publishedTotal": 1.467,
+        "deltaByLand": {
+          "crop": -0.117486,
+          "grazing": -0.173269,
+          "fishing": 0.005942
+        },
+        "knownDelta": -0.284814
+      },
+      "sources": {
+        "population": {
+          "table": "17-6  年末户籍统计人口数（2005年）",
+          "locator": "1706-1!行69",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz06/xls/1706.xls",
+          "sha256": "84ca55da5b5c7771097bda1cab82fd1bf5b616263143a79a4fa4b88bc2373b64"
+        },
+        "production": {
+          "table": "17-19  主要农产品产量(2005年)",
+          "locator": "1719-1!行67",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz06/xls/1719.xls",
+          "sha256": "6c359ab26bd46a3038a7a0540cdb5ccc2c5c77ee92ff21be368d8c4462d03295"
+        }
+      }
+    },
+    {
+      "year": 2006,
+      "population": 494799.99999999994,
+      "populationType": "年末户籍统计人口数",
+      "byLand": {
+        "crop": 0.339222,
+        "grazing": 0.515935,
+        "fishing": 0.200304,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.253557,
+        "oil": 0.065521,
+        "sugar": 0.000424,
+        "tea": 0.001045,
+        "fruit": 0.018674
+      },
+      "knownSubtotal": 1.055461,
+      "ef_per_capita": null,
+      "paper": null,
+      "sources": {
+        "population": {
+          "table": "17-6　年末户籍统计人口数(2006年)",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz07/html/1706.htm",
+          "sha256": "2cb28fe7df68a5fc16eaf21d7f98c166d4e599124f60605def472b42cf876d0f"
+        },
+        "production": {
+          "table": "17-18　主要农产品产量(2006年)",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz07/html/1718.htm",
+          "sha256": "90e2118191e3dd48f974f24cf1df314038c0ab557080b7fda159cfdec44f8aab"
+        }
+      }
+    },
+    {
+      "year": 2007,
+      "population": 497400,
+      "populationType": "年末户籍统计人口数",
+      "byLand": {
+        "crop": 0.327661,
+        "grazing": 0.394903,
+        "fishing": 0.172785,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.266407,
+        "oil": 0.039777,
+        "sugar": 0.00051,
+        "tea": 0.001046,
+        "fruit": 0.019922
+      },
+      "knownSubtotal": 0.895349,
+      "ef_per_capita": null,
+      "paper": null,
+      "sources": {
+        "population": {
+          "table": "17-6  年末户籍统计人口数(2007年)",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz08/html/1706.htm",
+          "sha256": "6cc528965f669025d9e9fa2a1b6fae0d35441482334ea1b51d2ec08d006ab9f1"
+        },
+        "production": {
+          "table": "17-16  主要农产品产量(2007年)",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz08/html/1716.htm",
+          "sha256": "bc8e84069048b096cd055dd44bcd206b3fa84dfc577537f40abf5ee7a9dfdf3b"
+        }
+      }
+    },
+    {
+      "year": 2008,
+      "population": 501200,
+      "populationType": "年末户籍统计人口数",
+      "byLand": {
+        "crop": 0.335745,
+        "grazing": 0.458954,
+        "fishing": 0.199528,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.272048,
+        "oil": 0.043456,
+        "sugar": 0.000579,
+        "tea": 0.001156,
+        "fruit": 0.018505
+      },
+      "knownSubtotal": 0.994227,
+      "ef_per_capita": null,
+      "paper": null,
+      "sources": {
+        "population": {
+          "table": "20-3 年末户籍统计人口数（2008年）",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz09/cn/html/2003.htm",
+          "sha256": "ab21a515455437016ce4dd57d67f3fa3a59bafbb54025fb617a7487037f2581c"
+        },
+        "production": {
+          "table": "20-13 主要农产品产量（2008年）",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz09/cn/html/2013.htm",
+          "sha256": "ed94fb6727ca594fb0a956f15fe565cd6926ab8bd1a02a21833a18efda7e0075"
+        }
+      }
+    },
+    {
+      "year": 2009,
+      "population": 503956,
+      "populationType": "年末户籍统计人口数",
+      "byLand": {
+        "crop": 0.330219,
+        "grazing": 0.436972,
+        "fishing": 0.227343,
+        "forest": null,
+        "built": null,
+        "carbon": null
+      },
+      "cropItems": {
+        "grain": 0.258653,
+        "oil": 0.051393,
+        "sugar": 0.000436,
+        "tea": 0.001171,
+        "fruit": 0.018566
+      },
+      "knownSubtotal": 0.994534,
+      "ef_per_capita": null,
+      "paper": null,
+      "sources": {
+        "population": {
+          "table": "20-3 年末户籍统计人口数（2009年）",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz10/cn/html/2003.htm",
+          "sha256": "e2b7acf0978c593d9c896cbdfab1b5f80a6b1276a6697e3357e3bf60fa2d38c0"
+        },
+        "production": {
+          "table": "20-13 主要农产品产量（2009年）",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz10/cn/html/2013.htm",
+          "sha256": "db69c8f6c1203b490ba416823758ddda7081c411c64947ee084f7fd21900da05"
+        }
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-/* 生态足迹计算器 · 预置算例（cases.js）：三个福建案例的转录数据与逐步修正 */
+/* 生态足迹计算器 · 预置算例（cases.js）：三个福建案例的原表转录、复算与替代情景 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./params.js'), require('./calc.js'));
   else { root.EF = root.EF || {}; root.EF.cases = factory(root.EF.params, root.EF.calc); }
@@ -26,7 +26,8 @@
     paperEnergyCoef: { rawcoal: 55, washedcoal: 55, coke: 55, crude: 93, gasoline: 93, kerosene: 93, diesel: 93, fueloil: 71, lpg: 71, naturalgas: 93, otheroil: 93, electricity: 1000 },
     paperNcv: { fueloil: 50.2 },
     paperYF: { crop: 2.464, grazing: 3.619, forest: 1.32, built: 2.464, fishing: 1.1 },
-    paperTable4: { demand: { crop: 0.4332, grazing: 0.1321, forest: 0.1191, built: 0.0106, fishing: 0.1079, carbon: 1.7312, total: 2.5340 }, supply: { crop: 0.1875, grazing: 0, forest: 0.9934, built: 0.0546, fishing: 0.0080, total: 1.2435, deducted: 1.0943 }, deficit: 1.4397 }
+    paperTable4: { demand: { crop: 0.4332, grazing: 0.1321, forest: 0.1191, built: 0.0106, fishing: 0.1079, carbon: 1.7312, total: 2.5340 }, supply: { crop: 0.1875, grazing: 0, forest: 0.9934, built: 0.0546, fishing: 0.0080, total: 1.2435, deducted: 1.0943 } },
+    derivedDeficit: 1.4397
   };
 
   function sanmingSupply(withEqf, withOrchard) {
@@ -64,16 +65,16 @@
     const efS8 = { ...bioMod.gha_by_land, carbon: modern.gha };
     const bcMod = C.biocapacity({ crop: d.land.crop + d.land.orchard, forest: d.land.forest, grazing: d.land.grazing, fishing: d.land.waterDerived, built: d.land.built }, { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', population: popC });
     return [
-      { id: 's0', label: '刊载口径（表 4）', why: '按第 10 页表 4 的人均数值列示。', ef_per_capita: 2.5340, bc_per_capita: 1.2435, bc_deducted: 1.0943, deficit: r(d.paperTable4.demand.total - d.paperTable4.supply.total, 4), deficit_deducted: 1.4397, by_land: lands(d.paperTable4.demand), bc_by_land: lands(d.paperTable4.supply), notes: ['需求侧人口 287.86 万（核对为 2020 年末户籍人口），供给侧人均面积对应约 248 万。', '表 4 耕地供给列 0.0761 × 2.464 ≈ 0.1875，未再乘 2.8。', '表 2 鲜蛋 70093.91 吨、肉禽类 34514.41 吨，恰与年鉴按户籍人口换算的对应关系相反。'] },
+      { id: 's0', label: '刊载口径（表 4）', why: '按第 10 页表 4 的人均数值列示；扣后赤字由刊载 EF 减刊载净承载力推得，不是表 4 的独立刊载栏。', ef_per_capita: 2.5340, bc_per_capita: 1.2435, bc_deducted: 1.0943, deficit: r(d.paperTable4.demand.total - d.paperTable4.supply.total, 4), deficit_deducted: d.derivedDeficit, by_land: lands(d.paperTable4.demand), bc_by_land: lands(d.paperTable4.supply), notes: ['需求侧人口 287.86 万（原文称常住人口，官方资料核对为 2020 年末户籍人口），供给侧人均面积对应约 248 万。', '表 4 耕地供给列 0.0761 × 2.464 ≈ 0.1875，未再乘 2.8；1.4397 = 2.5340 − 1.0943，正文仅列约 1.44。', '表 2 鲜蛋 70093.91 吨、肉禽类 34514.41 吨，恰与年鉴按户籍人口换算的对应关系相反。'] },
       mk('s1', '由转录总量与系数复算（需求侧户籍人口，电力按转录人均折算）', '用转录表 2、表 3 的消费总量、世界单产、能源地系数和 1999 年均衡因子重算，检验表 4 能否复现。', efTot, sup0.by, popD, [
-        '原煤人均 1.0994 hm2，转录为 1.1008，差 0.13%（转录人均值隐含人口 287.53 万）。',
-        '液体燃料与天然气转录统一取 93 GJ/hm2（Wackernagel 1999 年算例为液体 71、天然气 93），此处按转录复现。',
+        '原煤人均 1.0994 hm2，转录为 1.1008，差 0.13%（转录人均值隐含人口约 287.49 万）。',
+        '原表汽油、煤油、柴油、原油、天然气和其他石油制品取 93 GJ/hm2，燃料油和液化石油气取 71；Wackernagel 1999 年算例通常为液体 71、天然气 93，此处按原表复现。',
         '表 3 燃料油按原表 50.2 GJ/t 折算。电力行列出 92.04927、11.84 和 3.7861 GJ/人，未单列电量单位。',
         '本步的承载力也按户籍人口折算，因此低于转录的 1.2435；转录供给侧人均对应约 248 万人，两侧人口不一致。'
       ], { delta_vs_paper: { ef: r(C.sumLands(efTot) / popD - 2.5340), bc: r(sup0.total / popD - 1.2435) } }),
       mk('s2', '统一人口（第七次人口普查 2,486,450 人）', '需求侧用户籍人口、供给侧用约 248 万，两侧口径不一致；统一用七普常住人口。', efTot, sup0.by, popC, [`需求侧人均足迹按人口比例放大 ${r(popD / popC, 4)} 倍。`, '供给侧人均面积原本已接近七普人口，变化很小。']),
       mk('s3', '供给侧补乘均衡因子', '转录值与只乘产量因子的结果接近；补乘 1999 年均衡因子（耕地与建设用地 2.8、林地 1.1、水域 0.2、草地 0.5）。', efTot, sup2.by, popC, ['按第 9 页供给公式补入均衡因子，保持表 4 所列产量因子不变。']),
-      mk('s4', '园地计入供给（其他农用地单列）', '转录表 1 的园地 47,475.6 公顷与其他农用地 62,677.4 公顷完全未进入表 4 供给侧；园地按耕地计。', efTot, sup3.by, popC, [
+      mk('s4', '园地计入供给（其他农用地单列）', '表 4 未单列园地 47,475.6 公顷与其他农用地 62,677.4 公顷；本步把园地按耕地计入作情景，原表是否已并入耕地无法确认。', efTot, sup3.by, popC, [
         `园地按耕地计入：+${r(d.land.orchard * d.paperYF.crop * 2.8 / popC, 4)} gha/人。`,
         `其他农用地（坑塘水面、农村道路、设施农用地、田坎等）构成不明，未计入；按 50% 折成耕地另计约 +${r(d.land.otherAgri * 0.5 * d.paperYF.crop * 2.8 / popC, 4)} gha/人。`,
         '表 4 供给侧“水域 0.0073 hm2/人”在表 1 中没有对应地类，此处按 18,104 公顷反推，来源不明。'
@@ -85,15 +86,17 @@
         `原煤一项由 ${r(coalLegacy / popC, 4)} 升到 ${r(coalModern / popC, 4)} gha/人。`,
         '不是完整重算：洗精煤、焦炭与原煤之间的转换重复未排除。'
       ]),
-      mk('s7', '燃料改现行碳口径（重复风险情景）', '按已知燃料系数折算 CO₂。一次能源口径不再加入电力。', efS7, sup3.by, popC, [
+      mk('s7', '燃料改现行碳口径（重复与缺项风险情景）', '按已知燃料系数折算 CO₂。一次能源口径不再加入电力；其他石油制品缺热值，结果是已知项小计。', efS7, sup3.by, popC, [
         `CO2 合计 ${r(modern.co2_t / 1e6, 3)} 百万吨；碳足迹 ${r(modern.gha / popC, 4)} gha/人（区间 ${r(modern.gha_low / popC, 3)}—${r(modern.gha_high / popC, 3)}）。`,
         '洗精煤、焦炭与原煤并列有重复计算风险。未取得能源平衡表，无法确定偏差方向和总量。',
-        '按账户口径，电力应与发电用煤二选一；缺少能源平衡表时无法拆分。', ...modern.warnings
-      ]),
+        '按账户口径，电力应与发电用煤二选一；缺少能源平衡表时无法拆分。',
+        `其他石油制品缺 ncv，未计入；能源覆盖率 ${modern.coverage.fuels_listed - modern.coverage.fuels_missing}/${modern.coverage.fuels_listed}，不得把本情景称为全量。`, ...modern.missing.map(item => `能源缺项：${item}。`), ...modern.warnings
+      ], { energy_missing: modern.missing.slice(), energy_coverage: { ...modern.coverage } }),
       mk('s8', '口径对照：2026 版参数替换', '使用 FAOSTAT 作物参数与 2026 版反推均衡因子。年鉴糖果糕点缺成分数据，不作成品糖计入；承载力用 2026 版账户隐含的中国产量因子。仅作口径对照。', efS8, bcMod.gha_by_land, popC, [
         '沿用历史畜禽、水产和木材单产。已按年鉴对应禽、蛋数量。糖果糕点缺成分数据，足迹为已知项小计。',
-        '账户地类面积与国土调查口径不同，承载力只能作近似。', ...bioMod.warnings
-      ])
+        '账户地类面积与国土调查口径不同，承载力只能作近似。',
+        `其他石油制品缺 ncv，未计入；能源覆盖率 ${modern.coverage.fuels_listed - modern.coverage.fuels_missing}/${modern.coverage.fuels_listed}，本步仍是已知项小计。`, ...modern.missing.map(item => `能源缺项：${item}。`), ...bioMod.warnings
+      ], { energy_missing: modern.missing.slice(), energy_coverage: { ...modern.coverage } })
     ];
   }
 
@@ -101,7 +104,7 @@
   const FUJIAN = {
     id: 'fujian2006_2010', title: '福建省 2006—2010 年（郑淑娟）',
     source: '郑淑娟《福建省2006－2010年生态足迹计算与分析》，《安徽农学通报》2012, 18(09):32–34',
-    evidence: '郑淑娟，第 32 页第 1.4 节、第 33 页表 1–3。原表用负值表示赤字，本工具另列需求减供给的结果。',
+    evidence: '郑淑娟，第 32 页第 1.4 节、第 33 页表 1–3。原表用负值表示赤字，本工具另列需求减供给的结果。表 3 连续两列表头均印“草地赤字”，第二列按数值与正文映射为林地。',
     years: [2006, 2007, 2008, 2009, 2010], population: [35580000, 35810000, 36040000, 36270000, 36930000],
     ef: { crop: [0.3171, 0.3196, 0.3330, 0.3380, 0.3328], grazing: [0.7581, 0.5381, 0.5934, 0.5953, 0.6034], fishing: [1.1164, 1.1270, 1.1666, 1.1915, 1.2067], forest: [0.2347, 0.2330, 0.2426, 0.1752, 0.2258], built: [0.0242, 0.0247, 0.0312, 0.0326, 0.0366], carbon: [1.8020, 2.0610, 2.1530, 2.4030, 2.6050], total: [4.2525, 4.3034, 4.5198, 4.7356, 5.0102] },
     bc: { crop: [0.17592, 0.17427, 0.17355, 0.17318, 0.18144], grazing: [0.00001, 0.00001, 0.00001, 0.00001, 0.00001], forest: [0.24249, 0.24078, 0.23913, 0.23972, 0.25698], fishing: [0.00158, 0.00157, 0.00158, 0.00157, 0.00128], built: [0.03257, 0.03336, 0.03399, 0.03422, 0.03725], total: [0.45257, 0.44999, 0.44825, 0.44870, 0.47695], available: [0.39826, 0.39599, 0.39446, 0.39485, 0.41971] },
@@ -131,13 +134,13 @@
     const efWater = { ...efFull, fishing: 15.1 / d.waterYield * 0.22 };
     const cagr = (a, b, n) => r((Math.pow(b / a, 1 / n) - 1) * 100, 2);
     return [
-      mk('s0', year + ' 年分项复算（表 1、表 2）', '按分项求和，刊载合计另列。', ef, bc, 1, [`表 1 分项和 ${r(efSum, 4)}，转录合计 ${d.ef.total[i]}。`, `表 2 分项和 ${r(bcSum, 5)}，转录合计 ${d.bc.total[i]}；可利用承载力（扣 12%）${d.bc.available[i]}。`, `表 3 总赤字 ${d.deficitTable.total[i]} 的绝对值接近“足迹 − 未扣 12% 的承载力”，与文字中“已扣除 12%”的表述不一致。`]),
-      mk('s1', '单项修正：化石能源用地均衡因子 2.82 → 1.14', '转录把化石能源用地与建设用地的均衡因子对调；此处只改化石能源一项，其余不动（与专题报告一致）。', efFossil, bc, 1, [`化石能源足迹 ${ef.carbon} → ${r(efFossil.carbon, 4)} gha/人。`, `修正后总足迹 ${r(C.sumLands(efFossil), 4)}。`]),
-      mk('s2', '完整对调修正：建设用地同步改为 2.82', '若认定是“对调”，建设用地一项也应从 1.14 改回 2.82；只改化石能源会低估修正幅度。', efFull, bcFull, 1, [`建设用地足迹 ${ef.built} → ${r(efFull.built, 4)}；建设用地承载力 ${bc.built} → ${r(bcFull.built, 5)}。`, `修正后总足迹 ${r(C.sumLands(efFull), 4)}，承载力 ${r(C.sumLands(bcFull), 5)}。`, '这一条是本次复核新增的：专题报告只做了单项敏感性。']),
-      mk('s3', '总赤字改用扣 12% 的可利用承载力', '表 3 的总赤字用未扣除的承载力计算；改为与文字一致的口径。', efFull, bcFull, 1, [`转录口径赤字 ${d.deficitTable.total[i]}；改用可利用承载力后 ${r(C.sumLands(efFull) - C.sumLands(bcFull) * 0.88, 4)}（按完整对调修正的足迹）。`, `按转录足迹与可利用承载力计算：${r(d.ef.total[i] - d.bc.available[i], 5)}。`]),
-      mk('s4', '水产品由产量口径改消费口径（示意）', '2009、2010 年转录值与用全省水产品产量反推的结果接近，数据来源待核。用 2024 年全国人均 15.1 kg 作对照。', efWater, bcFull, 1, [`转录水域足迹 ${ef.fishing} → 示意值 ${r(efWater.fishing, 4)} gha/人。`, '福建省级居民水产品消费量未查到，此处只是量级示意，不能当作重算结果。', '2010 年转录 1.2067 = 587.42 万吨 ÷ 3693 万人 ÷ 29 × 0.22，四位小数吻合。']),
-      noteStep('s5', '增长率改复合增长率', '转录三个“年均增长率”算法不一：3.56% = 总增幅 17.82% ÷ 5；16.06% 与 14.66% 是绝对增量 ÷ 5 后加百分号。', [`总足迹 2006→2010：${cagr(4.2525, 5.0102, 4)}%（转录 3.56%）。`, `化石能源足迹：${cagr(1.8020, 2.6050, 4)}%（转录 16.06%）。`, `总赤字：${cagr(3.79989, 4.53321, 4)}%（转录 14.66%）。`, '2006—2010 只有 4 个年度间隔。']),
-      noteStep('s6', '牧草地量级异常检查', '2006 年牧草地足迹 0.7581 gha/人，按 107 kg/hm2 反推人均肉类约 150 kg，远超福建当年人均肉类产量与消费量。', [`反推：0.7581 ÷ 0.54 × 107 = ${r(0.7581 / 0.54 * 107, 1)} kg/人。`, '2006 年福建人均肉类产量与消费量未核到官方数值，此处只标记异常，需原始工作表确认。', '该分项可能同样使用了产量口径，或使用了与三明文不同的单产。'])
+      mk('s0', year + ' 年分项复算（表 1、表 2）', '按分项求和，刊载合计另列。', ef, bc, 1, [`表 1 分项和 ${r(efSum, 4)}，刊载合计 ${d.ef.total[i]}。`, `表 2 分项和 ${r(bcSum, 5)}，刊载合计 ${d.bc.total[i]}；可利用承载力（扣 12%）${d.bc.available[i]}。`, `表 3 总赤字 ${d.deficitTable.total[i]} 接近“承载力 − 足迹”的未扣口径；原文另列可利用承载力，但未明确表 3 必须使用哪一种。`]),
+      mk('s1', '替代参数：化石能源用地均衡因子 2.82 → 1.14', '原文明确把化石能源用地取为 2.82；此处按常用林地因子 1.14 作替代参数情景，不是纠正转录。', efFossil, bc, 1, [`化石能源足迹 ${ef.carbon} → ${r(efFossil.carbon, 4)} gha/人。`, `替代情景总足迹 ${r(C.sumLands(efFossil), 4)}。`]),
+      mk('s2', '替代参数：化石能源与建设用地同步对调', '若采用“两类因子对调”的假设，再把建设用地从 1.14 改为 2.82；这是另一种情景，不是唯一修正。', efFull, bcFull, 1, [`建设用地足迹 ${ef.built} → ${r(efFull.built, 4)}；建设用地承载力 ${bc.built} → ${r(bcFull.built, 5)}。`, `替代情景总足迹 ${r(C.sumLands(efFull), 4)}，承载力 ${r(C.sumLands(bcFull), 5)}。`, '单项与双项情景分别保留，不能与论文原值混称。']),
+      mk('s3', '赤字改用扣 12% 的可利用承载力（替代口径）', '表 3 数值支持未扣口径；此处另算扣 12% 后的赤字，不宣称原文表 3 已采用该口径。', efFull, bcFull, 1, [`刊载表 3 赤字 ${d.deficitTable.total[i]}；替代参数与扣减口径下为 ${r(C.sumLands(efFull) - C.sumLands(bcFull) * 0.88, 4)}。`, `仅改扣减口径、沿用刊载足迹时为 ${r(d.ef.total[i] - d.bc.available[i], 5)}。`]),
+      mk('s4', '水产品由产量口径改消费口径（示意）', '2009、2010 年刊载值与全省水产品产量反推结果接近，但 2009 年四位小数并不一致，不能据此确认数据来源。用 2024 年全国人均 15.1 kg 作对照。', efWater, bcFull, 1, [`刊载水域足迹 ${ef.fishing} → 示意值 ${r(efWater.fishing, 4)} gha/人。`, '福建省级居民水产品消费量未查到，此处只是量级示意，不能当作重算结果。', '产量反推 2009 年为 1.1916（刊载 1.1915），2010 年为 1.2067（刊载 1.2067）。']),
+      noteStep('s5', '增长率改复合增长率', '正文三个“年均增长率”算法不一；3.56% 可由总增幅除以 5 得到，另两项与绝对增量除以 5 相近，但都不是复合增长率。', [`总足迹 2006→2010：${cagr(4.2525, 5.0102, 4)}%（转录 3.56%）。`, `化石能源足迹：${cagr(1.8020, 2.6050, 4)}%（转录 16.06%）。`, `总赤字绝对值：${cagr(3.79989, 4.53321, 4)}%（转录 14.66%）。`, '2006—2010 只有 4 个年度间隔；表 3 赤字的有符号增量为 −0.73332，正文使用 −0.73320。']),
+      noteStep('s6', '牧草地量级异常检查', '若把 2006 年牧草地足迹 0.7581 gha/人全部按 107 kg/hm2 的肉类单产折算，对应约 150.2 kg/人；这只是量级检查，不是已核实的消费量。', [`反推：0.7581 ÷ 0.54 × 107 = ${r(0.7581 / 0.54 * 107, 1)} kg/人。`, '2006 年福建人均肉类产量与消费量未核到官方数值，不能据此断言“远超”实际消费；需原始工作表确认。', '该分项可能同样使用了产量口径，或使用了与三明文不同的单产。'])
     ];
   }
 
@@ -154,6 +157,45 @@
     wanYuanGDP: { 2001: 2.85, 2003: 2.58, 2005: 2.25 }, compare2003: { fujian: 1.658, national: 1.547, fujianWanYuan: 1.11, nationalWanYuan: 1.71, nanpingWanYuan: 2.08 }
   };
 
+  const CHANGTING_PRIMARY_2003 = Object.freeze({
+    population: 492370,
+    production_t: { grain: 149875, oil: 5954, sugar: 6707, tea: 1036, fruit: 38273, meat: 46825, fish: 6741 },
+    faoWorldYield1993_kg_ha: { grain: 2737.7, oil: 422, sugar: 59196.4, tea: 4827.2, fruit: 9400.1 },
+    paperYield_kg_ha: { meat: 107, fish: 29 }, eqf: { crop: 2.11, grazing: 0.47, fishing: 0.35 },
+    sources: {
+      population: 'https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1706.xls',
+      production: 'https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1720.xls',
+      yields: 'https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip'
+    }
+  });
+  function changtingPrimary2003() {
+    const d = CHANGTING_PRIMARY_2003, cropItems = {};
+    let crop = 0;
+    for (const item of ['grain', 'oil', 'sugar', 'tea', 'fruit']) {
+      const productionKg = d.production_t[item] * 1000, worldYield = d.faoWorldYield1993_kg_ha[item];
+      const hectares = productionKg / worldYield, ghaPerCapita = hectares / d.population * d.eqf.crop;
+      cropItems[item] = { production_t: d.production_t[item], world_yield_kg_ha: worldYield, hectares: r(hectares, 6), gha_per_capita: r(ghaPerCapita, 6) };
+      crop += ghaPerCapita;
+    }
+    const grazing = d.production_t.meat * 1000 / d.paperYield_kg_ha.meat / d.population * d.eqf.grazing;
+    const fishing = d.production_t.fish * 1000 / d.paperYield_kg_ha.fish / d.population * d.eqf.fishing;
+    const recalculated = { crop, grazing, fishing }, paper = { crop: 0.403, grazing: 0.559, fishing: 0.170 };
+    const comparisons = ['crop', 'grazing', 'fishing'].map(land => ({ land, label: C.LAND_NAMES[land], recalculated: r(recalculated[land], 6), paper: paper[land], delta: r(recalculated[land] - paper[land], 6) }));
+    const knownSubtotal = crop + grazing + fishing, paperKnownSubtotal = Object.values(paper).reduce((sum, value) => sum + value, 0);
+    return {
+      status: 'partial-production-proxy', year: 2003, population: d.population, ef_per_capita: null,
+      crop_items: cropItems, comparisons, known_subtotal: r(knownSubtotal, 6),
+      paper_known_subtotal: r(paperKnownSubtotal, 6), known_delta: r(knownSubtotal - paperKnownSubtotal, 6),
+      coverage: { knownLands: ['crop', 'grazing', 'fishing'], missing: ['crop.vegetables-and-other-products', 'forest', 'built', 'carbon', 'consumption-and-trade-adjustment'] },
+      sources: { ...d.sources },
+      notes: [
+        '官方农产品产量不是消费量；本结果只作论文旧方法下的生产代理分项复算，不是完整消费足迹。',
+        '耕地五项使用 FAOSTAT 1993 年世界单产；肉类 107 kg/hm²、水产 29 kg/hm²及各地类 EQF 沿用论文旧口径。',
+        '蔬菜及其他耕地产品、林地、建设用地、能源碳项和贸易调整缺失，不用论文值回填，也不输出完整总 EF 或生态赤字。'
+      ]
+    };
+  }
+
   function changtingSteps(year) {
     const d = CHANGTING; let i = d.years.indexOf(year); if (i < 0) { i = 3; year = d.years[i]; }
     const ef = Object.fromEntries(C.LANDS.map((l) => [l, d.ef[l][i]])), efSum = C.sumLands(ef), t2 = d.table2;
@@ -165,21 +207,125 @@
     return [
       { id: 's0', label: year + ' 年分项复算（表 3）', why: '按表 3 分项相加，另列刊载合计。表 2 面积与因子只对应 2003 年。', ef_per_capita: r(efSum, 4), published_ef: d.ef.total[i], bc_per_capita: year === 2003 ? t2.total : null, bc_deducted: d.bc[i], deficit: year === 2003 ? r(efSum - t2.total, 4) : null, deficit_deducted: r(efSum - d.bc[i], 4), by_land: scaleLands(ef, 1), bc_by_land: year === 2003 ? scaleLands(bcGha, 1 / pop2003) : null, notes: [`表 3 分项和 ${r(efSum, 4)}，转录合计 ${d.ef.total[i]}。`, `表 3 的 ${year} 年可利用承载力为 ${d.bc[i]} gha/人。`] },
       noteStep('s1', '分项与合计核对', '逐年检查表 3 的分项和与合计。', d.years.map((y, k) => { const s = C.LANDS.reduce((a, l) => a + d.ef[l][k], 0); return `${y} 年：分项和 ${r(s, 3)}，转录合计 ${d.ef.total[k]}，差 ${r(s - d.ef.total[k], 3)}`; }).concat(['2005 年差 0.035，不能用四舍五入解释；其余年份差值的绝对值不超过 0.002。'])),
-      { id: 's2', label: '2003 年表 2 牧草地均衡因子 1.35 → 0.47', why: '表 1 给出牧草地均衡因子 0.47，表 2 的牧草地一行却用 1.35（林地值）；按表 1 改正。', ef_per_capita: r(ef2003, 4), bc_per_capita: r(bcFixSum / pop2003, 4), bc_deducted: r(bcFixSum * 0.88 / pop2003, 4), deficit: r(ef2003 - bcFixSum / pop2003, 4), deficit_deducted: r(ef2003 - bcFixSum * 0.88 / pop2003, 4), by_land: scaleLands(lands2003, 1), bc_by_land: scaleLands(bcFix, 1 / pop2003), notes: [`牧草地承载力由 ${r(bcGha.grazing / pop2003, 4)} 降为 ${r(bcFix.grazing / pop2003, 4)} gha/人。`, '总量变化很小（草地面积仅 99.69 公顷），但这是仅凭转录即可确认的内部矛盾。'] },
-      noteStep('s3', '2003 年占比核对', '第 7541 页正文写耕地与草地各占 30.5% 和 42.4%，建筑用地与化石燃料用地分别占 0.1% 和 3.3%。', [`耕地 0.403 ÷ 1.318 = ${r(0.403 / 1.318 * 100, 1)}%（正文 30.5%，差异可由舍入解释）。`, `草地 0.559 ÷ 1.318 = ${r(0.559 / 1.318 * 100, 1)}%（转录 42.4%，一致）。`, `建筑用地 0.003 ÷ 1.318 = ${r(0.003 / 1.318 * 100, 2)}%（转录 0.1%）。`, `化石燃料用地 0.044 ÷ 1.318 = ${r(0.044 / 1.318 * 100, 1)}%（转录 3.3%，一致）。`]),
-      noteStep('s4', '由表 2 与表 3 反推人口', '表 2 的面积与因子可反推 2003 年人口；表 3 各年承载力可反推人口序列，检验是否“同一套面积除以各年人口”。', [`表 2 反推 2003 年人口约 ${r(pop2003 / 10000, 1)} 万人。`, `表 3 各年承载力反推：${d.years.map((y, k) => `${y} 年 ${r(bcTotal * 0.88 / d.bc[k] / 10000, 1)} 万`).join('；')}。`, '序列在 48.8—49.4 万之间单调变化后回落，与“面积不变、人口变化”的解释一致。']),
-      noteStep('s5', '万元 GDP 足迹反推人均 GDP', '转录公式写作 10000·EF/GDP，未写明是人均还是总量。', [`2003 年：10000 × 1.318 ÷ 2.58 = ${r(10000 * 1.318 / 2.58, 0)} 元/人，与人均口径一致。`, '2001 年 2.85、2005 年 2.25 呈下降，但转录未说明 GDP 是否按可比价计算，价格上升本身会压低该比值。']),
-      noteStep('s6', '增长分解与复合增长率', '转录只说“增长最快的是牧草地”，未给出增量贡献。', [`2000→2005 合计净增 ${r(1.467 - 1.085, 3)} gha/人；牧草地增加 ${r(0.660 - 0.399, 3)}，占 ${r((0.660 - 0.399) / (1.467 - 1.085) * 100, 1)}%。`, `按转录合计，复合增长率 ${r((Math.pow(1.467 / 1.085, 1 / 5) - 1) * 100, 2)}%；按 2005 分项和 1.502 计为 ${r((Math.pow(1.502 / 1.085, 1 / 5) - 1) * 100, 2)}%。`, '回归模型含 5 个自变量与截距、样本为 6 年，残差自由度为零，无法做常规显著性检验。'])
+      { id: 's2', label: '2003 年表 2 牧草地均衡因子 1.35 → 0.47（替代情景）', why: '表 1 给出牧草地均衡因子 0.47，表 2 却列 1.35；此处按表 1 替换作敏感性情景，原始底稿缺失，不能宣称恢复了作者算法。', ef_per_capita: r(ef2003, 4), bc_per_capita: r(bcFixSum / pop2003, 4), bc_deducted: r(bcFixSum * 0.88 / pop2003, 4), deficit: r(ef2003 - bcFixSum / pop2003, 4), deficit_deducted: r(ef2003 - bcFixSum * 0.88 / pop2003, 4), by_land: scaleLands(lands2003, 1), bc_by_land: scaleLands(bcFix, 1 / pop2003), notes: [`牧草地承载力由 ${r(bcGha.grazing / pop2003, 4)} 降为 ${r(bcFix.grazing / pop2003, 4)} gha/人。`, '总量变化很小（草地面积仅 99.69 公顷）；两表因子冲突可确认，作者实际使用的未舍入底稿不可确认。'] },
+      noteStep('s3', '2003 年占比核对', '第 7541 页正文写耕地与草地各占 30.5% 和 42.4%，建筑用地与化石燃料用地分别占 0.1% 和 3.3%。', [`耕地 0.403 ÷ 1.318 = ${r(0.403 / 1.318 * 100, 1)}%（正文 30.5%，差异可由隐藏精度解释）。`, `草地 0.559 ÷ 1.318 = ${r(0.559 / 1.318 * 100, 1)}%（正文 42.4%，一致）。`, `建筑用地 0.003 ÷ 1.318 = ${r(0.003 / 1.318 * 100, 2)}%（正文 0.1%；即使考虑三位小数也不相容）。`, `化石燃料用地 0.044 ÷ 1.318 = ${r(0.044 / 1.318 * 100, 1)}%（正文 3.3%，一致）。`, '正文称化石燃料与建设用地占比小于 3%，但六年化石燃料单项占比均大于 3%，2003 年两项合计约 3.57%。']),
+      noteStep('s4', '由表 2 与表 3 反推人口', '面积与因子可在“同一套面积”的假设下反推人口，但这不是独立人口证据。', [`按表 2 毛承载力合计 0.781 反推 2003 年人口约 ${r(pop2003 / 10000, 1)} 万人。`, `表 3 各年承载力反推：${d.years.map((y, k) => `${y} 年 ${r(bcTotal * 0.88 / d.bc[k] / 10000, 1)} 万`).join('；')}。`, '固定已印面积和因子时，林地 0.556 与净承载力 0.688 所允许的人口区间没有交集；可能涉及隐藏因子精度，不能强行选定唯一人口。']),
+      noteStep('s5', '万元 GDP 足迹反推人均 GDP', '原式为 10000·EF/GDP；总量分子分母同除人口可等价改成人均形式，反推值不是独立 GDP 证据。', [`2003 年：10000 × 1.318 ÷ 2.58 = ${r(10000 * 1.318 / 2.58, 0)} 元/人。`, '2001 年 2.85、2005 年 2.25 呈下降，但未说明 GDP 是否按可比价计算，价格变化本身会影响比值。', `2003 年对福建比较值：2.58 ÷ 1.11 = ${r(2.58 / 1.11, 2)}，原文列 2.30，不能由两位小数舍入解释。`]),
+      noteStep('s6', '增长分解与复合增长率', '牧草地是绝对增量最大项，不是相对增幅最大项；建设用地从 0.002 到 0.004，相对增幅为 100%。', [`2000→2005 合计净增 ${r(1.467 - 1.085, 3)} gha/人；牧草地增加 ${r(0.660 - 0.399, 3)}，占 ${r((0.660 - 0.399) / (1.467 - 1.085) * 100, 1)}%。`, `按刊载合计，复合增长率 ${r((Math.pow(1.467 / 1.085, 1 / 5) - 1) * 100, 2)}%；若两端都用分项和，则按 1.502/1.084 为 ${r((Math.pow(1.502 / 1.084, 1 / 5) - 1) * 100, 2)}%。`, '回归模型含 5 个自变量与截距、样本为 6 年，残差自由度为零，无法做常规显著性检验。'])
     ];
+  }
+
+  const auditNumber = (value) => Number(value.toFixed(12));
+  function auditCheck(id, recalculated, published, tolerance, decimals, extra = {}) {
+    const delta = auditNumber(recalculated - published);
+    const status = Math.abs(r(recalculated, decimals) - published) < 1e-12 ? 'match'
+      : Math.abs(delta) <= tolerance + 1e-12 ? 'rounding-consistent' : 'discrepancy';
+    return { id, recalculated: auditNumber(recalculated), published, delta, tolerance, status, ...extra };
+  }
+  function auditSum(id, values, published, decimals) {
+    const recalculated = values.reduce((sum, value) => sum + value, 0);
+    return auditCheck(id, recalculated, published, (values.length + 1) * 0.5 * Math.pow(10, -decimals), decimals);
+  }
+  function auditSanming() {
+    const d = SANMING, demand = d.paperTable4.demand, supply = d.paperTable4.supply;
+    const checks = [
+      auditSum('ef_components', C.LANDS.map(land => demand[land]), demand.total, 4),
+      auditSum('bc_components', LAND5.map(land => supply[land]), supply.total, 4),
+      auditCheck('bc_deducted', supply.total * 0.88, supply.deducted, 0.5 * 1e-4 * 1.88, 4)
+    ];
+    return {
+      id: d.id, title: d.title, source: d.source, reproduction: 'table-arithmetic-only',
+      sourceVerification: '原 PDF 第 8–10 页与内置面积、消费、能源、系数和表 4 分组核对；48 项分组断言通过。',
+      rows: [{ year: 2020, checks, derived: { deficitBeforeDeduction: r(demand.total - supply.total, 4), deficitAfterDeduction: d.derivedDeficit, narrativeDeficit: 1.44 } }],
+      findings: [
+        { severity: 'warning', id: 'population-boundary', text: '需求侧用 2,878,600 人，供给侧已印人均面积对应约 2,480,000 人；两种人口口径不能混为同一分母。' },
+        { severity: 'info', id: 'derived-deficit', text: '表 4 没有赤字栏；1.4397 是 2.5340 − 1.0943 的推导值，正文仅刊约 1.44。' },
+        { severity: 'warning', id: 'energy-units', text: '电力单位与能源平衡边界不明；原煤和天然气刊载人均值存在尾差，不能宣称由原始输入完整复现。' },
+        { severity: 'warning', id: 'modern-energy-missing', text: '现代能源情景中其他石油制品缺 ncv，只计已知项；已在步骤 s7、s8 显式登记缺项与覆盖率。' }
+      ]
+    };
+  }
+  function auditFujian() {
+    const d = FUJIAN;
+    const rows = d.years.map((year, i) => {
+      const checks = [
+        auditSum('ef_components', C.LANDS.map(land => d.ef[land][i]), d.ef.total[i], 4),
+        auditSum('bc_components', LAND5.map(land => d.bc[land][i]), d.bc.total[i], 5),
+        auditCheck('bc_available', d.bc.total[i] * 0.88, d.bc.available[i], 0.5 * 1e-5 * 1.88, 5),
+        auditSum('deficit_components', C.LANDS.map(land => d.deficitTable[land][i]), d.deficitTable.total[i], 5),
+        auditCheck('deficit_from_published_totals', d.bc.total[i] - d.ef.total[i], d.deficitTable.total[i], 0.5 * 1e-4 + 1e-5, 5)
+      ];
+      for (const land of C.LANDS) {
+        const bc = land === 'carbon' ? 0 : d.bc[land][i];
+        checks.push(auditCheck(`deficit_${land}`, bc - d.ef[land][i], d.deficitTable[land][i], 0.5 * 1e-4 + 1e-5, 5));
+      }
+      return { year, checks, derived: { deficitFromAvailable: r(d.ef.total[i] - d.bc.available[i], 5) } };
+    });
+    return {
+      id: d.id, title: d.title, source: d.source, reproduction: 'table-arithmetic-only',
+      sourceVerification: '原 PDF 第 33 页三表 105/105 个数值及第 32 页 12 个因子与内置转录一致。', rows,
+      findings: [
+        { severity: 'info', id: 'deficit-boundary', text: '各年表内差值均在印刷舍入界内；表 3 支持未扣 12% 的 BC−EF 口径，正文未明确要求表 3 扣减。' },
+        { severity: 'warning', id: 'duplicate-grazing-heading', text: '原刊表 3 连续两列均题作“草地赤字”；第二列按数值和正文映射为林地，属于原刊表头问题。' },
+        { severity: 'info', id: 'factor-scenarios', text: '原文明确使用化石 2.82、建设 1.14；改为 1.14/2.82 是替代参数情景，不是转录纠错。' },
+        { severity: 'error', id: 'growth-rates', text: '四个年度间隔的 CAGR 为总 EF 4.18%、化石 9.65%、赤字绝对值 4.51%，不同于正文 3.56%、16.06%、14.66%。' },
+        { severity: 'warning', id: 'source-data-missing', text: '逐年消费、能源清单、全球单产和未舍入底稿缺失；表内算术通过不等于完整复现。' }
+      ]
+    };
+  }
+  function auditChangting() {
+    const d = CHANGTING, t = d.table2;
+    const bcTotal = LAND5.reduce((sum, land) => sum + t[land].area * t[land].yf * t[land].eqf, 0);
+    const rows = d.years.map((year, i) => {
+      const efSum = C.LANDS.reduce((sum, land) => sum + d.ef[land][i], 0);
+      const checks = [auditSum('ef_components', C.LANDS.map(land => d.ef[land][i]), d.ef.total[i], 3)];
+      if (year === 2003) {
+        checks.push(auditCheck('bc_deducted_from_published_gross', t.total * 0.88, t.deducted, 0.5 * 1e-3 * 1.88, 3));
+        checks.push(auditCheck('built_share_narrative', d.ef.built[i] / d.ef.total[i] * 100, 0.1, 0.05, 1, { unit: 'percent' }));
+      }
+      return { year, checks, derived: { deficitFromComponents: r(efSum - d.bc[i], 3), deficitFromPublished: r(d.ef.total[i] - d.bc[i], 3) } };
+    });
+    return {
+      id: d.id, title: d.title, source: d.source, reproduction: 'table-arithmetic-only',
+      sourceVerification: '原 PDF 第 7540–7542 页与全部内置年份、EF、BC、表 2 因子及经济比较字段核对一致。', rows,
+      derived2003: {
+        bcTotalGha: auditNumber(bcTotal), populationFromGrossTotal: auditNumber(bcTotal / t.total),
+        forestMinimumPopulation: auditNumber(t.forest.area * t.forest.yf * t.forest.eqf / 0.5565),
+        deductedMaximumPopulation: auditNumber(bcTotal * 0.88 / 0.6875)
+      },
+      findings: [
+        { severity: 'error', id: 'ef-2005-sum', text: '2005 年分项和 1.502，刊载合计 1.467，差 0.035，超过七个三位小数值的合成舍入界 0.0035；无法定位错格。' },
+        { severity: 'error', id: 'built-share', text: '2003 年建设用地 0.003/1.318 为 0.228%，与正文 0.1% 不相容；六年化石单项也均大于正文所称小于 3%。' },
+        { severity: 'warning', id: 'population-no-intersection', text: '固定已印面积和因子时，林地 0.556 要求人口大于 493,979.48，净 BC 0.688 要求人口不超过 493,661.39，两区间无交集；可能涉及隐藏因子精度。' },
+        { severity: 'warning', id: 'factor-conflict', text: '表 1 牧草 EQF 0.47 与表 2 的 1.35 冲突；按表 1 替换仅是敏感性情景。' },
+        { severity: 'error', id: 'fujian-comparison', text: '2003 年对福建万元 GDP 足迹比较 2.58/1.11=2.3243，原文列 2.30，不能由两位小数舍入解释。' },
+        { severity: 'warning', id: 'source-data-missing', text: '生物消费、分品种能源、热值系数、逐年面积人口与 GDP 底稿缺失；0.044 和 1.318 不可据此判错，也无法完整复现。' }
+      ]
+    };
+  }
+  function auditAll() {
+    const cases = [auditSanming(), auditFujian(), auditChangting()];
+    const checks = cases.flatMap(item => item.rows.flatMap(row => row.checks));
+    const count = status => checks.filter(check => check.status === status).length;
+    return {
+      kind: 'paper-case-audit', reproduction: 'table-arithmetic-only', cases,
+      excluded: [{ id: SANMING2023.id, reason: '只有土地底表，无对应论文刊载 EF；保留承载力缺项，不纳入 12 个论文年份。' }],
+      summary: {
+        paperYears: cases.reduce((sum, item) => sum + item.rows.length, 0), checks: checks.length,
+        match: count('match'), roundingConsistent: count('rounding-consistent'), discrepancy: count('discrepancy'),
+        fullyReproducibleYears: 0
+      }
+    };
   }
 
   const SANMING2023 = {
     id: 'sanming2023_landbase', title: '三明市 2023 年土地底表（可导入，无能源与消费数据）',
-    source: '三明市自然资源局 2023 年度国土变更调查（城镇村及工矿、交通运输等分项）；2025 年常住人口 240.1 万',
-    year: 2023, population: 2401000,
-    areas: { crop: 164322.42, orchard: 63285.33, forest: 1891818.75, grazing: 11474.41, wetland: 480.07, built: 61289.21 + 31555.56 },
-    note: '缺水域面积，只显示已知地类承载力小计。缺能源和消费数据，无法计算总足迹。',
-    urls: ['http://zrzyj.sm.gov.cn/xxgk/xzsp/202412/t20241209_2084861.htm', 'https://www.sm.gov.cn/zw/tjxx/tjgb/202606/t20260615_2215907.htm']
+    source: '三明市自然资源局 2023 年度国土变更调查（统一时点 2023-12-31）；三明市 2023 年统计公报年末常住人口 242.9 万',
+    year: 2023, population: 2429000, populationSource: '三明市 2023 年国民经济和社会发展统计公报：年末常住人口 242.9 万人',
+    areas: { crop: 164322.42, orchard: 63285.33, forest: 1891818.75, grazing: 11474.41, wetland: 480.07, fishing: 40663.71, built: 61289.21 + 31555.56 },
+    fishingSource: '同年国土变更调查：河流 23353.41 + 水库 13373.72 + 坑塘 3936.58 = 40663.71 公顷；不含沟渠和水工建筑，作为渔业水域近似，非官方渔业面积',
+    note: '水域按同年官方河流、水库、坑塘水面小计作承载力近似，非官方渔业面积。缺能源和消费数据，无法计算总足迹。',
+    urls: ['http://zrzyj.sm.gov.cn/xxgk/xzsp/202412/t20241209_2084861.htm', 'https://www.sm.gov.cn/zw/tjxx/tjgb/202404/t20240408_2015986.htm']
   };
 
   const CASES = {
@@ -199,6 +345,7 @@
     const out = { id, meta: c.meta, steps: c.steps ? c.steps(year) : [], series: c.series ? c.series() : null };
     if (c.meta.evidence) out.evidence = c.meta.evidence;
     if (id === 'sanming2020') out.comparison = sanmingComparison();
+    if (id === 'changting2000_2005' && year === 2003) out.primary2003 = changtingPrimary2003();
     if (id === 'sanming2023_landbase') {
       const bc = C.biocapacity(SANMING2023.areas, { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', population: SANMING2023.population });
       out.biocapacity = { known_gha: r(bc.known_gha), missing: bc.missing, gha_by_land: C.roundLands(bc.gha_by_land), gha: r(bc.gha_total), per_capita: r(bc.gha_per_capita), per_capita_deducted: r(bc.gha_per_capita_deducted) };
@@ -208,5 +355,5 @@
     return JSON.parse(JSON.stringify(out));
   }
 
-  return { CASES, SANMING, FUJIAN, CHANGTING, SANMING2023, list, reproduce, fujianSeries };
+  return { CASES, SANMING, FUJIAN, CHANGTING, SANMING2023, CHANGTING_PRIMARY_2003, list, reproduce, fujianSeries, auditAll, changtingPrimary2003 };
 }));

@@ -58,7 +58,7 @@ test('简略个人保留明确零值并仍给出其他部分估算', () => {
 
 test('简略区域默认六类回到国家账户，基础项与个人项均不为负', () => {
   const result = Simple.regional();
-  const national = National.nationalAccount({ year: 2023 }).ef_consumption;
+  const national = National.nationalAccount({ year: result.year }).ef_consumption;
   for (const land of Lands.LANDS) {
     assert.ok(Math.abs(result.ef.percapita_by_land[land] - national.percapita_by_land[land]) < 1e-6);
     assert.ok(result.base.percapita_by_land[land] >= 0);
@@ -98,11 +98,13 @@ test('简略区域个人调整改变账户份额而不产生负值', () => {
   }
 });
 
-test('三明2023简略区域显式估算缺失水域并输出三组图表', () => {
+test('三明2023简略区域使用同年人口和官方水面推导并输出三组图表', () => {
   const result = Simple.regional({ year: 2023 });
   assert.deepEqual(result.bc.estimatedAreas, ['fishing']);
-  assert.ok(result.estimates.some((text) => text.includes('2020年底表水域')));
-  assert.ok(result.estimates.some((text) => text.includes('2025年末常住人口')));
+  assert.ok(result.estimates.some((text) => text.includes('河流 23353.41 + 水库 13373.72 + 坑塘 3936.58')));
+  assert.ok(result.population_reference.source.includes('2023 年国民经济和社会发展统计公报'));
+  assert.equal(result.population_reference.value, 2429000);
+  assert.ok(!result.estimates.some((text) => text.includes('2020年底表水域') || text.includes('2025年末常住人口')));
   assert.equal(result.charts.bio.length, 4);
   assert.equal(result.charts.energy.length, 4);
   assert.ok(Math.abs(result.charts.energy.reduce((sum, item) => sum + item.value, 0) - result.ef.gha_by_land.carbon) < 5);
@@ -132,6 +134,36 @@ test('简略区域城市年份先展示刊载人均足迹构成，无刊载分�
   assert.equal(Simple.publishedFootprint('fujian', 2010).total, 5.0102);
   assert.equal(Simple.publishedFootprint('sanming', 2023), null);
   assert.throws(() => Simple.publishedFootprint('changting', 2005), /暂只提供/);
+});
+
+test('简略区域隔离全国账户教学情景与论文原表，输入变化不改文献数据', () => {
+  for (const option of Simple.CITY_OPTIONS) for (const year of option.years) {
+    const scenario = Simple.regional({ city: option.id, year });
+    assert.equal(scenario.accounting.basis, 'national-account-scenario');
+    assert.equal(scenario.accounting.accountEdition, 'NEFBA-2026');
+    assert.equal(scenario.accounting.accountYear, year);
+    assert.equal(scenario.accounting.targetYear, year);
+    assert.equal(scenario.accounting.historicalReconstruction, false);
+    assert.equal(scenario.accounting.comparableWithPublishedPaper, false);
+    assert.equal(scenario.accounting.biocapacityBasis, 'local-areas-same-year-national-account-factors');
+    assert.equal(scenario.accounting.biocapacityFactorYear, year);
+    assert.equal(scenario.bc.factor_year, year);
+    assert.equal(scenario.national_reference.year, year);
+    const national = National.nationalAccount({ year }).ef_consumption;
+    for (const land of Lands.LANDS) assert.ok(Math.abs(scenario.ef.percapita_by_land[land] - national.percapita_by_land[land]) < 1e-6);
+    const paper = Simple.publishedFootprint(option.id, year);
+    if (paper) {
+      assert.equal(paper.accounting.basis, 'published-paper-table');
+      assert.equal(paper.accounting.dataYear, year);
+      assert.equal(paper.accounting.verification, 'table-arithmetic-audited-not-full-reproduction');
+      assert.equal(paper.accounting.comparableWithNationalScenario, false);
+    }
+  }
+  const before = Simple.publishedFootprint('changting', 2003);
+  const baseline = Simple.regional({ city: 'changting', year: 2003 });
+  const changed = Simple.regional({ city: 'changting', year: 2003, personal: { meat: 0, commute: 'walk', monthlyKWh: 0 }, policy: { cleanEnergyPct: 75, industrySavePct: 50 } });
+  assert.notEqual(changed.ef.per_capita, baseline.ef.per_capita);
+  assert.deepEqual(Simple.publishedFootprint('changting', 2003), before);
 });
 
 test('简略区域拒绝无底表城市、年份和越界人数', () => {
