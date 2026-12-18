@@ -11,7 +11,7 @@
   const COMMUTE_ICONS = Object.freeze({ walk: 'walk', bus: 'bus', rail: 'train', gasoline: 'car', ev: 'plug' });
   const MODULE_CLASS = Object.freeze({ food: 'c-food', housing: 'c-housing', transport: 'c-transport', 'estimated-other': 'c-scaled' });
   const QUIZ_STEPS = Object.freeze(['food', 'commute', 'energy']);
-  const STEP_TITLES = Object.freeze({ food: '食堂饮食', commute: '出行方式', energy: '家庭能源' });
+  const STEP_TITLES = Object.freeze({ food: '饮食习惯', commute: '出行方式', energy: '家庭能源' });
   const PRIORITY_LABELS = Object.freeze({ high: '优先调整', medium: '建议优化', low: '继续保持' });
   const FOOD_STEP = 0.1, FOOD_MAX = 3, SAVE_KEY = 'simplePersonal';
 
@@ -197,9 +197,9 @@
       const introCard = el('section', { class: 'card sp-intro', 'data-role': 'simple-personal-intro' }, [
         el('div', { class: 'sp-intro-icon' }, [icon('globe')]),
         el('h3', { text: '测测你的年度生态足迹' }),
-        el('p', { class: 'sp-intro-lead', text: '通过 3 步直观选择题（食堂饮食、日常与远程出行、家庭水电能源），快速生成个人估算生态足迹报告、活动构成与改进意见。' }),
+        el('p', { class: 'sp-intro-lead', text: '通过 3 步直观选择题（饮食习惯、日常与远程出行、家庭水电能源），快速生成个人估算生态足迹报告、活动构成与改进意见。' }),
         el('div', { class: 'sp-intro-meta' }, [
-          el('span', { text: '1. 食堂饮食（5 项生活量选项）' }),
+          el('span', { text: '1. 饮食习惯（5 项生活量选项）' }),
           el('span', { text: '2. 出行方式（日常 + 远程）' }),
           el('span', { text: '3. 家庭能源（用电 + 用水档位）' })
         ]),
@@ -220,7 +220,7 @@
     }
     function foodCard() {
       const groups = Simple.PERSONAL_FOOD_KEYS.map((key) => optionGroup(key, FOOD_LABELS[key], FOOD_OPTIONS[key], true));
-      return settingCard('food', '第 1 步：食堂饮食习惯', [...groups, el('p', { class: 'sp-food-note', 'data-role': 'simple-personal-food-note', text: FOOD_INDICATOR_NOTE })]);
+      return settingCard('food', '第 1 步：饮食习惯', [...groups, el('p', { class: 'sp-food-note', 'data-role': 'simple-personal-food-note', text: FOOD_INDICATOR_NOTE })]);
     }
     function commuteCard() {
       const daily = optionGroup('commute', '日常代步工具', K.OPTIONS.commute.map(([v, t]) => ({ value: v, title: t, icon: COMMUTE_ICONS[v] })), false);
