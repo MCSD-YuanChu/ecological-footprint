@@ -30,7 +30,7 @@ The simple and detailed editions keep separate Personal and Regional inputs. The
 | Personal | Quick questionnaire or detailed inventory; six-category footprint, Earths, overshoot day, pressure indicators, annual/average-day views, and carbon inventory |
 | Regional | Simple: annual city baseline plus population-scaled personal adjustments, deficit/surplus and three vertical bar charts. Detailed: person/city/China, production/consumption, six-category supply and demand, observed days, economic and independent extensions. |
 | Case reproduction | Original data and step-by-step corrections for Sanming 2020, Fujian 2006–2010, and Changting 2000–2005 |
-| Parameter library | 257 parameters with value, unit, data year, source, link, confidence, and notes; searchable and filterable |
+| Parameter library | 261 parameters with value, unit, data year, source, link, confidence, and notes; searchable and filterable |
 | About | Method, parameter versions, carbon conversion, personal allocation, regional boundaries, scope, and sources |
 
 See the [calculator manual](calculator/README.md) for interaction details, calculation conventions, and known limitations (Chinese).

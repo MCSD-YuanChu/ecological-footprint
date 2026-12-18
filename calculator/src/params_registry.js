@@ -46,7 +46,7 @@
     ['cflcad', '中国食品生命周期数据库 CFLCAD（2005-2020 年文献汇编，消费端生命周期均值）', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9117526/'],
     ['szGuide2025', '深圳市生态环境局温室气体清单指南（2025 版）表 B.1', 'https://meeb.sz.gov.cn/attachment/1/1559/1559649/12076111.pdf'],
     ['transportPkm', '毛保华团队交通方式人均公里排放研究（2019 年数据，中科院转载）', 'https://rcees.cas.cn/kx/kxpj/kpwz/202403/t20240305_7011624.html'],
-    ['transportPkm2', '田佩宁等《城市客运交通方式碳排放强度比较》（《中国环境科学》2024,44(5):2823-2832，采用 2019 年运营数据）', 'https://doi.org/10.19674/j.cnki.issn1000-6923.2024.0115'],
+    ['transportPkm2', '田佩宁等《城市客运交通方式碳排放强度比较》（《中国环境科学》2024,44(5):2823-2832；小汽车和地面公交为 2023 年北京实载调研，城市轨道交通为 2019 年运营数据）', 'https://doi.org/10.19674/j.cnki.issn1000-6923.2024.0115'],
     ['guizhou2016', '全球足迹网络、贵州省环境科学研究设计院《贵州生态足迹报告》（2016，引用 2012 年数据）', 'https://footprintnetwork.org/content/uploads/2020/03/2016_Guizhou_Report_Chinese.pdf'],
     ['gfnFaq', 'Global Footprint Network Footprint Calculator FAQ', 'https://footprintnetwork.org/footprint-calculator-faq/'],
     ['collins2020', 'Collins, Galli, Hipwood, Murthy (2020) Living within a One Planet reality. Environmental Research Letters 15:025008', 'https://iopscience.iop.org/article/10.1088/1748-9326/ab5f96'],
@@ -75,8 +75,8 @@
   const EQF_SETS = {
     'legacy-1999': eqfSet('legacy-1999', '1999 年意大利算例（1993 年数据）', 1993, SRC.wack1999, 'high',
       '长汀与三明研究沿用这一组；耕地偏高、林地与渔场偏低。', { crop: 2.8, forest: 1.1, grazing: 0.5, fishing: 0.2, built: 2.8, carbon: 1.1 }),
-    'literature-cn': eqfSet('literature-cn', '杨林香等 2009 洛江区研究采用的“中国取值”', 2009, { name: '杨林香等《泉州市洛江区2000—2005年生态足迹的测度与分析》（《西南林学院学报》2009,29(5):8-11）', url: 'https://xnldxb.ns.swfu.edu.cn/article/doi/10.3969/j.issn.2095-1914.2009.05.002' }, 'high',
-      '原文 p.9 明列：耕地2.82、草地0.54、林地1.14、水域0.22、建筑用地2.82、化石能源用地1.14。', { crop: 2.82, forest: 1.14, grazing: 0.54, fishing: 0.22, built: 2.82, carbon: 1.14 }),
+    'literature-cn': eqfSet('literature-cn', '杨林香等 2009 洛江区研究转引的“中国取值”', 1993, { name: '杨林香等《泉州市洛江区2000—2005年生态足迹的测度与分析》（《西南林学院学报》2009,29(5):8-11）', url: 'https://xnldxb.ns.swfu.edu.cn/article/doi/10.3969/j.issn.2095-1914.2009.05.002' }, 'low',
+      '原文 p.9 明列（称参照 FAO 1993 年世界平均产量资料设定）：耕地2.82、草地0.54、林地1.14、水域0.22、建筑用地2.82、化石能源用地1.14；原文是转引，非一手计算。', { crop: 2.82, forest: 1.14, grazing: 0.54, fishing: 0.22, built: 2.82, carbon: 1.14 }),
     'atlas-2010': eqfSet('atlas-2010', '生态足迹图集 2010（2007 年数据）', 2007, SRC.atlas2010, 'medium',
       '二手转引；建设用地按耕地取值。', { crop: 2.51, forest: 1.26, grazing: 0.46, fishing: 0.37, built: 2.51, carbon: 1.26 }),
     'nfa-approx-2014': eqfSet('nfa-approx-2014', 'Guo 等 2020 采用（研究期 2004-2017）', null, SRC.guo2020, 'low',
@@ -89,8 +89,8 @@
   const YF_SETS = {
     'italy-1999': yfSet('italy-1999', '1999 年意大利算例', 1993, SRC.wack1999, 'high',
       '长汀研究注明“取自 Wackernagel”，数值与意大利算例逐一相同。', { crop: 1.49, forest: 0.80, grazing: 6.50, fishing: 1.00, built: 1.49 }),
-    'china-literature': yfSet('china-literature', '杨林香等 2009 洛江区研究采用的中国产量因子', 2009, { name: '杨林香等《泉州市洛江区2000—2005年生态足迹的测度与分析》（《西南林学院学报》2009,29(5):8-11）', url: 'https://xnldxb.ns.swfu.edu.cn/article/doi/10.3969/j.issn.2095-1914.2009.05.002' }, 'high',
-      '原文 p.9 明列：耕地1.66、草地0.19、林地0.91、水域1.00、建筑用地1.66。', { crop: 1.66, forest: 0.91, grazing: 0.19, fishing: 1.00, built: 1.66 }),
+    'china-literature': yfSet('china-literature', '杨林香等 2009 洛江区研究转引的中国产量因子', 1993, { name: '杨林香等《泉州市洛江区2000—2005年生态足迹的测度与分析》（《西南林学院学报》2009,29(5):8-11）', url: 'https://xnldxb.ns.swfu.edu.cn/article/doi/10.3969/j.issn.2095-1914.2009.05.002' }, 'low',
+      '原文 p.9 明列：耕地1.66、草地0.19、林地0.91、水域1.00、建筑用地1.66；原文称以文献 [13]（Wackernagel 等 1999）中的中国平均值为准，属转引；被引研究以 1993 年数据核算。', { crop: 1.66, forest: 0.91, grazing: 0.19, fishing: 1.00, built: 1.66 }),
     'china-2026-derived': yfSet('china-2026-derived', '2026 版账户隐含的中国产量因子（2023 年）', 2023, SRC.nefba2026, 'medium',
       '= 中国“分地类生物承载力 ÷ 面积”÷ 世界同地类均衡因子。账户地类面积与国土调查口径不同（账户草地 4.05 亿公顷），用于国土调查面积时只能作近似。',
       Object.fromEntries(LAND5.map((l) => [l, c23[l] / w23[l]]))),
@@ -201,11 +201,11 @@
     ['diesel', 'co2e.fuel.diesel', 3.10, 'tCO2/t', 2025, SRC.szGuide2025, 'medium', '密度 845 kg/m3。'],
     ['air', 'co2e.transport.air', 95.3, 'gCO2/人公里', 2019, SRC.transportPkm, 'medium', '飞行阶段，不含高空非 CO2 效应。'],
     ['hsr', 'co2e.transport.hsr', 30.48, 'gCO2/人公里', 2019, SRC.transportPkm, 'medium', '含站段用能与维修养护，不含施工建设。'],
-    ['busDiesel', 'co2e.transport.bus_diesel', 42.47, 'gCO2/人公里', 2019, SRC.transportPkm2, 'high', '原文摘要 APCF 均值=42.47 gCO2/(人·km)，采用 2019 年运营数据。'],
-    ['busGas', 'co2e.transport.bus_gas', 33.24, 'gCO2/人公里', 2019, SRC.transportPkm2, 'high', '原文摘要 APCF 均值=33.24 gCO2/(人·km)，采用 2019 年运营数据。'],
-    ['busEv', 'co2e.transport.bus_ev', 15.07, 'gCO2/人公里', 2019, SRC.transportPkm2, 'high', '原文摘要 APCF 均值=15.07 gCO2/(人·km)，采用 2019 年运营数据。'],
-    ['carGas', 'co2e.transport.car_gas', 113.02, 'gCO2/人公里', 2019, SRC.transportPkm2, 'high', '原文摘要 APCF 均值=113.02 gCO2/(人·km)，采用 2019 年运营数据；已考虑实际载客。'],
-    ['carEv', 'co2e.transport.car_ev', 59.06, 'gCO2/人公里', 2019, SRC.transportPkm2, 'high', '原文摘要 APCF 均值=59.06 gCO2/(人·km)，采用 2019 年运营数据。']
+    ['busDiesel', 'co2e.transport.bus_diesel', 42.47, 'gCO2/人公里', null, SRC.transportPkm2, 'high', '原文摘要 APCF 均值=42.47 gCO2/(人·km)；实载量来自 2023 年北京实地调研，原文只对城市轨道交通采用 2019 年运营数据。'],
+    ['busGas', 'co2e.transport.bus_gas', 33.24, 'gCO2/人公里', null, SRC.transportPkm2, 'high', '原文摘要 APCF 均值=33.24 gCO2/(人·km)；实载量来自 2023 年北京实地调研，原文只对城市轨道交通采用 2019 年运营数据。'],
+    ['busEv', 'co2e.transport.bus_ev', 15.07, 'gCO2/人公里', null, SRC.transportPkm2, 'high', '原文摘要 APCF 均值=15.07 gCO2/(人·km)；实载量来自 2023 年北京实地调研，原文只对城市轨道交通采用 2019 年运营数据。'],
+    ['carGas', 'co2e.transport.car_gas', 113.02, 'gCO2/人公里', null, SRC.transportPkm2, 'high', '原文摘要 APCF 均值=113.02 gCO2/(人·km)；实载量来自 2023 年北京实地调研，原文只对城市轨道交通采用 2019 年运营数据；已考虑实际载客。'],
+    ['carEv', 'co2e.transport.car_ev', 59.06, 'gCO2/人公里', null, SRC.transportPkm2, 'high', '原文摘要 APCF 均值=59.06 gCO2/(人·km)；实载量来自 2023 年北京实地调研，原文只对城市轨道交通采用 2019 年运营数据。']
   ].map(([k, id, v, u, y, s, c, n]) => [k, P(id, v, u, y, s.name, s.url, c, n)]));
 
   const nbs913 = (scope) => ({ publisher: '国家统计局', table: '《中国统计年鉴2025》表 9-13', accessedAt: '2026-12-14', sourceType: 'official-statistics', scope });

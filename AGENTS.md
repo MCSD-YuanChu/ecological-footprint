@@ -47,7 +47,7 @@
 
 ```bash
 cd calculator
-node --test                        # 单元、属性、数据、样式与架构合同测试，当前 211 项
+node --test                        # 单元、属性、数据、样式与架构合同测试，当前 212 项
 node tools/build_accounts.js       # 由基线 JSON 重新生成 accounts_2026.js
 node tools/build_economic.js       # 可选：重新生成阶段 A 经济数据，页面打开不依赖它
 node tools/verify_economic.js      # 校验经济来源、版本、哈希和 NEFBA 对照
@@ -63,7 +63,7 @@ node tools/browser_check.cjs       # 需本地服务与 Chromium，见 README
 - 计算逻辑留在 `src/core/` 纯服务及 `calc.js` / `classroom.js` 兼容/适配层，不要在页面里复制公式；这些计算模块必须保持无 DOM、可在 Node 中测试。
 - 缺失值返回 `null` 并进入缺项/覆盖率，不用 0 或旧值静默补缺。
 - 不要手工编辑 `calculator/src/accounts_2026.js`；用 `tools/build_accounts.js` 生成。
-- 修改参数时提供来源、数据年、可信度与链接；查不到时标 `missing`。
+- 修改参数时提供来源、数据年、可信度与链接；查不到时标 `missing`。参数来源按 [README.md](README.md#数据来源分级与可信度硬性规范) 分级：二手转引即使核到全文也不得升 high；`dataYear` 取来源数据年，不取发表年，跨年或未知时留空。
 - 不写死本机路径；用相对路径、`__dirname` 或环境变量。
 
 ## 数据与许可边界

@@ -36,7 +36,7 @@ node --test
 - 保持传统 `<script>` 与 `window.EF` 命名空间；不要改成必须经过打包的 ES module。
 - `calc.js`、`classroom.js` 保持无 DOM 的纯函数，并通过现有 Node 测试；浏览器与测试共用同一套公式。
 - 缺失值使用 `null` + 缺项/覆盖率，不用 0 或旧值冒充。
-- 新增/修改参数时，提供 `source`、`dataYear`、`confidence`、`url` 等字段；查不到就标 `missing`。
+- 新增/修改参数时，提供 `source`、`dataYear`、`confidence`、`url` 等字段；查不到就标 `missing`。来源分级遵守 [README.md](README.md#数据来源分级与可信度硬性规范)：二手转引不得因核到转引全文升 high，`dataYear` 不取发表年，跨年或未知时留空。
 - 页面不复制核心公式；展示组件放在 `ui.js`。
 - 保持键盘导航、减少动效、390px 小屏不横向溢出等已有行为。
 - 不写死 `/opt/...` 等本机路径；使用相对路径、`__dirname` 或环境变量。

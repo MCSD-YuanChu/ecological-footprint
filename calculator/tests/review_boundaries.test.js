@@ -8,6 +8,7 @@ const Personal = require('../src/core/personal.js');
 const Classroom = require('../src/classroom.js');
 const Store = require('../src/store.js');
 const Simple = require('../src/core/simple.js');
+const Params = require('../src/params.js');
 
 function transitionPlan(investment, savings, otherBenefits) {
   return { entity: '甲厂', region: '甲地', industry: '制造业', currency: '元', priceBasis: '2025 年不变价', startYear: 2026, endYear: 2027, investment,
@@ -90,4 +91,31 @@ test('简略个人改进建议：重度用电档位也生成高优先级用电�
     assert.ok(Simple.personalAdvice(Simple.personal({ monthlyKWh })).some((tip) => tip.id === 'power' && tip.priority === 'high'), String(monthlyKWh));
   }
   assert.ok(!Simple.personalAdvice(Simple.personal({ monthlyKWh: 250 })).some((tip) => tip.id === 'power'));
+});
+
+test('参数库：交通原文只升级五条直接系数，文献转引不得升 high', () => {
+  const transport = {
+    'co2e.transport.bus_diesel': 42.47,
+    'co2e.transport.bus_gas': 33.24,
+    'co2e.transport.bus_ev': 15.07,
+    'co2e.transport.car_gas': 113.02,
+    'co2e.transport.car_ev': 59.06
+  };
+  for (const [id, value] of Object.entries(transport)) {
+    const entry = Params.get(id);
+    assert.equal(entry.value, value, id + ' 数值不得改变');
+    assert.equal(entry.confidence, 'high', id + ' 已核到原文 APCF');
+    assert.equal(entry.dataYear, null, id + ' 不得把轨道交通的 2019 年套到公交/小汽车');
+    assert.ok(entry.note.includes('2023 年北京实地调研'), id + ' 应注明实载调研年份');
+    assert.ok(entry.note.includes('只对城市轨道交通采用 2019 年运营数据'), id + ' 应限定 2019 年数据的适用范围');
+  }
+  const eqfIds = ['crop', 'forest', 'grazing', 'fishing', 'built', 'carbon'].map((land) => 'eqf.literature-cn.' + land);
+  const yfIds = ['crop', 'forest', 'grazing', 'fishing', 'built'].map((land) => 'yf.china-literature.' + land);
+  for (const id of eqfIds.concat(yfIds)) {
+    const entry = Params.get(id);
+    assert.equal(entry.confidence, 'low', id + ' 是文献转引，仍属二手来源');
+    assert.equal(entry.dataYear, 1993, id + ' 应记被引资料年份而非论文发表年 2009');
+  }
+  const counts = Object.fromEntries(['high', 'medium', 'low', 'missing'].map((level) => [level, Params.listByConfidence(level).length]));
+  assert.deepEqual(counts, { high: 160, medium: 53, low: 31, missing: 17 });
 });
