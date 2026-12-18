@@ -277,6 +277,36 @@
       body.append(stepper, card, nav);
     }
 
+    function applyAdvice(tip) {
+      const changes = tip && tip.changes;
+      if (!changes || !Object.keys(changes).length) return;
+      const previous = { ...input };
+      const beforeTotal = result ? result.total_gha : null;
+      const next = restoreFrom(Simple.normalizePersonal({ ...input, ...changes }), Simple, K);
+      if (Simple.PERSONAL_INPUT_KEYS.every((key) => next[key] === input[key])) return;
+      input = next;
+      render();
+      const saved = beforeTotal !== null && result ? beforeTotal - result.total_gha : 0;
+      const message = saved > 0.0005
+        ? `已应用「${tip.title}」，估算足迹减少 ${fmt(saved, 3)} gha/年。`
+        : `已应用「${tip.title}」，估算足迹已更新。`;
+      live.textContent = message;
+      const control = body.querySelector(`[data-advice-id="${tip.id}"] button`);
+      const pane = body.querySelector('#simple-personal-result');
+      if (control) control.focus(); else if (pane) pane.focus();
+      notify(message, {
+        kind: 'ok',
+        action: {
+          label: '撤销',
+          run: () => {
+            input = restoreFrom(Simple.normalizePersonal(previous), Simple, K);
+            render();
+            notify(`已撤销「${tip.title}」。`, { kind: 'ok' });
+          }
+        }
+      });
+    }
+
     function renderReport() {
       compute();
       if (!computeError) { persistNow(); publishNow(); live.textContent = `估算生态足迹 ${fmt(result.total_gha, 3)} gha/年，${fmt(result.planets, 2)} 个地球当量。`; }
@@ -284,13 +314,22 @@
       if (computeError || !result) { pane.appendChild(U.notice('bad', '无法估算', computeError || '请检查设置。')); body.appendChild(pane); return; }
       const r = result, ref = r.national_reference;
 
-      // 1. 改进建议置顶（紧凑横向卡片）
+      // 1. 改进建议置顶（紧凑横向卡片；可执行建议整卡点击直接应用）
       const tips = Simple.personalAdvice ? Simple.personalAdvice(r) : [];
+      const adviceBody = (tip, actionable) => [
+        el('div', { class: 'sp-advice-head' }, [el('strong', { text: tip.title }), el('span', { class: 'sp-advice-badge', text: PRIORITY_LABELS[tip.priority] || '建议' })]),
+        el('p', { text: tip.detail }),
+        actionable ? el('span', { class: 'sp-advice-cta' }, [el('span', { text: tip.id === 'ref' ? '点击应用全部建议' : '点击直接应用' }), icon('right')]) : null
+      ];
       const adviceCard = U.card({ title: '个性化改进建议', icon: 'sparkle', class: 'sp-advice-card sp-advice-top' }, [
-        el('ul', { class: 'sp-advice-list sp-advice-grid', 'data-role': 'simple-personal-advice' }, tips.map((tip) => el('li', { class: 'sp-advice-item is-' + tip.priority }, [
-          el('div', { class: 'sp-advice-head' }, [el('strong', { text: tip.title }), el('span', { class: 'sp-advice-badge', text: PRIORITY_LABELS[tip.priority] || '建议' })]),
-          el('p', { text: tip.detail })
-        ])))
+        el('ul', { class: 'sp-advice-list sp-advice-grid', 'data-role': 'simple-personal-advice' }, tips.map((tip) => {
+          const actionable = !!(tip.changes && Object.keys(tip.changes).length);
+          return el('li', { class: 'sp-advice-item is-' + tip.priority + (actionable ? ' is-actionable' : ''), 'data-advice-id': tip.id }, [
+            actionable
+              ? el('button', { type: 'button', class: 'sp-advice-action', onclick: () => applyAdvice(tip) }, adviceBody(tip, true))
+              : el('div', { class: 'sp-advice-action' }, adviceBody(tip, false))
+          ]);
+        }))
       ]);
 
       // 2. 下方单屏双栏：左侧总足迹 + 活动构成，右侧紧凑示意图

@@ -148,17 +148,20 @@
     };
   }
 
-  /** 根据个人问卷结果生成针对性改进建议（纯函数，无 DOM） */
+  /** 根据个人问卷结果生成针对性改进建议（纯函数，无 DOM）；changes 是可直接写回问卷的调整值。 */
   function personalAdvice(result) {
     if (!result || !result.input) return [];
     const s = result.input;
     const tips = [];
+    const moderatePower = Classroom.ELECTRICITY_LEVELS.find((level) => level.id === 'medium').monthlyKWh;
+    const moderateWater = WATER_LEVELS.find((level) => level.id === 'medium').monthlyWaterM3;
     if (s.meat > 1.2) {
       tips.push({
         id: 'meat',
         priority: 'high',
         title: '适当减少畜肉频率',
-        detail: `你当前的畜肉消费约为城镇人均的 ${Number(s.meat).toFixed(1)} 倍，牧草地足迹偏高。每周用 1—2 餐豆制品或禽蛋替代猪牛羊肉，可直接降低食物碳与土地足迹。`
+        detail: `你当前的畜肉消费约为城镇人均的 ${Number(s.meat).toFixed(1)} 倍，牧草地足迹偏高。每周用 1—2 餐豆制品或禽蛋替代猪牛羊肉，可直接降低食物碳与土地足迹。`,
+        changes: { meat: 1 }
       });
     }
     if (s.fish > 1.3) {
@@ -166,7 +169,8 @@
         id: 'fish',
         priority: 'medium',
         title: '合理搭配水产品',
-        detail: `当前海鲜消费约为城镇人均的 ${Number(s.fish).toFixed(1)} 倍，建议适度控制频次并优先选择可持续来源，减轻渔业水域压力。`
+        detail: `当前海鲜消费约为城镇人均的 ${Number(s.fish).toFixed(1)} 倍，建议适度控制频次并优先选择可持续来源，减轻渔业水域压力。`,
+        changes: { fish: 1 }
       });
     }
     if (s.commute === 'gasoline') {
@@ -174,14 +178,16 @@
         id: 'commute-gas',
         priority: 'high',
         title: '日常切换低碳通勤方式',
-        detail: '燃油小汽车日常通勤的直接碳排放明显高于公交、地铁和步行/骑行。条件允许时优先选择公共交通或拼车出行。'
+        detail: '燃油小汽车日常通勤的直接碳排放明显高于公交、地铁和步行/骑行。条件允许时优先选择公共交通或拼车出行。',
+        changes: { commute: 'bus' }
       });
     } else if (s.commute === 'ev') {
       tips.push({
         id: 'commute-ev',
         priority: 'medium',
         title: '纯电通勤可进一步绿色化',
-        detail: '纯电车相比燃油车显著减排，但仍消耗电网电力。中短途通勤可优先步行、骑行或地铁，进一步降低碳吸收地压力。'
+        detail: '纯电车相比燃油车显著减排，但仍消耗电网电力。中短途通勤可优先步行、骑行或地铁，进一步降低碳吸收地压力。',
+        changes: { commute: 'walk' }
       });
     }
     if (s.longMode === 'air') {
@@ -189,7 +195,8 @@
         id: 'long-air',
         priority: 'high',
         title: '中长途优先选择高铁/动车',
-        detail: '民航单人公里碳排放约为高铁的 3.1 倍（95.3 vs 30.48 gCO₂/人公里）。1000 公里以内的跨城出行优先改乘高铁可大幅削减出行碳足迹。'
+        detail: '民航单人公里碳排放约为高铁的 3.1 倍（95.3 vs 30.48 gCO₂/人公里）。1000 公里以内的跨城出行优先改乘高铁可大幅削减出行碳足迹。',
+        changes: { longMode: 'hsr' }
       });
     }
     const elecLevel = Classroom.electricityLevel(s.monthlyKWh);
@@ -198,7 +205,8 @@
         id: 'power',
         priority: 'high',
         title: '降低家庭用电高峰负载',
-        detail: `当前用电为「${elecLevel.label}」档（约 ${Math.round(elecLevel.monthlyKWh)} kWh/月）。空调调高 1℃、随手关闭待机电源及选用一级能效家电通常可省电 10%—20%。`
+        detail: `当前用电为「${elecLevel.label}」档（约 ${Math.round(elecLevel.monthlyKWh)} kWh/月）。空调调高 1℃、随手关闭待机电源及选用一级能效家电通常可省电 10%—20%。`,
+        changes: { monthlyKWh: moderatePower }
       });
     }
     const wLevel = waterLevel(s.monthlyWaterM3);
@@ -207,7 +215,8 @@
         id: 'water',
         priority: 'medium',
         title: '节约家庭用水降低水处理能耗',
-        detail: `当前家庭用水为「${wLevel.label}」档（约 ${wLevel.monthlyWaterM3} m³/月）。缩短淋浴时间、安装节水花洒和一水多用可同时减少淡水消耗与供水/污水处理碳排放。`
+        detail: `当前家庭用水为「${wLevel.label}」档（约 ${wLevel.monthlyWaterM3} m³/月）。缩短淋浴时间、安装节水花洒和一水多用可同时减少淡水消耗与供水/污水处理碳排放。`,
+        changes: { monthlyWaterM3: moderateWater }
       });
     }
     if (s.grain > 1.5) {
@@ -215,7 +224,8 @@
         id: 'food-waste',
         priority: 'low',
         title: '按需取餐避免剩食',
-        detail: `主食消费约为城镇人均的 ${Number(s.grain).toFixed(1)} 倍。食堂按需盛饭、光盘行动能直接减少耕地资源浪费。`
+        detail: `主食消费约为城镇人均的 ${Number(s.grain).toFixed(1)} 倍。食堂按需盛饭、光盘行动能直接减少耕地资源浪费。`,
+        changes: { grain: 1.5 }
       });
     }
     if (tips.length === 0) {
@@ -223,15 +233,19 @@
         id: 'keep',
         priority: 'low',
         title: '当前生活习惯较为低碳',
-        detail: '你的饮食、日常与远程出行以及家庭水电消耗均控制在较合理水平，可继续保持并向家人朋友分享绿色生活习惯。'
+        detail: '你的饮食、日常与远程出行以及家庭水电消耗均控制在较合理水平，可继续保持并向家人朋友分享绿色生活习惯。',
+        changes: null
       });
     }
     if (result.total_gha > result.national_reference.per_capita) {
+      const combined = tips.reduce((changes, tip) => tip.changes ? Object.assign(changes, tip.changes) : changes, {});
+      const hasChanges = Object.keys(combined).length > 0;
       tips.push({
         id: 'ref',
         priority: 'medium',
         title: '关注高于全国参照的部分',
-        detail: `当前估算足迹 ${result.total_gha.toFixed(3)} gha/年，高于 ${result.national_reference.year} 年全国人均消费足迹（${result.national_reference.per_capita.toFixed(3)} gha/年）。可点击「重新填写问卷」体验不同生活方式的差异。`
+        detail: `当前估算足迹 ${result.total_gha.toFixed(3)} gha/年，高于 ${result.national_reference.year} 年全国人均消费足迹（${result.national_reference.per_capita.toFixed(3)} gha/年）。${hasChanges ? '点击可一次应用上方全部可调整建议。' : '可点击「重新填写问卷」体验不同生活方式的差异。'}`,
+        changes: hasChanges ? combined : null
       });
     }
     return tips;
