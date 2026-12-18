@@ -16,6 +16,28 @@ test('简略个人只接收五类食物、出行方式和家庭用电，其余�
   for (const key of ['distanceKm', 'schoolDays', 'occupants', 'householdSize', 'homeNights', 'monthlyGasM3']) assert.equal(result.input[key], Classroom.DEFAULTS[key]);
 });
 
+test('简略个人每条可执行建议都带直接应用值，汇总建议可一次降低足迹', () => {
+  const heavy = Classroom.ELECTRICITY_LEVELS.find((level) => level.id === 'heavy');
+  const result = Simple.personal({ meat: 2, fish: 1.5, commute: 'gasoline', longMode: 'air', monthlyKWh: heavy.monthlyKWh, monthlyWaterM3: 30, grain: 2 });
+  const tips = Object.fromEntries(Simple.personalAdvice(result).map((tip) => [tip.id, tip]));
+  assert.deepEqual(tips.meat.changes, { meat: 1 });
+  assert.deepEqual(tips.fish.changes, { fish: 1 });
+  assert.deepEqual(tips['commute-gas'].changes, { commute: 'bus' });
+  assert.deepEqual(tips['long-air'].changes, { longMode: 'hsr' });
+  assert.deepEqual(tips.power.changes, { monthlyKWh: Classroom.ELECTRICITY_LEVELS[2].monthlyKWh });
+  assert.deepEqual(tips.water.changes, { monthlyWaterM3: 16 });
+  assert.deepEqual(tips['food-waste'].changes, { grain: 1.5 });
+  assert.deepEqual(tips.ref.changes, { meat: 1, fish: 1, commute: 'bus', longMode: 'hsr', monthlyKWh: Classroom.ELECTRICITY_LEVELS[2].monthlyKWh, monthlyWaterM3: 16, grain: 1.5 });
+  const applied = Simple.personal({ ...result.input, ...tips.ref.changes });
+  assert.ok(applied.total_gha < result.total_gha, '应用汇总建议后足迹应下降');
+  for (const id of ['meat', 'fish', 'commute-gas', 'long-air', 'power', 'water', 'food-waste']) assert.ok(!Simple.personalAdvice(Simple.personal({ ...result.input, ...tips[id].changes })).some((tip) => tip.id === id), '单条建议应用后应消除对应提醒：' + id);
+  assert.deepEqual(Simple.personalAdvice(Simple.personal({ commute: 'ev' })).find((tip) => tip.id === 'commute-ev').changes, { commute: 'walk' });
+  const baseline = Simple.personal({});
+  const baselineTips = Object.fromEntries(Simple.personalAdvice(baseline).map((tip) => [tip.id, tip]));
+  assert.equal(baselineTips.keep.changes, null);
+  assert.equal(baselineTips.ref.changes, null, '没有可调整项时汇总建议不显示应用入口');
+});
+
 test('简略个人把未询问部分显式计入估算总量，活动分项不重复', () => {
   const result = Simple.personal();
   assert.ok(result.total_gha > result.direct_gha);
