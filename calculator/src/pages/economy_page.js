@@ -115,11 +115,20 @@
       ])));
     }
 
-    /** 占比双饼图：2003 生态足迹结构 vs 2025 现代三次产业结构 */
-    function pieComparisonSection() {
-      const m25 = E.MODERN_STATS.year2025;
-      const s25 = E.getModernSectorShares('year2025');
-      const efPieCard = U.card({
+    /** 叙事章节标题：沿用经济页既有字号、色彩与卡片间距，不引入新的视觉体系 */
+    function chapter(number, title, children) {
+      return el('section', { class: 'econ-chapter', 'aria-label': title }, [
+        el('div', { class: 'econ-chapter-head' }, [
+          el('span', { class: 'econ-chapter-no', text: number }),
+          el('h3', { class: 'econ-chapter-title', text: title })
+        ]),
+        ...children
+      ]);
+    }
+
+    /** 2003 年长汀生态足迹构成饼图 */
+    function efPieCard() {
+      return U.card({
         title: '2003 年长汀生态足迹占比',
         icon: 'layers',
         class: 'econ-card'
@@ -131,7 +140,13 @@
         ),
         el('p', { class: 'econ-chart-takeaway', text: '耕地 + 牧草地占 72.9%，化石燃料仅 3.3% → 典型“靠山吃山”农林牧经济' })
       ]);
-      const sectorPieCard = U.card({
+    }
+
+    /** 2025 年长汀三次产业结构占比饼图 */
+    function sectorPieCard() {
+      const m25 = E.MODERN_STATS.year2025;
+      const s25 = E.getModernSectorShares('year2025');
+      return U.card({
         title: '2025 年长汀三次产业结构占比',
         icon: 'compass',
         class: 'econ-card'
@@ -143,7 +158,11 @@
         ),
         el('p', { class: 'econ-chart-takeaway', text: `地区生产总值 ${m25.gdp_yi} 亿元：三产占 48.9%、二产占 39.4%，一产降至 11.7%` })
       ]);
-      const inference = U.card({
+    }
+
+    /** 从生态足迹组成反推区域经济类型 */
+    function inferenceCard() {
+      return U.card({
         title: '从生态足迹组成反推区域经济类型',
         icon: 'target',
         class: 'econ-card econ-inf-card'
@@ -154,11 +173,15 @@
           el('p', { class: 'econ-inf-conclusion', text: '推断：' + step.meaning })
         ])))
       ]);
-      return el('div', { class: 'econ-stack' }, [el('div', { class: 'econ-two-col' }, [efPieCard, sectorPieCard]), inference]);
     }
 
-    /** 按指标类型分组的柱状图（相邻柱子为同类指标对比）+ 图表下方大字结论 */
-    function barComparisonSection() {
+    /** 2003 生态足迹占比与 2025 三次产业结构并排展示 */
+    function structurePieSection() {
+      return el('div', { class: 'econ-two-col' }, [efPieCard(), sectorPieCard()]);
+    }
+
+    /** 长汀生态足迹今昔演变：2003 四地横向对比与 2000—2005 逐年变化 */
+    function footprintHistorySection() {
       const regionColors = ['var(--series-5)', 'var(--series-3)', 'var(--series-2)', 'var(--series-1)'];
       const regionSeries = E.COMPARE_2003.map((r, i) => ({ key: 'r' + i, label: r.name, color: regionColors[i % regionColors.length] }));
       const efVals = Object.fromEntries(E.COMPARE_2003.map((r, i) => ['r' + i, r.perCapitaEf]));
@@ -200,6 +223,13 @@
         el('p', { class: 'econ-chart-takeaway', text: '承载力平稳在 0.69 gha/人，人均足迹升至 1.47，万元 GDP 足迹从 2.85 降至 2.25（效率改善）' })
       ]);
 
+      return el('div', { class: 'econ-stack' }, [
+        el('div', { class: 'econ-two-col' }, [regionCmpCard, timelineCard])
+      ]);
+    }
+
+    /** 保持生态的同时发展经济：治理成效与人均 GDP 跨越 */
+    function developmentBalanceSection() {
       const m24 = E.MODERN_STATS.year2024, m25 = E.MODERN_STATS.year2025;
       const pastNowEcoCard = U.card({
         title: '今昔生态治理对比（1985 过去 vs 2025 现在）',
@@ -244,7 +274,6 @@
       ]);
 
       return el('div', { class: 'econ-stack' }, [
-        el('div', { class: 'econ-two-col' }, [regionCmpCard, timelineCard]),
         el('div', { class: 'econ-two-col' }, [pastNowEcoCard, pastNowGdpCard])
       ]);
     }
@@ -382,7 +411,7 @@
             type: 'button',
             class: 'btn btn-sm ' + (state.baseline === b.id ? 'btn-primary' : 'btn-ghost'),
             onclick: () => { state.baseline = b.id; syncControls(); updateResults(); },
-            text: b.id === 'changting2003' ? '基准：2003 长汀（2.58）' : '基准：2025 现代结构（1.00）'
+            text: b.id === 'changting2003' ? '基准：2003 长汀（2.58）' : '基准：2025 现代结构（模拟 1.00）'
           });
           baseBtns[b.id] = btn;
           return btn;
@@ -458,7 +487,7 @@
 
         const verdict = el('div', { class: 'econ-sim-verdict' }, [
           el('div', { class: 'econ-sim-verdict-main' }, [
-            el('span', { class: 'econ-tag', text: '最大影响因素' }),
+            el('span', { class: 'econ-tag', text: '当前主要影响因素' }),
             el('strong', { text: `${top.label}` }),
             el('span', { text: `（单因素提升 +${top.step} ${top.unit}，可压低万元 GDP 足迹 ${fmt(top.reductionGha, 3)} gha/万元，降幅 ${pct(top.reductionPct, 1)}）` })
           ]),
@@ -518,7 +547,8 @@
 
       updateResults();
       return U.card({
-        title: '万元 GDP 生态足迹影响因素探究器',
+        title: '万元 GDP 生态足迹主要影响因素探究',
+        sub: '2003 为论文实测基准；2025 为按现代产业结构设置的教学模拟基准（1.00 gha/万元，非官方公布值）。',
         icon: 'sparkle',
         class: 'econ-card econ-sim-card'
       }, [el('div', { class: 'econ-sim-body' }, [baseSwitch, slidersRow, resultSlot])]);
@@ -530,7 +560,7 @@
         el('div', { class: 'cr-bar' }, [
           el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('compass')]), el('div', null, [
             el('h2', { text: '经济（长汀案例）' }),
-            el('p', { text: '简略版 · 饼图看结构占比，多指标柱状图看今昔发展与效率对比' })
+            el('p', { text: '今昔足迹 → 生态与经济 → 万元 GDP 效率 → 未来建议' })
           ])])
         ]),
         kpiGrid([
@@ -539,11 +569,21 @@
           { label: '水土流失率变化', value: '31.5% → 6.18%', unit: '1985 年至 2025 年', tone: 'tone-ok' },
           { label: '最新森林覆盖率', value: `${m25.forest_coverage_pct}%`, unit: '水土保持率 93.69%', tone: 'tone-ok' }
         ]),
-        factorExplorerCard(false),
-        pieComparisonSection(),
-        barComparisonSection(),
-        pastNowTable(true),
-        recommendationsCard(false)
+        chapter('01', '长汀生态足迹今昔对比', [
+          structurePieSection(),
+          inferenceCard(),
+          pastNowTable(true),
+          footprintHistorySection()
+        ]),
+        chapter('02', '长汀如何在保持生态的同时发展经济', [
+          developmentBalanceSection()
+        ]),
+        chapter('03', '目前长汀如何保持生态并提升万元 GDP', [
+          factorExplorerCard(false)
+        ]),
+        chapter('04', '未来发展计划与建议', [
+          recommendationsCard(false)
+        ])
       ]);
     }
 
@@ -553,7 +593,7 @@
         el('div', { class: 'cr-bar' }, [
           el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('compass')]), el('div', null, [
             el('h2', { text: '经济与生态协同分析（长汀县专题）' }),
-            el('p', { text: '详细版 · 含核算公式、饼图结构、多指标对比柱状图、逐年复算与学术考证' })
+            el('p', { text: '今昔足迹 → 生态与经济 → 万元 GDP 效率 → 未来建议 · 含核算与考证' })
           ])])
         ]),
         kpiGrid([
@@ -562,13 +602,23 @@
           { label: '水土流失率（1985→2025）', value: '31.5% → 6.18%', unit: '水土保持率 93.69%', tone: 'tone-ok' },
           { label: '近年县域 EF / 万元GDP足迹', value: 'null（缺项）', unit: '无同口径县级公开账户', tone: 'tone-blue' }
         ]),
-        formulasCard(),
-        factorExplorerCard(true),
-        pieComparisonSection(),
-        barComparisonSection(),
-        historyTableCard(),
-        pastNowTable(false),
-        recommendationsCard(true),
+        chapter('01', '长汀生态足迹今昔对比', [
+          structurePieSection(),
+          inferenceCard(),
+          pastNowTable(false),
+          footprintHistorySection(),
+          historyTableCard()
+        ]),
+        chapter('02', '长汀如何在保持生态的同时发展经济', [
+          developmentBalanceSection()
+        ]),
+        chapter('03', '目前长汀如何保持生态并提升万元 GDP', [
+          formulasCard(),
+          factorExplorerCard(true)
+        ]),
+        chapter('04', '未来发展计划与建议', [
+          recommendationsCard(true)
+        ]),
         auditCard()
       ]);
     }
