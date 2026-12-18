@@ -40,6 +40,8 @@ test('长汀经济分析模块：历史序列完整、缺项显式标 null 且�
   const shares = Changting.getModernSectorShares('year2025');
   assert.equal(shares.length, 3);
   assert.ok(Math.abs(shares.reduce((sum, s) => sum + s.share, 0) - 1) < 1e-9);
+  assert.match(Changting.FACTOR_BASELINES.modern2025.note, /教学模拟参考基准（非官方公布值）/);
+  assert.match(Changting.FACTOR_BASELINES.changting2003.label, /论文报告/);
   assert.ok(Changting.PAST_VS_NOW.length >= 5);
   assert.ok(Changting.RECOMMENDATIONS.length >= 4);
   assert.ok(Changting.FORMULAS.length >= 3);

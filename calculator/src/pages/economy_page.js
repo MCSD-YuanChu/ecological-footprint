@@ -177,7 +177,10 @@
 
     /** 2003 生态足迹占比与 2025 三次产业结构并排展示 */
     function structurePieSection() {
-      return el('div', { class: 'econ-two-col' }, [efPieCard(), sectorPieCard()]);
+      return el('div', { class: 'econ-stack' }, [
+        el('div', { class: 'econ-two-col' }, [efPieCard(), sectorPieCard()]),
+        el('p', { class: 'field-hint', text: '口径提示：2003 年生态足迹的土地类型构成与 2025 年地区生产总值的三次产业结构，二者的统计对象与分母不同，不能直接比较或相减。' })
+      ]);
     }
 
     /** 长汀生态足迹今昔演变：2003 四地横向对比与 2000—2005 逐年变化 */
@@ -548,7 +551,7 @@
       updateResults();
       return U.card({
         title: '万元 GDP 生态足迹主要影响因素探究',
-        sub: '2003 为论文实测基准；2025 为按现代产业结构设置的教学模拟基准（1.00 gha/万元，非官方公布值）。',
+        sub: '2003 年为论文报告基准；2025 年为按当年三次产业结构设置的教学模拟参考基准（1.00 gha/万元，非官方公布值）。',
         icon: 'sparkle',
         class: 'econ-card econ-sim-card'
       }, [el('div', { class: 'econ-sim-body' }, [baseSwitch, slidersRow, resultSlot])]);
@@ -560,7 +563,7 @@
         el('div', { class: 'cr-bar' }, [
           el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('compass')]), el('div', null, [
             el('h2', { text: '经济（长汀案例）' }),
-            el('p', { text: '今昔足迹 → 生态与经济 → 万元 GDP 效率 → 未来建议' })
+            el('p', { text: '今昔足迹 → 生态与经济 → 万元 GDP 生态足迹 → 未来建议' })
           ])])
         ]),
         kpiGrid([
@@ -578,7 +581,7 @@
         chapter('02', '长汀如何在保持生态的同时发展经济', [
           developmentBalanceSection()
         ]),
-        chapter('03', '目前长汀如何保持生态并提升万元 GDP', [
+        chapter('03', '长汀如何保持生态并降低万元 GDP 生态足迹', [
           factorExplorerCard(false)
         ]),
         chapter('04', '未来发展计划与建议', [
@@ -593,7 +596,7 @@
         el('div', { class: 'cr-bar' }, [
           el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('compass')]), el('div', null, [
             el('h2', { text: '经济与生态协同分析（长汀县专题）' }),
-            el('p', { text: '今昔足迹 → 生态与经济 → 万元 GDP 效率 → 未来建议 · 含核算与考证' })
+            el('p', { text: '今昔足迹 → 生态与经济 → 万元 GDP 生态足迹 → 未来建议 · 含核算与考证' })
           ])])
         ]),
         kpiGrid([
@@ -612,7 +615,7 @@
         chapter('02', '长汀如何在保持生态的同时发展经济', [
           developmentBalanceSection()
         ]),
-        chapter('03', '目前长汀如何保持生态并提升万元 GDP', [
+        chapter('03', '长汀如何保持生态并降低万元 GDP 生态足迹', [
           formulasCard(),
           factorExplorerCard(true)
         ]),
