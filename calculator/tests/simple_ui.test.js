@@ -21,6 +21,8 @@ test('简略界面在 Node 中只导出纯函数，挂载需要浏览器 DOM', (
 test('简略个人食堂只有五项，素菜与海鲜分别对应 vegetables 与 fish', () => {
   assert.deepEqual(Object.keys(PersonalUI.FOOD_LABELS), Simple.PERSONAL_FOOD_KEYS);
   assert.deepEqual(Object.values(PersonalUI.FOOD_LABELS), ['主食', '素菜', '水果', '畜肉', '海鲜']);
+  assert.deepEqual(Object.keys(PersonalUI.FOOD_INDICATORS), Simple.PERSONAL_FOOD_KEYS);
+  assert.match(PersonalUI.FOOD_INDICATOR_NOTE, /主食＝粮食（原粮，含谷物、薯类、豆类）；素菜＝蔬菜及食用菌；水果＝鲜瓜果；畜肉＝肉类.*；海鲜＝水产品/);
   assert.deepEqual(Object.keys(PersonalUI.COMMUTE_ICONS), K.OPTIONS.commute.map(([value]) => value));
   assert.match(PersonalUI.foodText('vegetables', 1), /^1\.0 倍 · 约 \d+ 克\/天$/);
   assert.equal(PersonalUI.overshootText(150), '若人人如此，地球超载日约在 5 月 30 日');

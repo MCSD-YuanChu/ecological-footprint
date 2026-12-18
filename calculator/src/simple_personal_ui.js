@@ -6,6 +6,8 @@
   'use strict';
   const libs = () => ({ Simple: SimpleLib || root.EF.core.simple, K: ClassroomLib || root.EF.classroom });
   const FOOD_LABELS = Object.freeze({ grain: '主食', vegetables: '素菜', fruit: '水果', meat: '畜肉', fish: '海鲜' });
+  const FOOD_INDICATORS = Object.freeze({ grain: '粮食（原粮，含谷物、薯类、豆类）', vegetables: '蔬菜及食用菌', fruit: '鲜瓜果', meat: '肉类（猪牛羊等，不含禽类）', fish: '水产品（含淡水产品）' });
+  const FOOD_INDICATOR_NOTE = `注：${Object.keys(FOOD_LABELS).map((k) => `${FOOD_LABELS[k]}＝${FOOD_INDICATORS[k]}`).join('；')}。各项中间档（如主食“每天约 2 碗”）对应《中国统计年鉴2025》2024 年城镇居民人均在家消费量。`;
   const COMMUTE_ICONS = Object.freeze({ walk: 'walk', bus: 'bus', rail: 'train', gasoline: 'car', ev: 'plug' });
   const MODULE_CLASS = Object.freeze({ food: 'c-food', housing: 'c-housing', transport: 'c-transport', 'estimated-other': 'c-scaled' });
   const QUIZ_STEPS = Object.freeze(['food', 'commute', 'energy']);
@@ -218,7 +220,7 @@
     }
     function foodCard() {
       const groups = Simple.PERSONAL_FOOD_KEYS.map((key) => optionGroup(key, FOOD_LABELS[key], FOOD_OPTIONS[key], true));
-      return settingCard('food', '第 1 步：食堂饮食习惯', groups);
+      return settingCard('food', '第 1 步：食堂饮食习惯', [...groups, el('p', { class: 'sp-food-note', 'data-role': 'simple-personal-food-note', text: FOOD_INDICATOR_NOTE })]);
     }
     function commuteCard() {
       const daily = optionGroup('commute', '日常代步工具', K.OPTIONS.commute.map(([v, t]) => ({ value: v, title: t, icon: COMMUTE_ICONS[v] })), false);
@@ -336,5 +338,5 @@
     return { publish: publishNow, refresh, getState: () => ({ input: { ...input }, draft: { ...draft }, mode, stepIndex }), getResult: () => result };
   }
 
-  return { FOOD_LABELS, FOOD_OPTIONS, COMMUTE_ICONS, SAVE_KEY, restore, foodText, overshootText, mount };
+  return { FOOD_LABELS, FOOD_INDICATORS, FOOD_INDICATOR_NOTE, FOOD_OPTIONS, COMMUTE_ICONS, SAVE_KEY, restore, foodText, overshootText, mount };
 }));
