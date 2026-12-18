@@ -31,7 +31,7 @@ test('深浅色主题：手动深色与跟随系统共用同一组令牌，页�
   const runtime = new Set(['ext-cols', 'fd-delay']);
   const missing = [...new Set([...(css + scripts).matchAll(/var\(--([\w-]+)/g)].map((m) => m[1]))].filter((name) => !defined.has(name) && !runtime.has(name));
   assert.deepStrictEqual(missing, [], '引用了未定义的颜色或尺寸令牌');
-  assert.match(css, /html \{ font-size: 100%;/, '字号滑杆只改 --font-scale，根字号保持 100%');
+  assert.match(css, /html \{ font-size: 100%;/, '字号按钮只改 --font-scale，根字号保持 100%');
   const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const restore = index.indexOf("getItem('ef-calculator/v1')");
   assert.ok(restore > 0 && restore < index.indexOf('href="styles.css"'), '应在样式表之前恢复已保存的主题');

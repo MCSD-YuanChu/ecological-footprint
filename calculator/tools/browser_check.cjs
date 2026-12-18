@@ -128,11 +128,11 @@ async function main() {
 
     // 1. 外壳：简版三栏导航、详细版七页、标签键盘与 hash 路由
     const navInfo = () => evaluate(`({ tabs: [...document.querySelectorAll('[role=tab]')].filter((t) => !t.hidden).map((t) => t.textContent.trim()), selected: document.querySelector('[role=tab][aria-selected=true]').id, hash: location.hash, edition: document.documentElement.dataset.edition, chosen: document.querySelector('[data-role=edition] [aria-checked=true]').textContent.trim() })`);
-    const nav = await evaluate(`({ panels: document.querySelectorAll('[role=tabpanel]').length, appVersion: document.getElementById('app-version').textContent, paramsVersion: document.getElementById('version2').textContent, footer: document.querySelector('.app-footer').innerText, toolbar: document.getElementById('toolbar').innerText, toolbarButtons: document.querySelectorAll('#toolbar button').length, theme: !!document.getElementById('btn-theme'), fontScale: !!document.querySelector('[data-role=font-scale] input[type=range]'), removed: ['btn-projection', 'btn-export', 'btn-print', 'data-menu', 'btn-clear-data'].filter((id) => document.getElementById(id)) })`);
+    const nav = await evaluate(`({ panels: document.querySelectorAll('[role=tabpanel]').length, appVersion: document.getElementById('app-version').textContent, paramsVersion: document.getElementById('version2').textContent, footer: document.querySelector('.app-footer').innerText, toolbar: document.getElementById('toolbar').innerText, toolbarButtons: document.querySelectorAll('#toolbar button').length, theme: !!document.getElementById('btn-theme'), fontScale: document.querySelectorAll('[data-role=font-scale] button').length === 3 && !document.querySelector('[data-role=font-scale] input'), removed: ['btn-projection', 'btn-export', 'btn-print', 'data-menu', 'btn-clear-data'].filter((id) => document.getElementById(id)) })`);
     assert.ok(nav.footer.includes('作者：bin-bash-dev') && nav.footer.includes('github.com/bin-bash-dev/ecological-footprint'));
     assert.strictEqual(nav.panels, 7); assert.strictEqual(nav.appVersion, APP_VERSION); assert.strictEqual(nav.paramsVersion, PARAMS_VERSION);
     assert.ok(['字号', '150%', '跟随系统', '详细版', '简略版'].every((s) => nav.toolbar.includes(s)), '顶栏有字号、主题与版本切换：' + nav.toolbar);
-    assert.strictEqual(nav.toolbarButtons, 4); assert.ok(nav.theme && nav.fontScale); assert.deepStrictEqual(nav.removed, []);
+    assert.strictEqual(nav.toolbarButtons, 6); assert.ok(nav.theme && nav.fontScale); assert.deepStrictEqual(nav.removed, []);
     const simpleNav = await navInfo();
     assert.deepStrictEqual(simpleNav, { tabs: ['个人', '区域', '经济'], selected: 'tab-btn-classroom', hash: '#/classroom', edition: 'simple', chosen: '简略版' }, '默认简略版显示个人、区域、经济');
     const tabKeys = () => evaluate(`(async () => { const k = (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); return new Promise((r) => setTimeout(r, 120)); }; document.getElementById('tab-btn-classroom').focus(); await k('ArrowRight'); const a = [location.hash, document.activeElement.id]; await k('End'); const b = [location.hash, document.activeElement.id]; await k('Home'); const c = [location.hash, document.activeElement.id, document.getElementById('tab-classroom').hidden]; return { a, b, c }; })()`);
@@ -165,16 +165,21 @@ async function main() {
     await evaluate(`document.querySelector('#btn-theme').click(); true`); assert.strictEqual(await evaluate(`document.documentElement.dataset.theme`), 'auto');
     pass('主题：跟随系统 → 浅色 → 深色三态循环、切换不重挂问卷、偏好刷新后恢复', darkAfter);
 
-    // 3. 全局字号：85–180 的滑杆只改 --font-scale，根字号保持 100%
+    // 3. 全局字号：A− / A+ 按钮在 85–180 间步进，只改 --font-scale，根字号保持 100%
     await load('#/classroom', { clear: true });
-    const font0 = await evaluate(`(() => { const i = document.querySelector('[data-role=font-scale] input[type=range]'); return { min: i.min, max: i.max, step: i.step, value: i.value, html: getComputedStyle(document.documentElement).fontSize, body: parseFloat(getComputedStyle(document.body).fontSize) }; })()`);
-    assert.deepStrictEqual([font0.min, font0.max, font0.step, font0.value], ['85', '180', '5', '150']);
-    await evaluate(`(() => { const i = document.querySelector('[data-role=font-scale] input[type=range]'); i.value = '180'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); EF.app.store.flush(); return true; })()`);
-    const font1 = await evaluate(`({ scale: getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim(), readout: document.querySelector('.font-scale-val').textContent, body: parseFloat(getComputedStyle(document.body).fontSize), html: getComputedStyle(document.documentElement).fontSize, saved: JSON.parse(localStorage.getItem('ef-calculator/v1')).prefs.fontScale })`);
-    assert.strictEqual(font1.scale, '1.80'); assert.strictEqual(font1.readout, '180%'); assert.strictEqual(font1.saved, 180); assert.ok(font1.body > font0.body); assert.strictEqual(font1.html, font0.html, '根字号保持 100%');
-    await load('#/classroom'); assert.strictEqual(await evaluate(`document.querySelector('[data-role=font-scale] input[type=range]').value`), '180');
-    await evaluate(`document.querySelector('.font-scale-val').click(); true`); assert.strictEqual(await evaluate(`document.querySelector('[data-role=font-scale] input[type=range]').value`), '150');
-    pass('全局字号：85–180 滑杆、默认 150%、只改 --font-scale、根字号 100%、刷新恢复与一键默认', { font0, font1 });
+    const fontState = `({ readout: document.querySelector('.font-scale-val').textContent, scale: getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim(), down: document.querySelector('[data-role=font-scale] [data-step=down]').disabled, up: document.querySelector('[data-role=font-scale] [data-step=up]').disabled, html: getComputedStyle(document.documentElement).fontSize, body: parseFloat(getComputedStyle(document.body).fontSize) })`;
+    const clickFont = (step, times) => evaluate(`(() => { const b = document.querySelector('[data-role=font-scale] [data-step=${step}]'); for (let i = 0; i < ${times}; i++) b.click(); EF.app.store.flush(); return true; })()`);
+    const font0 = await evaluate(fontState);
+    assert.deepStrictEqual([font0.readout, font0.scale, font0.down, font0.up], ['150%', '1.50', false, false]);
+    await clickFont('up', 1); assert.strictEqual((await evaluate(fontState)).readout, '160%');
+    await clickFont('up', 5);
+    const font1 = await evaluate(`({ ...${fontState}, saved: JSON.parse(localStorage.getItem('ef-calculator/v1')).prefs.fontScale })`);
+    assert.strictEqual(font1.scale, '1.80'); assert.strictEqual(font1.readout, '180%'); assert.strictEqual(font1.saved, 180); assert.ok(font1.up && !font1.down, '到上限后放大按钮禁用'); assert.ok(font1.body > font0.body); assert.strictEqual(font1.html, font0.html, '根字号保持 100%');
+    await load('#/classroom'); assert.strictEqual((await evaluate(fontState)).readout, '180%');
+    await clickFont('down', 12); const fontMin = await evaluate(fontState);
+    assert.deepStrictEqual([fontMin.readout, fontMin.down, fontMin.up], ['85%', true, false], '到下限后缩小按钮禁用');
+    await evaluate(`document.querySelector('.font-scale-val').click(); true`); assert.strictEqual((await evaluate(fontState)).readout, '150%');
+    pass('全局字号：A− / A+ 按钮 85–180、默认 150%、只改 --font-scale、根字号 100%、刷新恢复与一键默认', { font0, font1, fontMin });
 
     // 4. 简略个人：入口 → 三步选项问卷 → 建议置顶的紧凑报告 → 重新填写清空
     await load('#/classroom', { clear: true });
