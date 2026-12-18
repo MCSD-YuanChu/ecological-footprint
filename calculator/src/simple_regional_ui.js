@@ -84,7 +84,7 @@
     const EF = root && root.EF, U = EF && EF.ui;
     if (!root || !root.document || !U) throw new Error('simpleRegionalUI.mount() 需要浏览器 DOM 和 EF.ui');
     const doc = root.document;
-    const { Simple, K } = libs(), { el, fmt, icon } = U, LEVELS = K.ELECTRICITY_LEVELS, WATER_LEVELS = Simple.WATER_LEVELS;
+    const { Simple, K } = libs(), { el, fmt, pct, icon } = U, LEVELS = K.ELECTRICITY_LEVELS, WATER_LEVELS = Simple.WATER_LEVELS;
     const first = restore(hooks.saved);
     let input = first.input, result = null, computeError = null, residentsError = null, raf = null, saveWarned = false, residentsField = null, previousEf = null;
     input.policy = Simple.normalizeCityPolicy(hooks.saved && hooks.saved.policy);
@@ -321,9 +321,37 @@
           el('div', { class: 'srg-residents-compact' }, [residentsField.node, useReference]),
           el('div', { class: 'srg-parts-inline' }, [baseSlot, personalSlot])
         ]),
+        footprintCompositionSection(option),
         personalSection,
         policySection
       ]));
+    }
+    /** 先讲区域足迹本身：城市年份下方展示文献刊载的人均足迹六类构成，承载力留给后面的结果区 */
+    function footprintCompositionSection(option) {
+      const data = Simple.publishedFootprint(input.city, input.year);
+      const titleId = U.nextId('srg-comp-title');
+      const section = (title, kids) => el('section', { class: 'srg-sec srg-sec-footprint', 'data-role': 'simple-footprint-composition', 'aria-labelledby': titleId }, [
+        el('div', { class: 'srg-sec-head' }, [el('h3', { class: 'srg-sec-title', id: titleId, text: title }), data ? el('span', { class: 'srg-comp-source', title: data.source, text: data.citation }) : null]),
+        ...kids
+      ]);
+      if (!data) return section(`${option.name} ${input.year} · 人均生态足迹构成`, [el('p', { class: 'srg-comp-missing', text: '该年份只有土地底表，暂无文献刊载的分项人均足迹。' })]);
+      const max = data.items[0].value;
+      let bioRank = 0;
+      const rows = data.items.map((item) => {
+        const tone = item.land === 'carbon' || item.land === 'built' ? 'energy' : `bio-${Math.min(3, ++bioRank)}`;
+        return el('li', { class: 'srg-comp-row', 'data-land': item.land, 'data-tone': tone, style: `--srg-comp-w:${(item.value / max).toFixed(4)}` }, [
+          el('span', { class: 'srg-comp-label', text: item.label }),
+          el('span', { class: 'srg-comp-track' }, [
+            el('span', { class: 'srg-comp-bar', 'aria-hidden': 'true' }),
+            el('strong', { class: 'srg-comp-value', text: fmt(item.value, 3) }),
+            el('span', { class: 'srg-comp-share', text: pct(item.share) })
+          ])
+        ]);
+      });
+      return section(`${data.name} ${data.year} · 人均生态足迹构成（合计约 ${fmt(data.total, 3)} gha）`, [
+        el('ol', { class: 'srg-comp-list', 'data-chart': 'footprint-composition' }, rows),
+        el('p', { class: 'srg-comp-takeaway', text: `${data.leading.labels.join(' + ')} 合计约 ${pct(data.leading.share)}，是人均生态足迹的主要来源。` })
+      ]);
     }
     function resetAll() {
       const before = cloneInput(), next = restore(null);

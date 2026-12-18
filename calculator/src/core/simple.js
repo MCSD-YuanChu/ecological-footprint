@@ -265,6 +265,33 @@
     return { city, name: option.name, year: 2023, population: data.population, populationSource: '底表登记的2025年末常住人口（2023核算的跨年参照）', areas: { ...data.areas, fishing: Land.isNum(data.areas.fishing) ? data.areas.fishing : fallback }, estimatedAreas: Land.isNum(data.areas.fishing) ? [] : ['fishing'] };
   }
 
+  const PUBLISHED_LAND_LABELS = Object.freeze({ grazing: '牧草地', crop: '耕地', fishing: '水域', forest: '林地', carbon: '化石燃料', built: '建设用地' });
+  /** 底表城市年份对应的文献刊载人均足迹（gha/人）；三明 2023 只有土地底表，没有刊载分项 */
+  const PUBLISHED_FOOTPRINTS = Object.freeze({
+    'sanming-2020': () => ({ name: '三明', citation: '戚晓芳 2022 · 表 4', source: Cases.SANMING.source, byLand: Cases.SANMING.paperTable4.demand, total: Cases.SANMING.paperTable4.demand.total }),
+    'fujian-2010': () => tableYear(Cases.FUJIAN, 2010, { name: '福建', citation: '郑淑娟 2012 · 表 1' }),
+    'changting-2003': () => tableYear(Cases.CHANGTING, 2003, { name: '长汀', citation: '马璇等 2007 · 表 3' })
+  });
+  function tableYear(table, year, meta) {
+    const i = table.years.indexOf(year);
+    return { ...meta, source: table.source, byLand: mapLands((land) => table.ef[land][i]), total: table.ef.total[i] };
+  }
+  /** 刊载人均足迹六类构成：占比以刊载合计为分母（与原文正文一致），按足迹从大到小排列；无刊载值时返回 null */
+  function publishedFootprint(city, year) {
+    const selected = cityYear(city, year);
+    const read = PUBLISHED_FOOTPRINTS[`${selected.city}-${selected.year}`];
+    if (!read) return null;
+    const { name, citation, source, byLand, total } = read();
+    const items = Land.LANDS
+      .map((land) => ({ land, label: PUBLISHED_LAND_LABELS[land], value: byLand[land], share: byLand[land] / total }))
+      .sort((a, b) => b.value - a.value);
+    const leading = items.slice(0, 2);
+    return {
+      city: selected.city, year: selected.year, name, total, citation, source, items,
+      leading: { labels: leading.map((item) => item.label), share: leading.reduce((sum, item) => sum + item.share, 0) }
+    };
+  }
+
   const defaultPersonal = personal();
   const national = National.nationalAccount({ year: NATIONAL_YEAR });
   const nationalByLand = national.ef_consumption.percapita_by_land;
@@ -410,6 +437,7 @@
     personal,
     personalAdvice,
     regional,
-    cityYear
+    cityYear,
+    publishedFootprint
   };
 }));

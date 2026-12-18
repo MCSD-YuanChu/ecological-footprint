@@ -120,6 +120,20 @@ test('简略估算在食物、出行与用电极值组合下保持完整非负�
   }
 });
 
+test('简略区域城市年份先展示刊载人均足迹构成，无刊载分项时返回 null', () => {
+  const changting = Simple.publishedFootprint('changting', 2003);
+  assert.equal(changting.total, 1.318);
+  assert.deepEqual(changting.items.map((item) => [item.label, item.value]), [['牧草地', 0.559], ['耕地', 0.403], ['水域', 0.17], ['林地', 0.141], ['化石燃料', 0.044], ['建设用地', 0.003]]);
+  assert.equal(changting.items[0].share, 0.559 / 1.318, '占比以刊载合计为分母');
+  assert.deepEqual(changting.leading.labels, ['牧草地', '耕地']);
+  assert.equal(changting.leading.share.toFixed(3), '0.730');
+  assert.match(changting.source, /马璇/);
+  assert.deepEqual(Simple.publishedFootprint('sanming', 2020).leading.labels, ['化石燃料', '耕地']);
+  assert.equal(Simple.publishedFootprint('fujian', 2010).total, 5.0102);
+  assert.equal(Simple.publishedFootprint('sanming', 2023), null);
+  assert.throws(() => Simple.publishedFootprint('changting', 2005), /暂只提供/);
+});
+
 test('简略区域拒绝无底表城市、年份和越界人数', () => {
   for (const city of ['unknown', '', null]) assert.throws(() => Simple.regional({ city }), /暂只提供/);
   for (const year of [2024, [2023], null]) assert.throws(() => Simple.regional({ year }), /暂只提供/);
