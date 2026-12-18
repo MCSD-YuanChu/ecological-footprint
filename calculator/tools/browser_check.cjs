@@ -219,6 +219,36 @@ async function main() {
     assert.deepStrictEqual([spApply.beforeMeat, spApply.afterMeat, spApply.storedMeat], [1.5, 1, 1]);
     assert.match(spApply.toast, /已应用.*适当减少畜肉频率/);
     assert.match(spApply.live, /已应用.*适当减少畜肉频率/);
+    const spAdviceUndo = await evaluate(`(() => {
+      const v = document.querySelector('#tab-classroom [data-edition-view=simple]');
+      const beforeEntry = EF.app.results().classroom;
+      const fishButton = v.querySelector('[data-role=simple-personal-advice] [data-advice-id=fish] button');
+      if (!fishButton) return { missingFish: true };
+      fishButton.click();
+      const appliedEntry = EF.app.results().classroom;
+      const pending = [...document.querySelectorAll('#toast-region .toast-action')];
+      const pendingState = { count: pending.length, text: pending.length ? pending[0].closest('.toast').innerText : '' };
+      pending[0].click();
+      EF.app.store.flush();
+      const restoredEntry = EF.app.results().classroom;
+      const saved = JSON.parse(localStorage.getItem('ef-calculator/v1')).simplePersonal;
+      return {
+        before: beforeEntry.result.total_gha, applied: appliedEntry.result.total_gha, restored: restoredEntry.result.total_gha,
+        beforeFish: beforeEntry.input.fish, appliedFish: appliedEntry.input.fish, restoredFish: restoredEntry.input.fish,
+        appliedMeat: appliedEntry.input.meat, restoredMeat: restoredEntry.input.meat, savedFish: saved.fish, savedMeat: saved.meat,
+        pending: pendingState, toast: document.querySelector('#toast-region .toast:last-child').innerText,
+        focusAdvice: document.activeElement.closest('[data-advice-id]') ? document.activeElement.closest('[data-advice-id]').dataset.adviceId : ''
+      };
+    })()`);
+    assert.ok(!spAdviceUndo.missingFish, '应用畜肉建议后仍应能应用海鲜建议');
+    assert.ok(spAdviceUndo.applied < spAdviceUndo.before, '再次应用建议后足迹应继续下降');
+    assert.strictEqual(spAdviceUndo.restored, spAdviceUndo.before, '撤销只恢复本次应用前的状态');
+    assert.deepStrictEqual([spAdviceUndo.beforeFish, spAdviceUndo.appliedFish, spAdviceUndo.restoredFish], [2, 1, 2]);
+    assert.deepStrictEqual([spAdviceUndo.appliedMeat, spAdviceUndo.restoredMeat, spAdviceUndo.savedMeat, spAdviceUndo.savedFish], [1, 1, 1, 2]);
+    assert.strictEqual(spAdviceUndo.pending.count, 1, '连续应用建议时只保留最新一次撤销入口');
+    assert.match(spAdviceUndo.pending.text, /已应用.*合理搭配水产品/);
+    assert.match(spAdviceUndo.toast, /已撤销.*合理搭配水产品/);
+    assert.strictEqual(spAdviceUndo.focusAdvice, 'fish', '撤销后焦点回到恢复的建议卡');
     const spApplyAll = await evaluate(`(() => {
       const v = document.querySelector('#tab-classroom [data-edition-view=simple]');
       const beforeEntry = EF.app.results().classroom;
@@ -226,19 +256,20 @@ async function main() {
       if (!button) return { missing: true };
       button.click();
       const after = EF.app.results().classroom;
-      return { before: beforeEntry.result.total_gha, after: after.result.total_gha, commute: after.input.commute, longMode: after.input.longMode, fish: after.input.fish, power: after.input.monthlyKWh, water: after.input.monthlyWaterM3 };
+      return { before: beforeEntry.result.total_gha, after: after.result.total_gha, commute: after.input.commute, longMode: after.input.longMode, fish: after.input.fish, power: after.input.monthlyKWh, water: after.input.monthlyWaterM3, undoActions: document.querySelectorAll('#toast-region .toast-action').length };
     })()`);
     assert.ok(!spApplyAll.missing, '对比建议应提供一次应用入口');
     assert.ok(spApplyAll.after < spApplyAll.before, '应用全部建议后足迹应继续下降');
     assert.deepStrictEqual([spApplyAll.commute, spApplyAll.longMode, spApplyAll.fish, spApplyAll.power, spApplyAll.water], ['bus', 'hsr', 1, ClassroomCore.ELECTRICITY_LEVELS[2].monthlyKWh, SimpleCore.WATER_LEVELS[2].monthlyWaterM3]);
+    assert.strictEqual(spApplyAll.undoActions, 1, '应用全部建议后只提供一个最新撤销入口');
     pass('简略个人：入口、三步选项问卷、缺项拦截、建议置顶报告、整卡点击直接应用与独立存档', { total: spReport.total, applied: spApplyAll.after, kind: spReport.kind });
 
     // 5. 简略个人导出与打印：脚本接口仍读同一快照
     const spExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => { window.print = () => {}; EF.app.printResult(); const p = document.getElementById('print-area').innerText; return { name: d.name, keys: Object.keys(d.data).length, kind: d.data.result.kind, total: d.data.result.total_gha, appVersion: d.data.appVersion, printed: p.length > 100 && p.includes('gha') }; })`);
     assert.strictEqual(spExport.name, 'ecological-footprint-classroom.json'); assert.strictEqual(spExport.keys, 8); assert.strictEqual(spExport.kind, 'simple-personal'); assert.strictEqual(spExport.appVersion, APP_VERSION); assert.ok(spExport.printed);
     await evaluate(`document.querySelector('[data-role=simple-personal-retake]').click(); true`); await sleep(100);
-    const spRetake = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); return { step: v.querySelector('.sp-quiz-card').dataset.step, pressed: v.querySelectorAll('.sp-opt-btn[aria-pressed=true]').length }; })()`);
-    assert.deepStrictEqual(spRetake, { step: 'food', pressed: 0 }, '重新填写清空全部原答案');
+    const spRetake = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); return { step: v.querySelector('.sp-quiz-card').dataset.step, pressed: v.querySelectorAll('.sp-opt-btn[aria-pressed=true]').length, undoActions: document.querySelectorAll('#toast-region .toast-action').length }; })()`);
+    assert.deepStrictEqual(spRetake, { step: 'food', pressed: 0, undoActions: 0 }, '重新填写清空全部原答案并关闭旧撤销入口');
     pass('简略个人导出与打印：同一快照、八个顶层字段、重新填写清空', spExport);
 
     // 6. 简略区域：城市年度、三组图、人数保护与政策情景
