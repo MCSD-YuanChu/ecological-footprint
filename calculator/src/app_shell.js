@@ -69,29 +69,19 @@
       document.getElementById('brand-mark').appendChild(icon('leaf')); document.getElementById('app-version').textContent = appVersion; document.getElementById('version2').textContent = P.VERSION;
       const nav = document.getElementById('app-nav'), bar = document.getElementById('toolbar');
       TABS.forEach((tab) => { tabButtons[tab.id] = nav.appendChild(el('button', { type: 'button', class: 'nav-tab', role: 'tab', id: 'tab-btn-' + tab.id, 'aria-controls': 'tab-' + tab.id, 'aria-selected': 'false', tabindex: '-1', 'data-tab': tab.id, onclick: () => go(tab.id), onkeydown: (event) => { const list = visibleTabs(), index = list.findIndex((item) => item.id === tab.id), next = event.key === 'ArrowRight' ? (index + 1) % list.length : event.key === 'ArrowLeft' ? (index - 1 + list.length) % list.length : event.key === 'Home' ? 0 : event.key === 'End' ? list.length - 1 : null; if (next !== null) { event.preventDefault(); go(list[next].id); tabButtons[list[next].id].focus(); } } }, [icon(tab.icon), el('span', { text: tab.label })])); });
-      const FONT_MIN = 85, FONT_MAX = 180, FONT_DEF = 150, FONT_STEP = 10;
-      const clampFont = (v) => Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(Number(v || FONT_DEF) / 5) * 5));
-      const fontReadout = el('button', { type: 'button', class: 'font-scale-val', title: '点击恢复默认字号 150%', 'aria-label': '恢复默认字号' });
-      const fontDown = el('button', { type: 'button', class: 'font-scale-btn', 'data-step': 'down', title: '缩小字号', 'aria-label': '缩小字号', text: 'A−' });
-      const fontUp = el('button', { type: 'button', class: 'font-scale-btn font-scale-btn-up', 'data-step': 'up', title: '放大字号', 'aria-label': '放大字号', text: 'A+' });
+      const FONT_PRESETS = [50, 100, 150, 200], FONT_DEF = 150;
+      const snapFont = (v) => { const n = Number(v); return Number.isFinite(n) ? FONT_PRESETS.reduce((best, p) => (Math.abs(p - n) < Math.abs(best - n) ? p : best)) : FONT_DEF; };
       const applyFontScale = (v, persist) => {
-        const pct = clampFont(v);
+        const pct = snapFont(v);
         html.style.setProperty('--font-scale', (pct / 100).toFixed(2));
-        fontReadout.textContent = pct + '%';
-        fontDown.disabled = pct <= FONT_MIN;
-        fontUp.disabled = pct >= FONT_MAX;
         prefs.fontScale = pct;
         if (persist) savePrefs();
         updateHeaderHeight();
       };
-      fontDown.addEventListener('click', () => applyFontScale(prefs.fontScale - FONT_STEP, true));
-      fontUp.addEventListener('click', () => applyFontScale(prefs.fontScale + FONT_STEP, true));
-      fontReadout.addEventListener('click', () => applyFontScale(FONT_DEF, true));
-      const fontCtrl = el('div', { class: 'font-scale-ctrl', role: 'group', 'aria-label': '全局字体大小调节', 'data-role': 'font-scale' }, [
+      const fontSwitch = U.segmented({ label: '全局字体大小', value: snapFont(prefs.fontScale), options: FONT_PRESETS.map((p) => [p, p + '%']), onChange: (v) => applyFontScale(v, true) });
+      const fontCtrl = el('div', { class: 'font-scale-ctrl', 'data-role': 'font-scale' }, [
         el('span', { class: 'font-scale-lbl', text: '字号' }),
-        fontDown,
-        fontReadout,
-        fontUp
+        fontSwitch.node
       ]);
       tb.theme = U.button({ icon: 'auto', text: '跟随系统', kind: 'ghost', class: 'theme-toggle', attrs: { id: 'btn-theme', 'data-role': 'theme' }, onClick: cycleTheme });
       tb.edition = U.segmented({ label: '界面版本', value: prefs.edition, options: EDITIONS, onChange: setEdition });

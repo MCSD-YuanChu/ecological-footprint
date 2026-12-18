@@ -8,7 +8,7 @@
 <title>生态足迹计算器（高中课堂 / 个人 / 区域）</title>
 <script>
   /* 绘制前按本机保存的主题与字号设置根节点，避免深色闪白和字号跳动；读取失败时保持默认 */
-  (function () { try { var raw = window.localStorage.getItem('ef-calculator/v1'); var p = raw ? JSON.parse(raw).prefs : null; if (!p) return; if (['auto', 'light', 'dark'].indexOf(p.theme) >= 0) document.documentElement.setAttribute('data-theme', p.theme); var fs = Number(p.fontScale); if (isFinite(fs) && fs >= 85 && fs <= 180) document.documentElement.style.setProperty('--font-scale', (Math.round(fs / 5) * 5 / 100).toFixed(2)); } catch (e) { /* 存储不可用 */ } }());
+  (function () { try { var raw = window.localStorage.getItem('ef-calculator/v1'); var p = raw ? JSON.parse(raw).prefs : null; if (!p) return; if (['auto', 'light', 'dark'].indexOf(p.theme) >= 0) document.documentElement.setAttribute('data-theme', p.theme); var fs = Number(p.fontScale); if (isFinite(fs)) { var snap = [50, 100, 150, 200].reduce(function (best, v) { return Math.abs(v - fs) < Math.abs(best - fs) ? v : best; }); document.documentElement.style.setProperty('--font-scale', (snap / 100).toFixed(2)); } } catch (e) { /* 存储不可用 */ } }());
 </script>
 <link rel="stylesheet" href="styles.css">
 </head>

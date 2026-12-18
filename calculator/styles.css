@@ -1,6 +1,6 @@
 /* 生态足迹计算器 · 样式（styles.css）
    顺序：设计令牌 → 基础 → 按钮与外壳 → 通用组件 → 详细版页面 → 简略版个人 → 区域 → 经济 → 示意图 → 响应式 → 打印。
-   颜色、圆角、阴影只取自令牌；深色令牌在 [data-theme="dark"] 与“跟随系统”时生效。字号按钮只改 --font-scale。 */
+   颜色、圆角、阴影只取自令牌；深色令牌在 [data-theme="dark"] 与“跟随系统”时生效。字号档位只改 --font-scale。 */
 :root {
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -96,14 +96,10 @@ code { font-family: var(--font-mono); }
 .nav-tab:hover { color: var(--ink); background: var(--surface-3); } .nav-tab .icon { width: 1.05em; height: 1.05em; }
 .nav-tab[aria-selected="true"] { color: var(--brand-ink); background: var(--brand-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 32%, transparent); }
 .toolbar { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); flex-wrap: wrap; margin-left: auto; }
-.font-scale-ctrl { display: inline-flex; align-items: center; gap: .5em; min-height: 2.5em; padding: 0 .35em 0 .85em; font-size: var(--fs-xs); background: var(--surface-3); border: 1px solid var(--line); border-radius: var(--r-pill); }
+.font-scale-ctrl { display: inline-flex; align-items: center; gap: .4em; min-height: 2.5em; padding: .2rem .2rem .2rem .85em; font-size: var(--fs-xs); background: var(--surface-3); border: 1px solid var(--line); border-radius: var(--r-pill); }
 .font-scale-lbl { font-weight: 700; color: var(--ink-2); white-space: nowrap; }
-.font-scale-btn { min-width: 2.3em; padding: .2em .45em; font: inherit; font-weight: 800; line-height: 1.2; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill); cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
-.font-scale-btn-up { font-size: 1.15em; }
-.font-scale-btn:hover:not(:disabled) { color: var(--brand-ink); background: var(--brand-soft); border-color: var(--brand); }
-.font-scale-btn:disabled { opacity: .4; cursor: not-allowed; }
-.font-scale-val { min-width: 3.4em; padding: .2em .55em; font: inherit; font-weight: 750; font-variant-numeric: tabular-nums; text-align: center; color: var(--brand-ink); background: var(--brand-soft); border: 0; border-radius: var(--r-pill); cursor: pointer; transition: background-color .15s, color .15s; }
-.font-scale-val:hover { color: var(--on-brand); background: var(--brand); }
+.font-scale-ctrl .segmented { flex-wrap: nowrap; padding: 0; background: transparent; } .font-scale-ctrl .segment { padding-inline: .6em; font-variant-numeric: tabular-nums; border-radius: var(--r-pill); }
+.font-scale-ctrl .segment.is-selected { color: var(--on-brand); background: var(--brand); box-shadow: 0 .2rem .5rem color-mix(in srgb, var(--brand) 30%, transparent); }
 .theme-toggle { width: 2.5em; min-height: 2.5em; padding: 0; font-size: var(--fs-xs); color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 50%; box-shadow: none; }
 .theme-toggle .btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .theme-toggle:hover { color: var(--brand-strong); border-color: var(--brand); background: var(--surface); } .theme-toggle .icon { width: 1.25em; height: 1.25em; color: var(--brand); }

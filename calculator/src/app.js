@@ -18,7 +18,7 @@
   prefs.tab = oneOf(prefs.tab, ['classroom', 'personal', 'regional', 'economy', 'cases', 'params', 'about'], 'classroom');
   prefs.regionalScale = oneOf(prefs.regionalScale, ['person', 'city', 'country'], 'city');
   prefs.period = oneOf(prefs.period, ['year', 'day'], 'year');
-  prefs.fontScale = Number.isFinite(Number(prefs.fontScale)) ? Math.min(180, Math.max(85, Math.round(Number(prefs.fontScale) / 5) * 5)) : 150;
+  prefs.fontScale = Number.isFinite(Number(prefs.fontScale)) ? [50, 100, 150, 200].reduce((best, v) => (Math.abs(v - prefs.fontScale) < Math.abs(best - prefs.fontScale) ? v : best)) : 150;
   const savePrefs = () => store.save('prefs', prefs);
   const resultCenter = EF.resultCenter.createResultCenter();
   const exporter = EF.exportService;
