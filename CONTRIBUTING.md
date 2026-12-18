@@ -62,7 +62,7 @@ node tools/browser_check.cjs       # 需本地服务与 Chromium，见 README
 - NEFBA 数据及其派生数据按 CC BY-SA 4.0 使用；保留署名和相同方式共享要求，具体见 [calculator/data/README.md](calculator/data/README.md)。
 - 不要在公开仓库中加入生态环境部原始 PDF 或整本提取文本、`*.tar.gz` 备份、原稿备份目录、`screenshots/before/`、`screenshots/browser-report*.json`。相关路径已写入 `.gitignore`。
 - 更新数据文件时，同步更新 [calculator/data/README.md](calculator/data/README.md) 与 [算法说明](calculator/算法_数据来源与原理说明.md) 中的来源、许可和 SHA-256。
-- 拿到新的统计表、年鉴表、论文、标准或其他来源材料时，第一时间原样归档到 `docs/research/` 目录（保留原文件名和 SHA-256，同目录 MANIFEST 记来源、表名、覆盖年份）；先归档再引用或分析。
+- 拿到新的统计表、年鉴表、论文、标准或其他来源材料时，第一时间原样归档到本地忽略目录 `docs/research/`（保留原文件名和 SHA-256，同目录 MANIFEST 记来源、表名、覆盖年份）；先归档再引用或分析。`docs/research/` 只作本地归档，公开仓库只保留许可允许的引用与核查记录。
 
 ## 文档与报告
 
