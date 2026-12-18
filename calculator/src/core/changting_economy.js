@@ -236,7 +236,7 @@
   const FACTOR_BASELINES = Object.freeze({
     changting2003: Object.freeze({
       id: 'changting2003',
-      label: '2003 年长汀基准（实测 2.58 gha/万元）',
+      label: '2003 年长汀基准（论文报告 2.58 gha/万元）',
       note: '2003 年生物资源足迹占 96.5%、化石能源仅占 3.3%，属传统农林牧主导阶段。',
       wanYuanEf: 2.58,
       efPerCapita: 1.318,

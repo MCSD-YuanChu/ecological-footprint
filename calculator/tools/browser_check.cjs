@@ -246,13 +246,17 @@ async function main() {
 
     // 8. 经济页：长汀案例、探究器滑杆与结论块
     await go('economy'); await sleep(300);
-    const ec0 = await evaluate(`(() => { const v = document.querySelector('#tab-economy [data-edition-view=detailed]'); return { text: v.innerText, ranges: [...v.querySelectorAll('input[type=range]')].filter((x) => x.offsetParent !== null).length, dense: v.querySelectorAll('.econ-bar-val.is-dense').length, svg: v.querySelectorAll('svg').length }; })()`);
-    assert.ok(['万元 GDP 生态足迹影响因素探究器', '从生态足迹组成反推区域经济类型', '长汀“过去 vs. 现在”方式与效率对比', '平衡经济与生态：提升利用效率的发展建议'].every((s) => ec0.text.includes(s)));
+    const ec0 = await evaluate(`(() => { const v = document.querySelector('#tab-economy [data-edition-view=detailed]'); return { text: v.innerText, chapters: [...v.querySelectorAll('.econ-chapter-title')].map((n) => n.textContent.trim()), topCards: [...v.querySelector('.econ-chapter').querySelectorAll('.card-head h3')].map((n) => n.textContent.trim()).slice(0, 4), ranges: [...v.querySelectorAll('input[type=range]')].filter((x) => x.offsetParent !== null).length, dense: v.querySelectorAll('.econ-bar-val.is-dense').length, svg: v.querySelectorAll('svg').length, piePair: (() => { const p = v.querySelector('.econ-chapter .econ-two-col'); const rs = [...p.children].map((n) => n.getBoundingClientRect()); return { n: p.children.length, sameRow: Math.abs(rs[0].top - rs[1].top) < 2 }; })(), highlightFull: (() => { const h = v.querySelector('.econ-highlight-card').getBoundingClientRect(); return h.width >= v.getBoundingClientRect().width - 24; })() }; })()`);
+    assert.ok(['万元 GDP 生态足迹主要影响因素探究', '从生态足迹组成反推区域经济类型', '长汀“过去 vs. 现在”方式与效率对比', '平衡经济与生态：提升利用效率的发展建议'].every((s) => ec0.text.includes(s)));
+    assert.deepStrictEqual(ec0.chapters, ['长汀生态足迹今昔对比', '长汀如何在保持生态的同时发展经济', '长汀如何保持生态并降低万元 GDP 生态足迹', '未来发展计划与建议'], '经济页应按今昔足迹、生态与经济、万元 GDP、未来建议展开');
+    assert.deepStrictEqual(ec0.topCards, ['2003 年长汀生态足迹占比', '2025 年长汀三次产业结构占比', '从生态足迹组成反推区域经济类型', '长汀“过去 vs. 现在”方式与效率对比'], '经济页顶部应将 2003 与 2025 占比并排，再呈现反推经济类型与今昔对比');
     assert.ok(ec0.text.includes('推断：') && ec0.text.includes('生态赤字过大')); assert.strictEqual(ec0.ranges, 5); assert.ok(ec0.dense > 0 && ec0.svg > 0);
+    assert.ok(ec0.text.includes('统计对象与分母不同') && ec0.text.includes('教学模拟参考基准') && !ec0.text.includes('论文实测基准'));
+    assert.deepStrictEqual(ec0.piePair, { n: 2, sameRow: true }); assert.ok(ec0.highlightFull);
     const ecChange = await evaluate(`(() => { const v = document.querySelector('#tab-economy [data-edition-view=detailed]'), before = v.querySelector('.econ-sim-results').innerText; const i = [...v.querySelectorAll('input[type=range]')].find((x) => x.getAttribute('aria-label') === '产业结构升级'); i.value = '20'; i.dispatchEvent(new Event('input', { bubbles: true })); const after = v.querySelector('.econ-sim-results').innerText; return { changed: before !== after, after, badge: i.closest('label').innerText }; })()`);
     assert.ok(ecChange.changed && ecChange.after.includes('20') && ecChange.badge.includes('+20'));
     await evaluate(`(() => { const v = document.querySelector('#tab-economy [data-edition-view=detailed]'); [...v.querySelectorAll('button')].find((x) => x.textContent.trim() === '恢复基准').click(); return true; })()`); await sleep(100);
-    pass('经济页：长汀案例四板块、探究器 5 个滑杆、结论块与密集柱图错层', { ranges: ec0.ranges, dense: ec0.dense });
+    pass('经济页：四段叙事顺序、顶部四板块、探究器 5 个滑杆、结论块与密集柱图错层', { chapters: ec0.chapters, topCards: ec0.topCards, ranges: ec0.ranges, dense: ec0.dense });
 
     // 9. 移动端 390px：简略版三页与详细版七页均无横向溢出
     await viewport(390, 844, true); const mobileAll = {};
