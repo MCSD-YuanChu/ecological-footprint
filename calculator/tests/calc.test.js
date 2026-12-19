@@ -249,6 +249,9 @@ test('长汀 2003 官方生产代理只输出可追溯分项，不用论文补�
   assert.ok(primary.coverage.missing.includes('carbon') && primary.coverage.missing.includes('forest'));
   assert.strictEqual(K.reproduce('changting2000_2005', { year: 2003 }).primary2003.known_subtotal, 0.896889);
   assert.strictEqual(K.reproduce('changting2000_2005', { year: 2005 }).primary2003, undefined);
+  const defaultRepro = K.reproduce('changting2000_2005');
+  assert.deepStrictEqual(defaultRepro, K.reproduce('changting2000_2005', { year: 2003 }));
+  assert.deepStrictEqual(K.reproduce('changting2000_2005', { year: 1999 }), defaultRepro);
   const fao = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'historical', 'faostat_qcl.json'), 'utf8')), fields = Object.fromEntries(fao.fields.map((field, index) => [field, index]));
   const names = { grain: 'Cereals, primary', oil: 'Oilcrops, Oil Equivalent', sugar: 'Sugar cane', tea: 'Tea leaves', fruit: 'Fruit Primary' };
   for (const [item, name] of Object.entries(names)) {

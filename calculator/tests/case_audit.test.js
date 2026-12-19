@@ -19,6 +19,7 @@ test('论文全量审计覆盖三组十二年和非论文土地底表排除项',
   assert.deepEqual(audit.summary, { paperYears: 12, checks: 66, match: 37, roundingConsistent: 27, discrepancy: 2, fullyReproducibleYears: 0 });
   assert.equal(audit.excluded[0].id, 'sanming2023_landbase');
   assert.match(audit.excluded[0].reason, /无对应论文刊载 EF/);
+  assert.doesNotMatch(audit.excluded[0].reason, /承载力缺项/);
 });
 
 test('三明原表算术、推导赤字与现代能源缺项均显式保留', () => {

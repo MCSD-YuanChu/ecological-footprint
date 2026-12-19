@@ -309,7 +309,7 @@
     const count = status => checks.filter(check => check.status === status).length;
     return {
       kind: 'paper-case-audit', reproduction: 'table-arithmetic-only', cases,
-      excluded: [{ id: SANMING2023.id, reason: '只有土地底表，无对应论文刊载 EF；保留承载力缺项，不纳入 12 个论文年份。' }],
+      excluded: [{ id: SANMING2023.id, reason: '只有土地底表，无对应论文刊载 EF；不纳入 12 个论文年份。' }],
       summary: {
         paperYears: cases.reduce((sum, item) => sum + item.rows.length, 0), checks: checks.length,
         match: count('match'), roundingConsistent: count('rounding-consistent'), discrepancy: count('discrepancy'),
@@ -329,17 +329,17 @@
   };
 
   const CASES = {
-    sanming2020: { meta: SANMING, steps: sanmingSteps },
-    fujian2006_2010: { meta: FUJIAN, steps: fujianSteps, series: fujianSeries },
-    changting2000_2005: { meta: CHANGTING, steps: changtingSteps },
-    sanming2023_landbase: { meta: SANMING2023, steps: null }
+    sanming2020: { meta: SANMING, steps: sanmingSteps, defaultYear: 2020 },
+    fujian2006_2010: { meta: FUJIAN, steps: fujianSteps, series: fujianSeries, defaultYear: 2010 },
+    changting2000_2005: { meta: CHANGTING, steps: changtingSteps, defaultYear: 2003 },
+    sanming2023_landbase: { meta: SANMING2023, steps: null, defaultYear: null }
   };
   const cache = Object.create(null);
   const list = () => Object.keys(CASES).map((id) => ({ id, title: CASES[id].meta.title, source: CASES[id].meta.source, hasSteps: !!CASES[id].steps }));
   function reproduce(id, opts) {
     const c = CASES[id];
     if (!c) throw new Error('未知算例 ' + id);
-    const year = c.meta.years?.find(y => y === Number(opts?.year));
+    const year = c.meta.years?.find(y => y === Number(opts?.year)) ?? c.defaultYear ?? undefined;
     const key = id + '|' + (year ?? '');
     if (cache[key]) return JSON.parse(JSON.stringify(cache[key]));
     const out = { id, meta: c.meta, steps: c.steps ? c.steps(year) : [], series: c.series ? c.series() : null };
