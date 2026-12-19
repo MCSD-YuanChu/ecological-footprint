@@ -17,12 +17,19 @@
       el('p', { text: `已知地类承载力小计 ${fmt(bc.known_gha, 2)} gha。` }), U.notice('warn', null, res.note)
     ]);
   }
+  function casePrimary2003(data) {
+    return U.card({ title: '长汀 2003 · 官方生产代理分项复算（非完整消费足迹）', icon: 'layers' }, [
+      U.notice('warn', '只列有官方活动量的分项', data.notes.join(' ')),
+      U.dataTable([{ label: '地类' }, { label: '官方生产代理复算', num: true }, { label: '论文表 3', num: true }, { label: '差值', num: true }], data.comparisons.map(row => [row.label, fmt(row.recalculated, 4), fmt(row.paper, 4), fmt(row.delta, 4)]), { label: '长汀 2003 官方生产代理与论文分项比较' }),
+      el('p', { text: `三类已知项小计 ${fmt(data.known_subtotal, 4)} gha/人；论文对应三类小计 ${fmt(data.paper_known_subtotal, 4)}，差 ${fmt(data.known_delta, 4)}。该小计不包含完整总 EF。` })
+    ]);
+  }
   const CASE_YEARS = { fujian2006_2010: K.FUJIAN.years, changting2000_2005: K.CHANGTING.years };
   function renderCases(page) {
     U.clear(page); const ids = K.list(), picker = el('div', { class: 'case-grid', role: 'group', 'aria-label': '选择算例' }), yearBox = el('div'), out = el('div', { class: 'stack-col', id: 'case-result', 'aria-live': 'polite' });
     if (!ids.some((c) => c.id === prefs.caseId)) prefs.caseId = ids[0].id;
     const met = (lb, v, d) => el('div', { class: 'metric' }, [el('small', { text: lb }), el('strong', { text: fmt(v, d) })]);
-    ids.forEach((c) => picker.appendChild(el('button', { type: 'button', class: 'case-card', 'aria-pressed': 'false', 'data-case': c.id, onclick: () => { prefs.caseId = c.id; savePrefs(); draw(); } }, [el('strong', { text: c.title }), el('small', { text: c.source }), el('span', { class: 'badge ' + (c.hasSteps ? 'badge-medium' : 'badge-low'), text: c.hasSteps ? '逐步修正' : '已知地类小计' })])));
+    ids.forEach((c) => picker.appendChild(el('button', { type: 'button', class: 'case-card', 'aria-pressed': 'false', 'data-case': c.id, onclick: () => { prefs.caseId = c.id; savePrefs(); draw(); } }, [el('strong', { text: c.title }), el('small', { text: c.source }), el('span', { class: 'badge ' + (c.hasSteps ? 'badge-medium' : 'badge-low'), text: c.hasSteps ? '原表与情景' : '已知地类小计' })])));
     function draw() {
       [...picker.children].forEach((b) => { const on = b.getAttribute('data-case') === prefs.caseId; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.classList.toggle('is-selected', on); });
       U.clear(yearBox);
@@ -32,10 +39,11 @@
       out.appendChild(U.card({ title: res.meta.title, sub: '来源：' + res.meta.source, icon: 'book' }, [
         res.evidence ? U.notice('info', '已核对期刊原表', res.evidence) : null,
         res.comparison ? U.notice('info', '三明统计年鉴 2021 对照', [`论文表 2 刊载鲜蛋 70,093.91 吨、肉禽类 34,514.41 吨。年鉴表 5-15 禽类 24.35、蛋类及蛋制品 11.99 kg/人，与论文两行对应相反。只调整这两项，人均生物资源足迹从 ${fmt(res.comparison.original_bio, 4)} 变为 ${fmt(res.comparison.adjusted_bio, 4)} gha。`, '表 9-9 规上工业用电 104.4539 亿千瓦时，天然气 2100 万立方米。表 3 的电力与天然气单位仍有歧义。']) : null,
+        res.primary2003 ? casePrimary2003(res.primary2003) : null,
         res.steps.length ? el('ol', { class: 'timeline' }, res.steps.map((s, i) => el('li', { class: 'tl-step' }, [el('span', { class: 'tl-dot', text: String(i) }), el('div', { class: 'tl-body' }, [el('h4', { text: s.label }), el('p', { text: s.why }), el('div', { class: 'tl-metrics' }, [met('人均足迹', s.ef_per_capita, 4), met('承载力', s.bc_per_capita, 4), met('扣 12%', s.bc_deducted, 4), met('赤字（扣 12%）', s.deficit_deducted, 4)]), s.notes && s.notes.length ? el('ul', null, s.notes.map((n) => el('li', { text: n }))) : null])]))) : null,
         res.biocapacity ? caseBiocapacity(res) : null
       ]));
-      if (res.series) out.appendChild(U.card({ title: '五年序列（人均 gha）', icon: 'layers' }, [U.dataTable([{ label: '年份' }, { label: '人口' }, { label: '表 1 足迹', num: true }, { label: '足迹分项和', num: true }, { label: '表 2 承载力', num: true }, { label: '承载力分项和', num: true }, { label: '表 3 赤字', num: true }, { label: '按可利用承载力的赤字', num: true }, { label: '单项修正足迹', num: true }, { label: '完整对调足迹', num: true }, { label: '完整对调承载力', num: true }, { label: '水域（原文）', num: true }, { label: '水域（15.1 kg 示意）', num: true }], res.series.map((r) => [r.year, r.population, fmt(r.ef_paper_table, 4), fmt(r.ef_paper, 4), fmt(r.bc_paper_table, 5), fmt(r.bc_paper, 5), fmt(r.deficit_paper_table, 5), fmt(r.deficit_from_available, 5), fmt(r.ef_fossil_fix, 4), fmt(r.ef_full_fix, 4), fmt(r.bc_full_fix, 5), fmt(r.water_paper, 4), fmt(r.water_consumption_15_1kg, 4)]), { label: '五年序列' })]));
+      if (res.series) out.appendChild(U.card({ title: '五年序列（人均 gha）', icon: 'layers' }, [U.dataTable([{ label: '年份' }, { label: '人口' }, { label: '表 1 足迹', num: true }, { label: '足迹分项和', num: true }, { label: '表 2 承载力', num: true }, { label: '承载力分项和', num: true }, { label: '表 3 赤字', num: true }, { label: '按可利用承载力的赤字', num: true }, { label: '单项替代 EF', num: true }, { label: '双项替代 EF', num: true }, { label: '双项替代 BC', num: true }, { label: '水域（原文）', num: true }, { label: '水域（15.1 kg 示意）', num: true }], res.series.map((r) => [r.year, r.population, fmt(r.ef_paper_table, 4), fmt(r.ef_paper, 4), fmt(r.bc_paper_table, 5), fmt(r.bc_paper, 5), fmt(r.deficit_paper_table, 5), fmt(r.deficit_from_available, 5), fmt(r.ef_fossil_fix, 4), fmt(r.ef_full_fix, 4), fmt(r.bc_full_fix, 5), fmt(r.water_paper, 4), fmt(r.water_consumption_15_1kg, 4)]), { label: '五年序列' })]));
       publish('case', res, { id: prefs.caseId, year: year === undefined ? null : year });
     }
     page.append(pageHead('算例复现', '三篇论文的期刊原表与分步复算', '保留历史输入，按步骤对照统计年鉴和不同计算假设。'), el('div', { class: 'stack-col' }, [picker, yearBox, out]));

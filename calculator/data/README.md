@@ -7,9 +7,9 @@
 | 文件 | 内容 | 许可 |
 |---|---|---|
 | `NEFBA_2026_public.xlsx` | 2026 版国家生态足迹与生物承载力账户公开工作簿，约 4.4 MB | CC BY-SA 4.0 |
-| `baselines_2026.json` | 从工作簿提取并整理的世界与中国 2018—2025 基线 | CC BY-SA 4.0 |
+| `baselines_2026.json` | 从工作簿完整提取的世界与中国 1961—2025 全历史基线，含来源 flag、估计年和同年综合承载力系数 | CC BY-SA 4.0 |
 
-`baselines_2026.json` 通过 [build_accounts.js](../tools/build_accounts.js) 生成 [accounts_2026.js](../src/accounts_2026.js)；不要手工修改生成文件。
+`baselines_2026.json` 由 [extract_nefba.py](../tools/extract_nefba.py) 使用 Python 标准库从官方 XLSX 完整提取，再通过 [build_accounts.js](../tools/build_accounts.js) 生成 [accounts_2026.js](../src/accounts_2026.js)；不要手工修改生成文件。两个命令均支持 `--check`。
 
 ## 经济协同阶段 A–C
 
@@ -19,7 +19,7 @@
 
 本轮架构与国家视图核验了 [York EFI 数据页](https://footprint.info.yorku.ca/data) 和 [2026 版 Release Notes](https://footprint.info.yorku.ca/files/2026/04/NEFBA_ReleaseNotes.pdf)：需求六类为耕地、草地、建设用地、渔场、林产品和森林碳吸收；承载力不把碳吸收地另列为供给。国家结果保留公布总量与完整分项和的舍入差异，不用 0 或旧值填充分项。
 
-这些官方文档只通过链接引用，不复制全文入库；当前基线 JSON 与工作簿数值未因本轮重构改变。
+这些官方方法文档只通过链接引用，不复制全文入库；公开工作簿按 CC BY-SA 4.0 收录。全历史提取保留原始数值和空分项，不用 0 或旧年值补齐。
 
 来源：York University & University of Iceland for Footprint Data Foundation (2026). *National Ecological Footprint and Biocapacity Accounts, Edition 2026 (1961-2025)*. Results and metadata version 1.0.
 
@@ -27,7 +27,7 @@
 - 数据主页：<https://fodafo.org/data/>
 - 许可：[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)；法律文本见 [LICENSE-CC-BY-SA-4.0](../../LICENSE-CC-BY-SA-4.0)
 - 建议引用：Lo, K., Basnet, N., Miller, E., Srikanthalingam, B., Foley, B., Van Berkum, J. L., Long, A.H., Toneva, P., Ermina, M., Klinkenberg, C. 2026. National Ecological Footprint and Biocapacity Accounts, Edition 2026 (1961-2025). Results and metadata version 1.0. Produced for Footprint Data Foundation by researchers at York University and the University of Iceland. <https://fodafo.org/data/>
-- 修改说明：从官方工作簿提取并整理为 `baselines_2026.json`，再由 `build_accounts.js` 转换为 `accounts_2026.js`；未改变原始数值。提取工作簿到基线 JSON 的一次性脚本未纳入仓库。
+- 修改说明：从官方工作簿提取并整理为 `baselines_2026.json`，再由 `build_accounts.js` 转换为 `accounts_2026.js`；未改变原始数值。标准库提取脚本已纳入仓库，原始文件 SHA-256、65 年覆盖和重复年份均自动校验。
 
 ## 仅本地保留的生态环境部文件
 
@@ -45,14 +45,17 @@
 
 | 随仓库文件 | SHA-256 |
 |---|---|
-| `baselines_2026.json` | `12967d2b02902bdf381b86285ef5dcb5bc794c6ef6cdb83f989a025f6a827558` |
+| `baselines_2026.json` | `ab61723438296dd999ce2aaa5dbf37429aa075ccfda3904c3c6b6c070261d667` |
 | `NEFBA_2026_public.xlsx` | `26e4f5c78d9fe20cb5cd51c073815157566711b53278a1f9118d7726ab60ad1b` |
 
 重新生成账户基线：
 
 ```bash
 cd calculator
+python3 tools/extract_nefba.py
+python3 tools/extract_nefba.py --check
 node tools/build_accounts.js
+node tools/build_accounts.js --check
 node tools/build_economic.js
 node tools/verify_economic.js
 node --test

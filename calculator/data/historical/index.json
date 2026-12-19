@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "ef-historical-index/v1",
+  "datasets": [
+    {
+      "id": "nefba-2026-china-world",
+      "path": "data/baselines_2026.json",
+      "records": 130,
+      "sha256": "ab61723438296dd999ce2aaa5dbf37429aa075ccfda3904c3c6b6c070261d667",
+      "sourceUrl": "https://footprint.info.yorku.ca/files/2026/04/NEFBA_Data_global_national_ecological_footprint_biocapacity.xlsx",
+      "license": "CC BY-SA 4.0",
+      "coverage": {
+        "status": "complete-for-source",
+        "firstYear": 1961,
+        "lastYear": 2025,
+        "expectedYears": 65,
+        "chinaYears": 65,
+        "worldYears": 65,
+        "estimatedYears": [
+          2024,
+          2025
+        ],
+        "missingYears": []
+      }
+    },
+    {
+      "id": "faostat-qcl-china-world",
+      "path": "data/historical/faostat_qcl.json",
+      "records": 80643,
+      "sha256": "6ff413b59a02fa63af696dfec280f75f06391a79e1e6bc2d70378f8c87d214a4",
+      "sourceUrl": "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip",
+      "license": "CC BY 4.0 with FAO supplemental terms",
+      "coverage": {
+        "firstYear": 1961,
+        "lastYear": 2024,
+        "yearCount": 64,
+        "missingYears": []
+      }
+    },
+    {
+      "id": "faostat-forestry-china-world",
+      "path": "data/historical/faostat_forestry.json",
+      "records": 32715,
+      "sha256": "64df46a5ebc00fab5a7b1de1d4793c1ce677d664b546a38fb46c24ea2fb6cfdd",
+      "sourceUrl": "https://bulks-faostat.fao.org/production/Forestry_E_All_Data_(Normalized).zip",
+      "license": "CC BY 4.0 with FAO supplemental terms",
+      "coverage": {
+        "firstYear": 1961,
+        "lastYear": 2024,
+        "yearCount": 64,
+        "missingYears": []
+      }
+    },
+    {
+      "id": "faostat-trade-china-world",
+      "path": "data/historical/faostat_trade.json",
+      "records": 238312,
+      "sha256": "1f26df71de74301725095e59993573f7a7edd9aad41cfaa9ac9bb50624ef91c0",
+      "sourceUrl": "https://bulks-faostat.fao.org/production/Trade_CropsLivestock_E_All_Data_(Normalized).zip",
+      "license": "CC BY 4.0 with FAO supplemental terms",
+      "coverage": {
+        "firstYear": 1961,
+        "lastYear": 2024,
+        "yearCount": 64,
+        "missingYears": []
+      }
+    },
+    {
+      "id": "fishstat-production-china",
+      "path": "data/historical/fishstat_production_china.json",
+      "records": 16756,
+      "sha256": "8ac602ea4733a71940f326bc786491f7dbc0b5a7f7ea037d364f2e75bf6e1bde",
+      "sourceUrl": "https://www.fao.org/fishery/static/Data/GlobalProduction_2026.1.0.zip",
+      "license": "CC BY 4.0 with FAO supplemental terms",
+      "coverage": {
+        "firstYear": 1950,
+        "lastYear": 2024,
+        "yearCount": 75,
+        "missingYears": []
+      }
+    },
+    {
+      "id": "fishstat-trade-china",
+      "path": "data/historical/fishstat_trade_china.json",
+      "records": 22407,
+      "sha256": "4fb86b6971acd831de21af0443ab5f0b6e5695b80de5d46d75e9a2b8bd5de38f",
+      "sourceUrl": "https://www.fao.org/fishery/static/Data/FI_Trade_2026.1.0.zip",
+      "license": "CC BY 4.0 with FAO supplemental terms",
+      "coverage": {
+        "firstYear": 1976,
+        "lastYear": 2024,
+        "yearCount": 49,
+        "missingYears": []
+      }
+    },
+    {
+      "id": "mee-electricity-factors-china",
+      "path": "data/historical/electricity_factors.json",
+      "records": 120,
+      "sha256": "713c08712b508e5b0efbea3f2beab8d3756b8a7c23263daccc4d6f4c5a2c2441",
+      "sourceUrl": "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk01/202512/t20251231_1139517.html",
+      "license": "官方公告事实数据摘录；原文及附件不随库分发，转载遵循生态环境部网站声明。",
+      "coverage": {
+        "firstYear": 2021,
+        "lastYear": 2023,
+        "yearCount": 3,
+        "missingYears": []
+      }
+    },
+    {
+      "id": "gcb-china-world",
+      "path": "data/historical/gcb_china_world.json",
+      "records": 1540,
+      "sha256": "3cb6dd3b752445be17f6aee6170a6602164df5f11ee4acfaf78c9caa0c4a8b85",
+      "sourceUrl": "https://doi.org/10.18160/GCP-2025",
+      "license": "CC BY 4.0",
+      "coverage": {
+        "firstYear": 1850,
+        "lastYear": 2024,
+        "yearCount": 175,
+        "missingYears": []
+      }
+    }
+  ],
+  "coverageRegistries": [
+    {
+      "id": "nbs-public-china",
+      "path": "data/historical/nbs_public_china.json",
+      "kind": "coverage-only",
+      "coverage": "partial",
+      "sources": 175,
+      "tables": 147,
+      "sha256": "fc3ace4a2ad21053a3f70538adcd9ced1f802d06a0ca7b31882a65a6ba4aca2a"
+    },
+    {
+      "id": "nbs-recovered-china",
+      "path": "data/historical/nbs_recovered_china.json",
+      "kind": "coverage-only",
+      "coverage": "partial",
+      "sources": 98,
+      "tables": 98,
+      "sha256": "cd66a47663fe8cd85ecc5e8bebce05915c45bd8693aa0c3186933b6048733770"
+    }
+  ],
+  "reconstructions": [
+    {
+      "id": "changting-production-proxy-1993-yields",
+      "path": "data/historical/changting_reconstruction.json",
+      "status": "partial-production-proxy",
+      "calculatedYears": 11,
+      "comparedYears": 6,
+      "sha256": "3ce560c103a57b02a39e15b1cbce71044bf56f8c0f39b6586846d9fa552fc6c3"
+    }
+  ]
+}

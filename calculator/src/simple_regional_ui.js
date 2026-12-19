@@ -112,7 +112,7 @@
 
     const jumpBtn = U.jumpButton(() => pane);
     const bar = el('div', { class: 'cr-bar srg-bar-head' }, [
-      el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('map')]), el('div', null, [el('h2', { text: '区域' }), el('p', { text: '简略版 · 城市尺度 · 年度 · 城市基础加个人可调部分，对比生态足迹与承载力' })])]),
+      el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('map')]), el('div', null, [el('h2', { text: '区域' }), el('p', { text: '简略版 · 城市尺度 · 年度 · 生态足迹 EF（城市基础 + 个人可调）与生物承载力 BC' })])]),
       el('div', { class: 'page-actions' }, [jumpBtn, U.button({ text: '恢复默认', icon: 'reset', kind: 'ghost', onClick: resetAll, attrs: { 'data-role': 'simple-regional-reset' } })])
     ]);
     const form = el('div', { class: 'split-form srg-settings', role: 'form', 'aria-label': '简略版区域设置' });
@@ -319,7 +319,7 @@
           city.node,
           year.node,
           el('div', { class: 'srg-residents-compact' }, [residentsField.node, useReference]),
-          el('div', { class: 'srg-parts-inline' }, [baseSlot, personalSlot])
+          el('div', { class: 'srg-parts-inline', role: 'group', 'aria-label': '教学情景生态足迹 EF 总量：城市基础和个人可调' }, [baseSlot, personalSlot])
         ]),
         footprintCompositionSection(option),
         personalSection,
@@ -330,7 +330,7 @@
     function footprintCompositionSection(option) {
       const data = Simple.publishedFootprint(input.city, input.year);
       const titleId = U.nextId('srg-comp-title');
-      const section = (title, kids) => el('section', { class: 'srg-sec srg-sec-footprint', 'data-role': 'simple-footprint-composition', 'aria-labelledby': titleId }, [
+      const section = (title, kids) => el('section', { class: 'srg-sec srg-sec-footprint', 'data-role': 'simple-footprint-composition', 'data-accounting-basis': data ? data.accounting.basis : 'missing-published-table', 'aria-labelledby': titleId }, [
         el('div', { class: 'srg-sec-head' }, [el('h3', { class: 'srg-sec-title', id: titleId, text: title }), data ? el('span', { class: 'srg-comp-source', title: data.source, text: data.citation }) : null]),
         ...kids
       ]);
@@ -348,7 +348,8 @@
           ])
         ]);
       });
-      return section(`${data.name} ${data.year} · 人均生态足迹构成（合计约 ${fmt(data.total, 3)} gha）`, [
+      return section(`${data.name} ${data.year} · 论文原表人均生态足迹构成（约 ${fmt(data.total, 3)} gha/人·年）`, [
+        U.notice('warn', '论文原表 · 独立口径（人均）', `${data.citation}；原表已做表内算术校验，未用当前模型重算，也不等于完整底层复现。本图为论文人均值，不随核算人数或个人、政策参数变化；与下方中国 ${input.year} 账户教学情景的方法、地区边界和参数版本不同，不可直接相减。`),
         el('ol', { class: 'srg-comp-list', 'data-chart': 'footprint-composition' }, rows),
         el('p', { class: 'srg-comp-takeaway', text: `${data.leading.labels.join(' + ')} 合计约 ${pct(data.leading.share)}，是人均生态足迹的主要来源。` })
       ]);
@@ -367,7 +368,7 @@
         el('div', { class: 'srg-status-main' }, [
           el('span', { class: 'srg-status-label', text: deficit ? '生态赤字' : '生态盈余' }),
           el('div', { class: 'srg-status-value' }, [el('strong', { 'data-metric': 'balance', text: ghaText(r.balance.absolute_gha) }), el('span', { text: 'gha/年' })]),
-          el('p', { text: `总足迹 EF ${deficit ? '超过' : '低于'}扣除 12% 后的承载力 BC；人均${deficit ? '赤字' : '盈余'} ${fmt(Math.abs(r.balance.value_per_capita), 3)} gha。` })
+          el('p', { text: `教学情景内，总足迹 EF ${deficit ? '超过' : '低于'}扣除 12% 后的承载力 BC；人均${deficit ? '赤字' : '盈余'} ${fmt(Math.abs(r.balance.value_per_capita), 3)} gha。` })
         ])
       ]);
     }
@@ -375,13 +376,13 @@
     /** 图 1：六类土地供需对照（EF vs BC），沿用生态足迹示意图并在六类框内叠加 EF/BC 对照 */
     function supplyDemandCard(items) {
       if (EF.footprintDiagram) {
-        return EF.footprintDiagram.make({ variant: 'supplyDemand', items, ghaText, title: '六类土地供需对照（EF vs BC）' });
+        return EF.footprintDiagram.make({ variant: 'supplyDemand', items, ghaText, title: '六类土地供需对照（EF vs BC · 教学情景）' });
       }
-      return U.card({ title: '六类土地供需对照（EF vs BC）', icon: 'globe', class: 'srg-chart-card srg-sd-diagram' }, []);
+      return U.card({ title: '六类土地供需对照（EF vs BC · 教学情景）', icon: 'globe', class: 'srg-chart-card srg-sd-diagram' }, []);
     }
 
     /** 图 2：能源足迹 · 全市分项构成（纯 SVG 环形饼图，仅展示全市能源 4 项） */
-    function energyChartCard(energyModel) {
+    function energyChartCard(energyModel, accountYear) {
       const items = energyModel.items || [];
       const colors = ENERGY_COLORS;
       const size = 200, cx = 100, cy = 100, rOut = 82, rIn = 44;
@@ -417,8 +418,9 @@
         ]);
       }));
       return U.card({
-        title: '能源足迹 · 全市分项构成',
+        title: '能源足迹 · 全市分项构成（教学情景）',
         icon: 'bolt',
+        sub: `与顶部 EF 同属中国 ${accountYear} 账户基准情景；不是论文原表分项。`,
         class: 'srg-chart-card'
       }, [
         el('div', { class: 'econ-pie-wrap', 'data-chart': 'energy' }, [svg, legend])
@@ -458,8 +460,9 @@
       ])));
       const isDef = mode === 'deficit';
       return U.card({
-        title: isDef ? '生态赤字来源占比' : '生态足迹构成占比',
+        title: isDef ? '生态赤字来源占比（教学情景）' : '生态足迹构成占比（教学情景）',
         icon: 'layers',
+        sub: '仅在当前教学情景内分解，不与论文原表混合计算。',
         class: 'srg-chart-card'
       }, [
         el('div', { class: 'econ-pie-wrap', 'data-chart': 'deficit-pie' }, [svg, legend])
@@ -471,20 +474,21 @@
       if (computeError) target.appendChild(U.notice('bad', '无法估算', computeError));
       if (!result) return;
       const r = result, efNode = el('strong', { 'data-metric': 'ef', text: ghaText(r.ef.gha) });
-      target.appendChild(U.card({ title: `${r.name} ${r.year} 年 · 足迹与承载力（${r.residents.toLocaleString('zh-CN')} 人）`, icon: 'globe', class: 'srg-summary srg-summary-compact' }, [
+      target.appendChild(U.card({ title: `${r.name} ${r.year} 年 · 足迹与承载力（当前参数教学情景）`, sub: `${r.residents.toLocaleString('zh-CN')} 人；不是当地当年实测或历史重建。`, icon: 'globe', class: 'srg-summary srg-summary-compact' }, [
+        el('div', { 'data-accounting-basis': r.accounting.basis }, [U.notice('info', `EF：NEFBA 2026 版中国 ${r.accounting.accountYear} 数据年`, `总 EF = 人均 EF ${fmt(r.ef.per_capita, 3)} gha/人·年 × 核算人数 ${r.residents.toLocaleString('zh-CN')} 人 = ${ghaText(r.ef.gha)} gha/年（按当前个人与政策参数调整）；BC 使用所选地区土地底表与中国 ${r.accounting.biocapacityFactorYear} 年账户综合系数，不随人数虚增。论文原表与本情景不可直接比较。`)]),
         statusBanner(r),
         el('div', { class: 'srg-kpis' }, [
-          el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef' }, [el('span', { class: 'kpi-k', text: '总生态足迹 EF' }), el('span', { class: 'kpi-v' }, [efNode]), el('span', { class: 'kpi-u', text: 'gha/年' })]),
+          el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef' }, [el('span', { class: 'kpi-k', text: '总生态足迹 EF（人数合计）' }), el('span', { class: 'kpi-v' }, [efNode]), el('span', { class: 'kpi-u', text: 'gha/年' })]),
           el('div', { class: 'kpi tone-ok', 'data-kpi': 'bc' }, [el('span', { class: 'kpi-k', text: '承载力 BC（扣 12%）' }), el('strong', { class: 'kpi-v', text: ghaText(r.bc.gha_deducted) }), el('span', { class: 'kpi-u', text: 'gha/年' })]),
-          el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef-per-capita' }, [el('span', { class: 'kpi-k', text: '人均 EF' }), el('strong', { class: 'kpi-v', text: fmt(r.ef.per_capita, 3) }), el('span', { class: 'kpi-u', text: 'gha/人·年' })]),
+          el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef-per-capita' }, [el('span', { class: 'kpi-k', text: '人均 EF（每人每年）' }), el('strong', { class: 'kpi-v', text: fmt(r.ef.per_capita, 3) }), el('span', { class: 'kpi-u', text: 'gha/人·年' })]),
           el('div', { class: 'kpi tone-ok', 'data-kpi': 'bc-per-capita' }, [el('span', { class: 'kpi-k', text: '人均 BC（扣 12%）' }), el('strong', { class: 'kpi-v', text: fmt(r.bc.per_capita_deducted, 3) }), el('span', { class: 'kpi-u', text: 'gha/人·年' })])
         ]),
         el('div', { class: 'srg-parts' }, [
-          el('div', { class: 'srg-parts-head' }, [el('strong', { text: 'EF 由两部分组成' }), el('span', { text: '城市基础 + 个人可调' })]),
+          el('div', { class: 'srg-parts-head' }, [el('strong', { text: '生态足迹 EF 构成（不是承载力）' }), el('span', { text: '城市基础 + 个人可调 = 总 EF' })]),
           U.stackedBar([{ label: '城市基础（自动估算）', value: r.base.gha, cls: 'c-fixed' }, { label: '个人可调部分', value: r.personal.gha, cls: 'c-food' }], `EF 构成：城市基础 ${ghaText(r.base.gha)} gha，个人可调 ${ghaText(r.personal.gha)} gha`),
           el('dl', { class: 'srg-parts-values' }, [
-            el('div', { 'data-part': 'base' }, [el('dt', { text: '城市基础' }), el('dd', null, [el('strong', { text: ghaText(r.base.gha) }), ' gha/年', el('small', { text: `人均 ${fmt(r.base.per_capita, 3)} gha` })])]),
-            el('div', { 'data-part': 'personal' }, [el('dt', { text: '个人可调' }), el('dd', null, [el('strong', { text: ghaText(r.personal.gha) }), ' gha/年', el('small', { text: `人均 ${fmt(r.personal.per_capita, 3)} gha` })])])
+            el('div', { 'data-part': 'base' }, [el('dt', { text: '城市基础 EF' }), el('dd', null, [el('strong', { text: ghaText(r.base.gha) }), ' gha/年', el('small', { text: `人均 ${fmt(r.base.per_capita, 3)} gha` })])]),
+            el('div', { 'data-part': 'personal' }, [el('dt', { text: '个人可调 EF' }), el('dd', null, [el('strong', { text: ghaText(r.personal.gha) }), ' gha/年', el('small', { text: `人均 ${fmt(r.personal.per_capita, 3)} gha` })])])
           ])
         ])
       ]));
@@ -494,7 +498,7 @@
       target.appendChild(el('div', { class: 'srg-charts-row srg-charts-asymmetric' }, [
         r.charts.supply_demand ? supplyDemandCard(r.charts.supply_demand) : null,
         el('div', { class: 'srg-charts-right' }, [
-          energyModel ? energyChartCard(energyModel) : null,
+          energyModel ? energyChartCard(energyModel, r.accounting.accountYear) : null,
           r.charts.deficit_share ? deficitPieCard(r.charts.deficit_share, r.charts.deficit_mode) : null
         ])
       ]));
@@ -505,8 +509,8 @@
     function renderParts() {
       U.clear(baseSlot); U.clear(personalSlot);
       if (!result) return;
-      baseSlot.append(el('span', { class: 'srg-chip', text: `城市基础 ${ghaText(result.base.gha)} gha` }));
-      personalSlot.append(el('span', { class: 'srg-chip', text: `个人可调 ${ghaText(result.personal.gha)} gha` }));
+      baseSlot.append(el('span', { class: 'srg-chip', title: '教学情景生态足迹（EF）总量中的城市基础，不是承载力', text: `城市基础 EF ${ghaText(result.base.gha)} gha/年` }));
+      personalSlot.append(el('span', { class: 'srg-chip', title: '教学情景生态足迹（EF）总量中的个人可调部分，不是承载力', text: `个人可调 EF ${ghaText(result.personal.gha)} gha/年` }));
     }
     function renderResult() {
       const top = pane.scrollTop, open = {};

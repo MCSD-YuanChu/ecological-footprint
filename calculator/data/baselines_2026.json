@@ -1,14 +1,2197 @@
 {
+ "schemaVersion": "ef-historical-dataset/v1",
+ "datasetId": "nefba-2026-china-world",
  "meta": {
   "source": "York University & University of Iceland for Footprint Data Foundation (2026). National Ecological Footprint and Biocapacity Accounts, Edition 2026 (1961-2025). Results and metadata version 1.0.",
   "url": "https://footprint.info.yorku.ca/files/2026/04/NEFBA_Data_global_national_ecological_footprint_biocapacity.xlsx",
-  "retrieved": "2026-12-12",
-  "note": "eqf_derived = biocap_component_gha / area_component_ha on the world sheet (world yield factor is 1 by definition); eqf_times_yf for China is the same ratio on the national sheet. Components are omitted where the workbook leaves them blank (estimated years)."
+  "retrieved": "2026-12-18",
+  "sha256": "26e4f5c78d9fe20cb5cd51c073815157566711b53278a1f9118d7726ab60ad1b",
+  "license": "CC BY-SA 4.0",
+  "note": "eqf_derived = biocap_component_gha / area_component_ha on the world sheet (world yield factor is 1 by definition); eqf_times_yf for China is the same ratio on the national sheet. Components are omitted where the workbook leaves them blank (estimated years).",
+  "coverage": {
+   "status": "complete-for-source",
+   "firstYear": 1961,
+   "lastYear": 2025,
+   "expectedYears": 65,
+   "chinaYears": 65,
+   "worldYears": 65,
+   "estimatedYears": [
+    2024,
+    2025
+   ],
+   "missingYears": []
+  }
  },
  "world": {
+  "1961": {
+   "flag": "+++",
+   "pop": 3064870000,
+   "efp_percapita": 2.2,
+   "biocap_percapita": 3.17,
+   "efp_over_biocap": 0.69,
+   "efp_components_percapita": {
+    "crop": 0.4082221872379579,
+    "grazing": 0.27505407766071643,
+    "forest": 0.441552334356759,
+    "fishing": 0.11423730305037408,
+    "built": 0.03029929915461341,
+    "carbon": 0.9276360977790249
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4082221872379579,
+    "grazing": 0.4951247116517177,
+    "forest": 1.8814016819636723,
+    "fishing": 0.35814300932829124,
+    "built": 0.03029929915461341
+   },
+   "area_ha": {
+    "crop": 1196728816,
+    "grazing": 3231053170,
+    "forest": 4291426250,
+    "fishing": 2905453432,
+    "built": 109671570
+   },
+   "eqf_derived": {
+    "crop": 1.0454732252390253,
+    "grazing": 0.46965889917558984,
+    "forest": 1.3436678710253962,
+    "fishing": 0.37779361834218517,
+    "built": 0.8467409831007252
+   },
+   "efp_total_gha": 6733523372,
+   "biocap_total_gha": 9725417562
+  },
+  "1962": {
+   "flag": "+++",
+   "pop": 3123370000,
+   "efp_percapita": 2.21,
+   "biocap_percapita": 3.13,
+   "efp_over_biocap": 0.71,
+   "efp_components_percapita": {
+    "crop": 0.4153038628148442,
+    "grazing": 0.2711284327505227,
+    "forest": 0.43680120414808365,
+    "fishing": 0.1158923278382004,
+    "built": 0.031762115599496696,
+    "carbon": 0.9376888011987052
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4153038628148442,
+    "grazing": 0.4863518670538553,
+    "forest": 1.8440880888271323,
+    "fishing": 0.3510926835437364,
+    "built": 0.031762115599496696
+   },
+   "area_ha": {
+    "crop": 1199583714,
+    "grazing": 3237539592,
+    "forest": 4285371967,
+    "fishing": 2905455432,
+    "built": 111721395
+   },
+   "eqf_derived": {
+    "crop": 1.0813314742950904,
+    "grazing": 0.4692010052181626,
+    "forest": 1.3440535520262342,
+    "fishing": 0.3774252886216704,
+    "built": 0.8879663470009482
+   },
+   "efp_total_gha": 6898202346,
+   "biocap_total_gha": 9771771065
+  },
+  "1963": {
+   "flag": "+++",
+   "pop": 3192810000,
+   "efp_percapita": 2.15,
+   "biocap_percapita": 3.06,
+   "efp_over_biocap": 0.7,
+   "efp_components_percapita": {
+    "crop": 0.4098135563970296,
+    "grazing": 0.27141219897206537,
+    "forest": 0.43150443371199665,
+    "fishing": 0.1199770462382666,
+    "built": 0.03215063502056183,
+    "carbon": 0.8869974323558245
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4098135563970296,
+    "grazing": 0.4757985132218954,
+    "forest": 1.8001532346115177,
+    "fishing": 0.34315393430864977,
+    "built": 0.03215063502056183
+   },
+   "area_ha": {
+    "crop": 1205041285,
+    "grazing": 3240561207,
+    "forest": 4278640734,
+    "fishing": 2905454432,
+    "built": 114190796
+   },
+   "eqf_derived": {
+    "crop": 1.0858190812939659,
+    "grazing": 0.46878739636779215,
+    "forest": 1.3433114875309369,
+    "fishing": 0.37709258177758265,
+    "built": 0.8989417063000419
+   },
+   "efp_total_gha": 6870465129,
+   "biocap_total_gha": 9773414503
+  },
+  "1964": {
+   "flag": "+++",
+   "pop": 3264490000,
+   "efp_percapita": 2.15,
+   "biocap_percapita": 3.01,
+   "efp_over_biocap": 0.72,
+   "efp_components_percapita": {
+    "crop": 0.41190725595728583,
+    "grazing": 0.26601990019880595,
+    "forest": 0.4373469822238696,
+    "fishing": 0.11191681763460755,
+    "built": 0.03354617290909147,
+    "carbon": 0.8939081994430983
+   },
+   "biocap_components_percapita": {
+    "crop": 0.41190725595728583,
+    "grazing": 0.4657597784033647,
+    "forest": 1.7603352419520353,
+    "fishing": 0.33523996795824157,
+    "built": 0.03354617290909147
+   },
+   "area_ha": {
+    "crop": 1206802550,
+    "grazing": 3247075012,
+    "forest": 4278237507,
+    "fishing": 2905454432,
+    "built": 116925183
+   },
+   "eqf_derived": {
+    "crop": 1.114239539848503,
+    "grazing": 0.4682577807352484,
+    "forest": 1.3432159352063762,
+    "fishing": 0.37666655891989564,
+    "built": 0.9365916151698476
+   },
+   "efp_total_gha": 7033818129,
+   "biocap_total_gha": 9815630720
+  },
+  "1965": {
+   "flag": "+++",
+   "pop": 3334530000,
+   "efp_percapita": 2.16,
+   "biocap_percapita": 2.95,
+   "efp_over_biocap": 0.73,
+   "efp_components_percapita": {
+    "crop": 0.40915406339124255,
+    "grazing": 0.26731615100179035,
+    "forest": 0.4330396271738446,
+    "fishing": 0.11771959706465379,
+    "built": 0.03365983331983818,
+    "carbon": 0.9007635372901128
+   },
+   "biocap_components_percapita": {
+    "crop": 0.40915406339124255,
+    "grazing": 0.4568071656275397,
+    "forest": 1.7221659769142879,
+    "fishing": 0.3277323973693444,
+    "built": 0.03365983331983818
+   },
+   "area_ha": {
+    "crop": 1210074266,
+    "grazing": 3257615427,
+    "forest": 4273022053,
+    "fishing": 2905455432,
+    "built": 119410934
+   },
+   "eqf_derived": {
+    "crop": 1.1274816243385841,
+    "grazing": 0.46759270151258403,
+    "forest": 1.3439233506806336,
+    "fishing": 0.37613156924170643,
+    "built": 0.9399451142388686
+   },
+   "efp_total_gha": 7208096141,
+   "biocap_total_gha": 9835261046
+  },
+  "1966": {
+   "flag": "+++",
+   "pop": 3404040000,
+   "efp_percapita": 2.28,
+   "biocap_percapita": 2.91,
+   "efp_over_biocap": 0.78,
+   "efp_components_percapita": {
+    "crop": 0.4227132689392604,
+    "grazing": 0.2597815742470711,
+    "forest": 0.4310248592848498,
+    "fishing": 0.12283599311406447,
+    "built": 0.0354197071714786,
+    "carbon": 1.0062353468231866
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4227132689392604,
+    "grazing": 0.44698784473742964,
+    "forest": 1.6867835195826135,
+    "fishing": 0.32017306230244064,
+    "built": 0.0354197071714786
+   },
+   "area_ha": {
+    "crop": 1209982131,
+    "grazing": 3262851832,
+    "forest": 4266051435,
+    "fishing": 2905456432,
+    "built": 121921816
+   },
+   "eqf_derived": {
+    "crop": 1.1892182860673999,
+    "grazing": 0.46632963473163314,
+    "forest": 1.3459468690161256,
+    "fishing": 0.3751155580914249,
+    "built": 0.9889132556883831
+   },
+   "efp_total_gha": 7754439713,
+   "biocap_total_gha": 9912827963
+  },
+  "1967": {
+   "flag": "+++",
+   "pop": 3473410000,
+   "efp_percapita": 2.4,
+   "biocap_percapita": 2.86,
+   "efp_over_biocap": 0.84,
+   "efp_components_percapita": {
+    "crop": 0.42220814703706155,
+    "grazing": 0.2600081925255009,
+    "forest": 0.4288507993585554,
+    "fishing": 0.1316037337947435,
+    "built": 0.03645179578569763,
+    "carbon": 1.1223816612493198
+   },
+   "biocap_components_percapita": {
+    "crop": 0.42220814703706155,
+    "grazing": 0.43860532214739983,
+    "forest": 1.6525455065771102,
+    "fishing": 0.3134671176164058,
+    "built": 0.03645179578569763
+   },
+   "area_ha": {
+    "crop": 1211774153,
+    "grazing": 3270156113,
+    "forest": 4264559203,
+    "fishing": 2905457432,
+    "built": 124356071
+   },
+   "eqf_derived": {
+    "crop": 1.2102106620853135,
+    "grazing": 0.4658664783444851,
+    "forest": 1.3459698446587611,
+    "fishing": 0.3747429953742306,
+    "built": 1.0181411408535093
+   },
+   "efp_total_gha": 8341409154,
+   "biocap_total_gha": 9945338053
+  },
+  "1968": {
+   "flag": "+++",
+   "pop": 3545190000,
+   "efp_percapita": 2.41,
+   "biocap_percapita": 2.82,
+   "efp_over_biocap": 0.85,
+   "efp_components_percapita": {
+    "crop": 0.42946214138029276,
+    "grazing": 0.2554804870824977,
+    "forest": 0.42512379618581797,
+    "fishing": 0.13918276171375865,
+    "built": 0.03724141244898017,
+    "carbon": 1.1217328876590535
+   },
+   "biocap_components_percapita": {
+    "crop": 0.42946214138029276,
+    "grazing": 0.4322054583816382,
+    "forest": 1.6157464677492603,
+    "fishing": 0.3063099712568297,
+    "built": 0.03724141244898017
+   },
+   "area_ha": {
+    "crop": 1223033117,
+    "grazing": 3297735664,
+    "forest": 4259736183,
+    "fishing": 2905458432,
+    "built": 126877339
+   },
+   "eqf_derived": {
+    "crop": 1.2448762570997496,
+    "grazing": 0.46463714048610294,
+    "forest": 1.344714314200993,
+    "fishing": 0.37375411571539563,
+    "built": 1.0405946723078736
+   },
+   "efp_total_gha": 8537609823,
+   "biocap_total_gha": 10000858509
+  },
+  "1969": {
+   "flag": "+++",
+   "pop": 3619490000,
+   "efp_percapita": 2.43,
+   "biocap_percapita": 2.76,
+   "efp_over_biocap": 0.88,
+   "efp_components_percapita": {
+    "crop": 0.4245632760416523,
+    "grazing": 0.25156213996999577,
+    "forest": 0.42133050374500275,
+    "fishing": 0.1342089719822406,
+    "built": 0.0371959276030601,
+    "carbon": 1.1597897745262453
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4245632760416523,
+    "grazing": 0.4245115621261559,
+    "forest": 1.578362971578869,
+    "fishing": 0.30029505234162823,
+    "built": 0.0371959276030601
+   },
+   "area_ha": {
+    "crop": 1230752606,
+    "grazing": 3303908983,
+    "forest": 4253810422,
+    "fishing": 2905458432,
+    "built": 129487522
+   },
+   "eqf_derived": {
+    "crop": 1.2485876727040626,
+    "grazing": 0.46505983121993283,
+    "forest": 1.343000375017653,
+    "fishing": 0.3740941281516844,
+    "built": 1.0397163056375425
+   },
+   "efp_total_gha": 8790476537,
+   "biocap_total_gha": 10007632105
+  },
+  "1970": {
+   "flag": "+++",
+   "pop": 3694680000,
+   "efp_percapita": 2.62,
+   "biocap_percapita": 2.72,
+   "efp_over_biocap": 0.96,
+   "efp_components_percapita": {
+    "crop": 0.429212944287462,
+    "grazing": 0.24533914709798954,
+    "forest": 0.42229416864248054,
+    "fishing": 0.12982190690398085,
+    "built": 0.038394357021447056,
+    "carbon": 1.353151494581398
+   },
+   "biocap_components_percapita": {
+    "crop": 0.429212944287462,
+    "grazing": 0.4143928015416761,
+    "forest": 1.5435266307230937,
+    "fishing": 0.29409632038498595,
+    "built": 0.038394357021447056
+   },
+   "area_ha": {
+    "crop": 1230051827,
+    "grazing": 3293134660,
+    "forest": 4249915510,
+    "fishing": 2905459432,
+    "built": 132129343
+   },
+   "eqf_derived": {
+    "crop": 1.2892176135924718,
+    "grazing": 0.46492140591663506,
+    "forest": 1.3418706698006804,
+    "fishing": 0.3739827791200769,
+    "built": 1.0736060573615356
+   },
+   "efp_total_gha": 9673462970,
+   "biocap_total_gha": 10048136905
+  },
+  "1971": {
+   "flag": "+++",
+   "pop": 3769850000,
+   "efp_percapita": 2.63,
+   "biocap_percapita": 2.68,
+   "efp_over_biocap": 0.98,
+   "efp_components_percapita": {
+    "crop": 0.43432277782935663,
+    "grazing": 0.24521846174250964,
+    "forest": 0.41951603671233606,
+    "fishing": 0.12359142034828972,
+    "built": 0.04030174224438638,
+    "carbon": 1.3653709131663063
+   },
+   "biocap_components_percapita": {
+    "crop": 0.43432277782935663,
+    "grazing": 0.4068415234027879,
+    "forest": 1.5121556603047868,
+    "fishing": 0.2872509805429924,
+    "built": 0.04030174224438638
+   },
+   "area_ha": {
+    "crop": 1227995055,
+    "grazing": 3310173665,
+    "forest": 4239315854,
+    "fishing": 2905460432,
+    "built": 134756782
+   },
+   "eqf_derived": {
+    "crop": 1.3333373919815987,
+    "grazing": 0.463338686189445,
+    "forest": 1.3446981098662907,
+    "fishing": 0.3727096390896574,
+    "built": 1.1274499193665815
+   },
+   "efp_total_gha": 9908377249,
+   "biocap_total_gha": 10106487889
+  },
+  "1972": {
+   "flag": "+++",
+   "pop": 3844920000,
+   "efp_percapita": 2.57,
+   "biocap_percapita": 2.62,
+   "efp_over_biocap": 0.98,
+   "efp_components_percapita": {
+    "crop": 0.4166975393506237,
+    "grazing": 0.24618534065728287,
+    "forest": 0.4114635087336017,
+    "fishing": 0.12637314456477639,
+    "built": 0.03878076995100028,
+    "carbon": 1.3339688942812855
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4166975393506237,
+    "grazing": 0.3996214007053463,
+    "forest": 1.4800867531704172,
+    "fishing": 0.2813354199827305,
+    "built": 0.03878076995100028
+   },
+   "area_ha": {
+    "crop": 1233491108,
+    "grazing": 3319808219,
+    "forest": 4232734727,
+    "fishing": 2905471432,
+    "built": 137364211
+   },
+   "eqf_derived": {
+    "crop": 1.2988895441636212,
+    "grazing": 0.4628316500953876,
+    "forest": 1.3444771586320108,
+    "fishing": 0.3723017790112624,
+    "built": 1.0855007786562396
+   },
+   "efp_total_gha": 9894783185,
+   "biocap_total_gha": 10060317319
+  },
+  "1973": {
+   "flag": "+++",
+   "pop": 3920800000,
+   "efp_percapita": 2.71,
+   "biocap_percapita": 2.59,
+   "efp_over_biocap": 1.04,
+   "efp_components_percapita": {
+    "crop": 0.4321329124158335,
+    "grazing": 0.23950439935727402,
+    "forest": 0.4168855098449296,
+    "fishing": 0.1300639675576413,
+    "built": 0.04203360768210569,
+    "carbon": 1.4481252524994899
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4321329124158335,
+    "grazing": 0.3931662025607019,
+    "forest": 1.4499936553764539,
+    "fishing": 0.2760267549989798,
+    "built": 0.04203360768210569
+   },
+   "area_ha": {
+    "crop": 1236089420,
+    "grazing": 3329009347,
+    "forest": 4226347856,
+    "fishing": 2905480432,
+    "built": 139997358
+   },
+   "eqf_derived": {
+    "crop": 1.3706991545967604,
+    "grazing": 0.4630584916768634,
+    "forest": 1.3451649787721591,
+    "fishing": 0.372484250480748,
+    "built": 1.1772034226531618
+   },
+   "efp_total_gha": 10620449942,
+   "biocap_total_gha": 10168018963
+  },
+  "1974": {
+   "flag": "+++",
+   "pop": 3996420000,
+   "efp_percapita": 2.67,
+   "biocap_percapita": 2.53,
+   "efp_over_biocap": 1.06,
+   "efp_components_percapita": {
+    "crop": 0.41467668838610555,
+    "grazing": 0.24022540974171883,
+    "forest": 0.4094605504426462,
+    "fishing": 0.12998016474744897,
+    "built": 0.041083593065793886,
+    "carbon": 1.438976893319521
+   },
+   "biocap_components_percapita": {
+    "crop": 0.41467668838610555,
+    "grazing": 0.38588730388697884,
+    "forest": 1.4205705188643836,
+    "fishing": 0.2700466507524234,
+    "built": 0.041083593065793886
+   },
+   "area_ha": {
+    "crop": 1238868625,
+    "grazing": 3339787893,
+    "forest": 4219842273,
+    "fishing": 2905528432,
+    "built": 142610214
+   },
+   "eqf_derived": {
+    "crop": 1.3376900323066943,
+    "grazing": 0.46175619183250927,
+    "forest": 1.3453574957824022,
+    "fishing": 0.3714366805411457,
+    "built": 1.1513010772145675
+   },
+   "efp_total_gha": 10688038835,
+   "biocap_total_gha": 10119993513
+  },
+  "1975": {
+   "flag": "+++",
+   "pop": 4070730000,
+   "efp_percapita": 2.63,
+   "biocap_percapita": 2.49,
+   "efp_over_biocap": 1.06,
+   "efp_components_percapita": {
+    "crop": 0.41176706708624744,
+    "grazing": 0.24528048974016944,
+    "forest": 0.39269568627739987,
+    "fishing": 0.12100710437685624,
+    "built": 0.0418391504717827,
+    "carbon": 1.4215280559015213
+   },
+   "biocap_components_percapita": {
+    "crop": 0.41176706708624744,
+    "grazing": 0.3787511507763964,
+    "forest": 1.393507417097179,
+    "fishing": 0.2645060382290154,
+    "built": 0.0418391504717827
+   },
+   "area_ha": {
+    "crop": 1240183549,
+    "grazing": 3346751632,
+    "forest": 4212878523,
+    "fishing": 2905581432,
+    "built": 145159002
+   },
+   "eqf_derived": {
+    "crop": 1.351568124211588,
+    "grazing": 0.4606836244608426,
+    "forest": 1.3464884916644912,
+    "fishing": 0.3705739075634346,
+    "built": 1.173305703768892
+   },
+   "efp_total_gha": 10722781349,
+   "biocap_total_gha": 10137627222
+  },
+  "1976": {
+   "flag": "+++",
+   "pop": 4144250000,
+   "efp_percapita": 2.67,
+   "biocap_percapita": 2.46,
+   "efp_over_biocap": 1.09,
+   "efp_components_percapita": {
+    "crop": 0.4209630314290885,
+    "grazing": 0.23897553912046812,
+    "forest": 0.40093851070760694,
+    "fishing": 0.1189703275622851,
+    "built": 0.043326097846413704,
+    "carbon": 1.4489189245339928
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4209630314290885,
+    "grazing": 0.37111176063220125,
+    "forest": 1.3627096709899258,
+    "fishing": 0.25947016830548353,
+    "built": 0.043326097846413704
+   },
+   "area_ha": {
+    "crop": 1246416738,
+    "grazing": 3342918857,
+    "forest": 4199664272,
+    "fishing": 2905604432,
+    "built": 147665401
+   },
+   "eqf_derived": {
+    "crop": 1.399673150891207,
+    "grazing": 0.4600709678547845,
+    "forest": 1.3447288135988409,
+    "fishing": 0.37008108645395954,
+    "built": 1.2159529570505145
+   },
+   "efp_total_gha": 11073819059,
+   "biocap_total_gha": 10184828939
+  },
+  "1977": {
+   "flag": "+++",
+   "pop": 4217860000,
+   "efp_percapita": 2.67,
+   "biocap_percapita": 2.42,
+   "efp_over_biocap": 1.1,
+   "efp_components_percapita": {
+    "crop": 0.4197212759551052,
+    "grazing": 0.23466477218305018,
+    "forest": 0.39598832204008666,
+    "fishing": 0.11412528509718198,
+    "built": 0.043908486531084485,
+    "carbon": 1.4599612642430047
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4197212759551052,
+    "grazing": 0.3638891807693949,
+    "forest": 1.3356014512098553,
+    "fishing": 0.25434188640685085,
+    "built": 0.043908486531084485
+   },
+   "area_ha": {
+    "crop": 1252385183,
+    "grazing": 3343722372,
+    "forest": 4191798904,
+    "fishing": 2905406432,
+    "built": 150172685
+   },
+   "eqf_derived": {
+    "crop": 1.4135631793082304,
+    "grazing": 0.4590194547407837,
+    "forest": 1.3439051028007043,
+    "fishing": 0.36923524956249565,
+    "built": 1.2332459062045804
+   },
+   "efp_total_gha": 11254808584,
+   "biocap_total_gha": 10196517455
+  },
+  "1978": {
+   "flag": "+++",
+   "pop": 4292100000,
+   "efp_percapita": 2.72,
+   "biocap_percapita": 2.4,
+   "efp_over_biocap": 1.14,
+   "efp_components_percapita": {
+    "crop": 0.438836459308963,
+    "grazing": 0.22934084667179236,
+    "forest": 0.39652036695323967,
+    "fishing": 0.1111543899256774,
+    "built": 0.04626331888818993,
+    "carbon": 1.5025999499079705
+   },
+   "biocap_components_percapita": {
+    "crop": 0.438836459308963,
+    "grazing": 0.3581281640688707,
+    "forest": 1.3070222730132104,
+    "fishing": 0.2497790610656788,
+    "built": 0.04626331888818993
+   },
+   "area_ha": {
+    "crop": 1262660390,
+    "grazing": 3350901811,
+    "forest": 4185420862,
+    "fishing": 2905408432,
+    "built": 152690521
+   },
+   "eqf_derived": {
+    "crop": 1.4917154144670681,
+    "grazing": 0.4587188702319156,
+    "forest": 1.340336009917848,
+    "fishing": 0.3689934592989438,
+    "built": 1.300452639099974
+   },
+   "efp_total_gha": 11694750675,
+   "biocap_total_gha": 10301165657
+  },
+  "1979": {
+   "flag": "+++",
+   "pop": 4368540000,
+   "efp_percapita": 2.77,
+   "biocap_percapita": 2.35,
+   "efp_over_biocap": 1.18,
+   "efp_components_percapita": {
+    "crop": 0.4295737218841993,
+    "grazing": 0.22977154449770404,
+    "forest": 0.39797054187440195,
+    "fishing": 0.10747661690175665,
+    "built": 0.04539937622180408,
+    "carbon": 1.558180221996365
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4295737218841993,
+    "grazing": 0.3521796609393527,
+    "forest": 1.280070810385163,
+    "fishing": 0.2454757584913953,
+    "built": 0.04539937622180408
+   },
+   "area_ha": {
+    "crop": 1268761767,
+    "grazing": 3353251707,
+    "forest": 4175964172,
+    "fishing": 2905617431,
+    "built": 155276834
+   },
+   "eqf_derived": {
+    "crop": 1.4790877498123727,
+    "grazing": 0.4588116462561753,
+    "forest": 1.3391016559708167,
+    "fishing": 0.36906808809683245,
+    "built": 1.2772606569245224
+   },
+   "efp_total_gha": 12093743917,
+   "biocap_total_gha": 10277861121
+  },
+  "1980": {
+   "flag": "+++",
+   "pop": 4447610000,
+   "efp_percapita": 2.54,
+   "biocap_percapita": 2.31,
+   "efp_over_biocap": 1.1,
+   "efp_components_percapita": {
+    "crop": 0.41657117328183,
+    "grazing": 0.23049907523366484,
+    "forest": 0.38802524142179734,
+    "fishing": 0.10658592682361988,
+    "built": 0.04491829499439025,
+    "carbon": 1.3520383374441554
+   },
+   "biocap_components_percapita": {
+    "crop": 0.41657117328183,
+    "grazing": 0.34835771436794144,
+    "forest": 1.2602738120024013,
+    "fishing": 0.24206546010104305,
+    "built": 0.04491829499439025
+   },
+   "area_ha": {
+    "crop": 1272605241,
+    "grazing": 3363622792,
+    "forest": 4216252478,
+    "fishing": 2905645431,
+    "built": 157971100
+   },
+   "eqf_derived": {
+    "crop": 1.4558686828478966,
+    "grazing": 0.46062217728009736,
+    "forest": 1.3294285478033936,
+    "fishing": 0.3705244795231177,
+    "built": 1.264655737663408
+   },
+   "efp_total_gha": 11290871975,
+   "biocap_total_gha": 10283703599
+  },
+  "1981": {
+   "flag": "+++",
+   "pop": 4528780000,
+   "efp_percapita": 2.5,
+   "biocap_percapita": 2.29,
+   "efp_over_biocap": 1.09,
+   "efp_components_percapita": {
+    "crop": 0.4285111396446725,
+    "grazing": 0.2265146551609926,
+    "forest": 0.37725897129028124,
+    "fishing": 0.10682677983916199,
+    "built": 0.04788984340153419,
+    "carbon": 1.315273119029849
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4285111396446725,
+    "grazing": 0.3411775592985307,
+    "forest": 1.2357024355345148,
+    "fishing": 0.23693527241332102,
+    "built": 0.04788984340153419
+   },
+   "area_ha": {
+    "crop": 1276813788,
+    "grazing": 3365614516,
+    "forest": 4211466740,
+    "fishing": 2905638431,
+    "built": 162586560
+   },
+   "eqf_derived": {
+    "crop": 1.519902664929555,
+    "grazing": 0.45908944701021726,
+    "forest": 1.328806523116457,
+    "fishing": 0.3692915510587835,
+    "built": 1.333951373348449
+   },
+   "efp_total_gha": 11332250749,
+   "biocap_total_gha": 10371885550
+  },
+  "1982": {
+   "flag": "+++",
+   "pop": 4612670000,
+   "efp_percapita": 2.42,
+   "biocap_percapita": 2.27,
+   "efp_over_biocap": 1.07,
+   "efp_components_percapita": {
+    "crop": 0.44155611262023947,
+    "grazing": 0.22134934799151035,
+    "forest": 0.3675430533725586,
+    "fishing": 0.10703093739634528,
+    "built": 0.04968936299366744,
+    "carbon": 1.234498357350515
+   },
+   "biocap_components_percapita": {
+    "crop": 0.44155611262023947,
+    "grazing": 0.3347538122172191,
+    "forest": 1.2082844268070336,
+    "fishing": 0.2320178063897916,
+    "built": 0.04968936299366744
+   },
+   "area_ha": {
+    "crop": 1286400321,
+    "grazing": 3372258337,
+    "forest": 4195009018,
+    "fishing": 2905658431,
+    "built": 167202020
+   },
+   "eqf_derived": {
+    "crop": 1.5832961176632045,
+    "grazing": 0.45788569934225654,
+    "forest": 1.3285829191511884,
+    "fishing": 0.3683232562994945,
+    "built": 1.3708006278871512
+   },
+   "efp_total_gha": 11170351513,
+   "biocap_total_gha": 10453701037
+  },
+  "1983": {
+   "flag": "+++",
+   "pop": 4697330000,
+   "efp_percapita": 2.33,
+   "biocap_percapita": 2.22,
+   "efp_over_biocap": 1.05,
+   "efp_components_percapita": {
+    "crop": 0.43053236711067777,
+    "grazing": 0.2176391407459131,
+    "forest": 0.3735619728654363,
+    "fishing": 0.10517425239444536,
+    "built": 0.04870129946160904,
+    "carbon": 1.1498533471142116
+   },
+   "biocap_components_percapita": {
+    "crop": 0.43053236711067777,
+    "grazing": 0.32800229087588056,
+    "forest": 1.1837260473503033,
+    "fishing": 0.2271475367921777,
+    "built": 0.04870129946160904
+   },
+   "area_ha": {
+    "crop": 1292112402,
+    "grazing": 3375100142,
+    "forest": 4190764839,
+    "fishing": 2905666431,
+    "built": 171817480
+   },
+   "eqf_derived": {
+    "crop": 1.5651522273679097,
+    "grazing": 0.4565005292219267,
+    "forest": 1.3268107583261128,
+    "fishing": 0.3672090256529518,
+    "built": 1.3314482030582686
+   },
+   "efp_total_gha": 10923464200,
+   "biocap_total_gha": 10419192493
+  },
+  "1984": {
+   "flag": "+++",
+   "pop": 4782180000,
+   "efp_percapita": 2.44,
+   "biocap_percapita": 2.21,
+   "efp_over_biocap": 1.11,
+   "efp_components_percapita": {
+    "crop": 0.4527299729412109,
+    "grazing": 0.21280012818421723,
+    "forest": 0.37755322781660244,
+    "fishing": 0.10519440359835891,
+    "built": 0.05249342120120949,
+    "carbon": 1.2402935366297378
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4527299729412109,
+    "grazing": 0.3223292559042111,
+    "forest": 1.1589944159358285,
+    "fishing": 0.22240573106825756,
+    "built": 0.05249342120120949
+   },
+   "area_ha": {
+    "crop": 1307069773,
+    "grazing": 3387618029,
+    "forest": 4189022430,
+    "fishing": 2905819423,
+    "built": 176432940
+   },
+   "eqf_derived": {
+    "crop": 1.6564044756622185,
+    "grazing": 0.45502075730037983,
+    "forest": 1.3231058101543753,
+    "fishing": 0.3660186970262398,
+    "built": 1.4228238162329552
+   },
+   "efp_total_gha": 11673610742,
+   "biocap_total_gha": 10563609888
+  },
+  "1985": {
+   "flag": "+++",
+   "pop": 4868940000,
+   "efp_percapita": 2.48,
+   "biocap_percapita": 2.18,
+   "efp_over_biocap": 1.14,
+   "efp_components_percapita": {
+    "crop": 0.45494910843017167,
+    "grazing": 0.2091852592145313,
+    "forest": 0.37094067702621103,
+    "fishing": 0.1057097479122766,
+    "built": 0.05391748758456666,
+    "carbon": 1.2841293493039552
+   },
+   "biocap_components_percapita": {
+    "crop": 0.45494910843017167,
+    "grazing": 0.3168584077848567,
+    "forest": 1.1363348116838572,
+    "fishing": 0.2175886720723607,
+    "built": 0.05391748758456666
+   },
+   "area_ha": {
+    "crop": 1319932794,
+    "grazing": 3403857969,
+    "forest": 4188270918,
+    "fishing": 2905831415,
+    "built": 181048400
+   },
+   "eqf_derived": {
+    "crop": 1.6782065890545637,
+    "grazing": 0.4532399971004783,
+    "forest": 1.3210095827903174,
+    "fishing": 0.36458625353528984,
+    "built": 1.4500045954562426
+   },
+   "efp_total_gha": 12069282475,
+   "biocap_total_gha": 10612577709
+  },
+  "1986": {
+   "flag": "+++",
+   "pop": 4958070000,
+   "efp_percapita": 2.48,
+   "biocap_percapita": 2.15,
+   "efp_over_biocap": 1.15,
+   "efp_components_percapita": {
+    "crop": 0.4489391862156041,
+    "grazing": 0.20570901863023314,
+    "forest": 0.37376755975611475,
+    "fishing": 0.10709766300193423,
+    "built": 0.054216104451933915,
+    "carbon": 1.285800790025151
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4489391862156041,
+    "grazing": 0.3104080224764878,
+    "forest": 1.118411792693528,
+    "fishing": 0.2133889329920715,
+    "built": 0.054216104451933915
+   },
+   "area_ha": {
+    "crop": 1323334614,
+    "grazing": 3400182091,
+    "forest": 4212563594,
+    "fishing": 2905822407,
+    "built": 185663860
+   },
+   "eqf_derived": {
+    "crop": 1.6820174485362627,
+    "grazing": 0.45263008356925083,
+    "forest": 1.3163395242028006,
+    "fishing": 0.3640956393106924,
+    "built": 1.4478167210355317
+   },
+   "efp_total_gha": 12273852625,
+   "biocap_total_gha": 10636865080
+  },
+  "1987": {
+   "flag": "+++",
+   "pop": 5049750000,
+   "efp_percapita": 2.5,
+   "biocap_percapita": 2.11,
+   "efp_over_biocap": 1.18,
+   "efp_components_percapita": {
+    "crop": 0.44663365988415266,
+    "grazing": 0.20285189722263477,
+    "forest": 0.37571341531759,
+    "fishing": 0.11124304628942026,
+    "built": 0.05413477142432794,
+    "carbon": 1.306770917966236
+   },
+   "biocap_components_percapita": {
+    "crop": 0.44663365988415266,
+    "grazing": 0.3052168133075895,
+    "forest": 1.0985650240110896,
+    "fishing": 0.2090587373632358,
+    "built": 0.05413477142432794
+   },
+   "area_ha": {
+    "crop": 1326615009,
+    "grazing": 3412423121,
+    "forest": 4209732179,
+    "fishing": 2905699399,
+    "built": 190279320
+   },
+   "eqf_derived": {
+    "crop": 1.7001076489403717,
+    "grazing": 0.45166397845421236,
+    "forest": 1.3177747405579077,
+    "fishing": 0.3633185040969202,
+    "built": 1.4366619662084141
+   },
+   "efp_total_gha": 12610981588,
+   "biocap_total_gha": 10673197078
+  },
+  "1988": {
+   "flag": "+++",
+   "pop": 5141990000,
+   "efp_percapita": 2.54,
+   "biocap_percapita": 2.07,
+   "efp_over_biocap": 1.23,
+   "efp_components_percapita": {
+    "crop": 0.4269066320626839,
+    "grazing": 0.20030917329671974,
+    "forest": 0.3735553962570911,
+    "fishing": 0.1123609633624336,
+    "built": 0.05383721049632535,
+    "carbon": 1.3720236748807368
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4269066320626839,
+    "grazing": 0.30044667687023896,
+    "forest": 1.0803266186826501,
+    "fishing": 0.20473393413833943,
+    "built": 0.05383721049632535
+   },
+   "area_ha": {
+    "crop": 1326667745,
+    "grazing": 3430052485,
+    "forest": 4210179554,
+    "fishing": 2905702391,
+    "built": 194894780
+   },
+   "eqf_derived": {
+    "crop": 1.6546340568489513,
+    "grazing": 0.4503994661177903,
+    "forest": 1.3194279718360915,
+    "fishing": 0.3623013303980174,
+    "built": 1.4204095050672985
+   },
+   "efp_total_gha": 13055476876,
+   "biocap_total_gha": 10624642351
+  },
+  "1989": {
+   "flag": "+++",
+   "pop": 5234430000,
+   "efp_percapita": 2.54,
+   "biocap_percapita": 2.05,
+   "efp_over_biocap": 1.24,
+   "efp_components_percapita": {
+    "crop": 0.4376067617677569,
+    "grazing": 0.1987055505566031,
+    "forest": 0.3719038376671385,
+    "fishing": 0.10979054949631574,
+    "built": 0.057155020317398456,
+    "carbon": 1.3669963004567833
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4376067617677569,
+    "grazing": 0.2957427068467818,
+    "forest": 1.062329747460564,
+    "fishing": 0.20088575623324795,
+    "built": 0.057155020317398456
+   },
+   "area_ha": {
+    "crop": 1327083101,
+    "grazing": 3441144320,
+    "forest": 4212519445,
+    "fishing": 2905801383,
+    "built": 199510240
+   },
+   "eqf_derived": {
+    "crop": 1.7260576675823407,
+    "grazing": 0.4498632876286921,
+    "forest": 1.3200391766974977,
+    "fishing": 0.36187002840310784,
+    "built": 1.4995418430652983
+   },
+   "efp_total_gha": 13306748207,
+   "biocap_total_gha": 10750053542
+  },
+  "1990": {
+   "flag": "+++",
+   "pop": 5327800000,
+   "efp_percapita": 2.52,
+   "biocap_percapita": 2.04,
+   "efp_over_biocap": 1.24,
+   "efp_components_percapita": {
+    "crop": 0.44795965933405907,
+    "grazing": 0.19751306467960508,
+    "forest": 0.36753765550508655,
+    "fishing": 0.10574038139569804,
+    "built": 0.059527069334434475,
+    "carbon": 1.3462966359472954
+   },
+   "biocap_components_percapita": {
+    "crop": 0.44795965933405907,
+    "grazing": 0.29041055463793686,
+    "forest": 1.0477666843725366,
+    "fishing": 0.19685728462029356,
+    "built": 0.059527069334434475
+   },
+   "area_ha": {
+    "crop": 1329645949,
+    "grazing": 3448331867,
+    "forest": 4236433422,
+    "fishing": 2905869375,
+    "built": 204125700
+   },
+   "eqf_derived": {
+    "crop": 1.7949435899044732,
+    "grazing": 0.44869502492116137,
+    "forest": 1.3176865502030306,
+    "fishing": 0.360930277879404,
+    "built": 1.5536912794420301
+   },
+   "efp_total_gha": 13450427841,
+   "biocap_total_gha": 10882144728
+  },
+  "1991": {
+   "flag": "+++",
+   "pop": 5418740000,
+   "efp_percapita": 2.43,
+   "biocap_percapita": 2,
+   "efp_over_biocap": 1.22,
+   "efp_components_percapita": {
+    "crop": 0.4298536521405345,
+    "grazing": 0.1976294845296139,
+    "forest": 0.3455489178296061,
+    "fishing": 0.10355507295053831,
+    "built": 0.05798302557421098,
+    "carbon": 1.298738567083861
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4298536521405345,
+    "grazing": 0.2857758829543399,
+    "forest": 1.029091613733082,
+    "fishing": 0.19365370787304798,
+    "built": 0.05798302557421098
+   },
+   "area_ha": {
+    "crop": 1332045101,
+    "grazing": 3449425039,
+    "forest": 4228595032,
+    "fishing": 2905861367,
+    "built": 206740190
+   },
+   "eqf_derived": {
+    "crop": 1.7486383736191526,
+    "grazing": 0.4489284998200536,
+    "forest": 1.3187311267219026,
+    "fishing": 0.3611180853005917,
+    "built": 1.5197574308120738
+   },
+   "efp_total_gha": 13185467295,
+   "biocap_total_gha": 10817744311
+  },
+  "1992": {
+   "flag": "+++",
+   "pop": 5505990000,
+   "efp_percapita": 2.34,
+   "biocap_percapita": 1.99,
+   "efp_over_biocap": 1.17,
+   "efp_components_percapita": {
+    "crop": 0.4284390600055576,
+    "grazing": 0.19611699040499528,
+    "forest": 0.3333067450176989,
+    "fishing": 0.10385296540676608,
+    "built": 0.059110244479194475,
+    "carbon": 1.2192882945664631
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4284390600055576,
+    "grazing": 0.2881175490692864,
+    "forest": 1.0214956124148427,
+    "fishing": 0.19517221208175098,
+    "built": 0.059110244479194475
+   },
+   "area_ha": {
+    "crop": 1329384787,
+    "grazing": 3490753894,
+    "forest": 4220756642,
+    "fishing": 2939648759,
+    "built": 209624340
+   },
+   "eqf_derived": {
+    "crop": 1.7744908795921102,
+    "grazing": 0.45444978138582004,
+    "forest": 1.3325441630614627,
+    "fishing": 0.3655594038947563,
+    "built": 1.5525888596715438
+   },
+   "efp_total_gha": 12884645933,
+   "biocap_total_gha": 10969774814
+  },
+  "1993": {
+   "flag": "+++",
+   "pop": 5591540000,
+   "efp_percapita": 2.32,
+   "biocap_percapita": 1.95,
+   "efp_over_biocap": 1.19,
+   "efp_components_percapita": {
+    "crop": 0.41889871198274536,
+    "grazing": 0.19171807498470905,
+    "forest": 0.32324723653948645,
+    "fishing": 0.10143344034022828,
+    "built": 0.05778963469813325,
+    "carbon": 1.2316037640793056
+   },
+   "biocap_components_percapita": {
+    "crop": 0.41889871198274536,
+    "grazing": 0.2818706460116533,
+    "forest": 1.0041355521019255,
+    "fishing": 0.19192341805656402,
+    "built": 0.05778963469813325
+   },
+   "area_ha": {
+    "crop": 1330811032,
+    "grazing": 3473330957,
+    "forest": 4212918252,
+    "fishing": 2940033126,
+    "built": 212239060
+   },
+   "eqf_derived": {
+    "crop": 1.760046203163726,
+    "grazing": 0.4537693100692333,
+    "forest": 1.3327256237014684,
+    "fishing": 0.36501203320115244,
+    "built": 1.5224956895304758
+   },
+   "efp_total_gha": 12998601946,
+   "biocap_total_gha": 10929324524
+  },
+  "1994": {
+   "flag": "+++",
+   "pop": 5675550000,
+   "efp_percapita": 2.38,
+   "biocap_percapita": 1.94,
+   "efp_over_biocap": 1.22,
+   "efp_components_percapita": {
+    "crop": 0.4241755547920466,
+    "grazing": 0.19126585141528135,
+    "forest": 0.3184706985226101,
+    "fishing": 0.10339888521817268,
+    "built": 0.06001773784038551,
+    "carbon": 1.280219692540811
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4241755547920466,
+    "grazing": 0.27927339235844983,
+    "forest": 0.9890452424875122,
+    "fishing": 0.18893709649285093,
+    "built": 0.06001773784038551
+   },
+   "area_ha": {
+    "crop": 1330040389,
+    "grazing": 3496328745,
+    "forest": 4205079862,
+    "fishing": 2940545309,
+    "built": 214853780
+   },
+   "eqf_derived": {
+    "crop": 1.810042454282191,
+    "grazing": 0.45334126668343366,
+    "forest": 1.3349034763230854,
+    "fishing": 0.3646677147663702,
+    "built": 1.5854208941541545
+   },
+   "efp_total_gha": 13493894936,
+   "biocap_total_gha": 11018791008
+  },
+  "1995": {
+   "flag": "+++",
+   "pop": 5758880000,
+   "efp_percapita": 2.4,
+   "biocap_percapita": 1.9,
+   "efp_over_biocap": 1.26,
+   "efp_components_percapita": {
+    "crop": 0.41103583353013085,
+    "grazing": 0.18746912160003334,
+    "forest": 0.31993450896702136,
+    "fishing": 0.10667814349317922,
+    "built": 0.05879229485594421,
+    "carbon": 1.3179451999347096
+   },
+   "biocap_components_percapita": {
+    "crop": 0.41103583353013085,
+    "grazing": 0.27427563536659905,
+    "forest": 0.9738584834203873,
+    "fishing": 0.1856701367279749,
+    "built": 0.05879229485594421
+   },
+   "area_ha": {
+    "crop": 1331360850,
+    "grazing": 3494529946,
+    "forest": 4197241472,
+    "fishing": 2940840914,
+    "built": 217468500
+   },
+   "eqf_derived": {
+    "crop": 1.7779597777717437,
+    "grazing": 0.45199797838561717,
+    "forest": 1.3361952559588166,
+    "fishing": 0.36358717396435136,
+    "built": 1.5569048896736768
+   },
+   "efp_total_gha": 13831995311,
+   "biocap_total_gha": 10962790463
+  },
+  "1996": {
+   "flag": "+++",
+   "pop": 5842060000,
+   "efp_percapita": 2.44,
+   "biocap_percapita": 1.9,
+   "efp_over_biocap": 1.29,
+   "efp_components_percapita": {
+    "crop": 0.42564307059496137,
+    "grazing": 0.18329575577792764,
+    "forest": 0.3119276188536236,
+    "fishing": 0.10909582133699414,
+    "built": 0.06230094658391047,
+    "carbon": 1.3511209366216712
+   },
+   "biocap_components_percapita": {
+    "crop": 0.42564307059496137,
+    "grazing": 0.2706796219141878,
+    "forest": 0.9577961051409948,
+    "fishing": 0.18284956522185666,
+    "built": 0.06230094658391047
+   },
+   "area_ha": {
+    "crop": 1331847299,
+    "grazing": 3501973427,
+    "forest": 4189403082,
+    "fishing": 2940892536,
+    "built": 220083220
+   },
+   "eqf_derived": {
+    "crop": 1.8670551487899965,
+    "grazing": 0.4515529957503587,
+    "forest": 1.3356323572781483,
+    "fishing": 0.36322922987621875,
+    "built": 1.6537647349943354
+   },
+   "efp_total_gha": 14274396806,
+   "biocap_total_gha": 11095645262
+  },
+  "1997": {
+   "flag": "+++",
+   "pop": 5924790000,
+   "efp_percapita": 2.42,
+   "biocap_percapita": 1.88,
+   "efp_over_biocap": 1.28,
+   "efp_components_percapita": {
+    "crop": 0.4275018643698764,
+    "grazing": 0.17829776633433422,
+    "forest": 0.315209477973059,
+    "fishing": 0.10581152445909475,
+    "built": 0.0634014262108868,
+    "carbon": 1.3261852268181658
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4275018643698764,
+    "grazing": 0.26791867323567586,
+    "forest": 0.9423025187390608,
+    "fishing": 0.18020383777315313,
+    "built": 0.0634014262108868
+   },
+   "area_ha": {
+    "crop": 1336180953,
+    "grazing": 3517070264,
+    "forest": 4181564692,
+    "fishing": 2940830776,
+    "built": 222697940
+   },
+   "eqf_derived": {
+    "crop": 1.89559562671,
+    "grazing": 0.4513307261011832,
+    "forest": 1.335132887141759,
+    "fishing": 0.3630504361941566,
+    "built": 1.6867696935140037
+   },
+   "efp_total_gha": 14316705725,
+   "biocap_total_gha": 11146475219
+  },
+  "1998": {
+   "flag": "+++",
+   "pop": 6007070000,
+   "efp_percapita": 2.38,
+   "biocap_percapita": 1.86,
+   "efp_over_biocap": 1.28,
+   "efp_components_percapita": {
+    "crop": 0.4274909251931474,
+    "grazing": 0.17732375750573906,
+    "forest": 0.30809233403306435,
+    "fishing": 0.10743767910145878,
+    "built": 0.06357344778735723,
+    "carbon": 1.2988634114468451
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4274909251931474,
+    "grazing": 0.2654464389461085,
+    "forest": 0.9278330017795697,
+    "fishing": 0.17788113090075527,
+    "built": 0.06357344778735723
+   },
+   "area_ha": {
+    "crop": 1336776223,
+    "grazing": 3529969157,
+    "forest": 4173726302,
+    "fishing": 2940707486,
+    "built": 225312660
+   },
+   "eqf_derived": {
+    "crop": 1.9210155505586068,
+    "grazing": 0.45171934061745683,
+    "forest": 1.335391299455649,
+    "fishing": 0.3633630376659639,
+    "built": 1.6949342793254494
+   },
+   "efp_total_gha": 14313535597,
+   "biocap_total_gha": 11186515599
+  },
+  "1999": {
+   "flag": "+++",
+   "pop": 6089010000,
+   "efp_percapita": 2.45,
+   "biocap_percapita": 1.84,
+   "efp_over_biocap": 1.33,
+   "efp_components_percapita": {
+    "crop": 0.4286031775280382,
+    "grazing": 0.17497585830865772,
+    "forest": 0.3093244171055722,
+    "fishing": 0.10429472640051503,
+    "built": 0.0642074595049113,
+    "carbon": 1.3705194603063553
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4286031775280382,
+    "grazing": 0.2618948047383729,
+    "forest": 0.9117919990277565,
+    "fishing": 0.1755414167491924,
+    "built": 0.0642074595049113
+   },
+   "area_ha": {
+    "crop": 1340167757,
+    "grazing": 3528343600,
+    "forest": 4165887912,
+    "fishing": 2940028398,
+    "built": 227927380
+   },
+   "eqf_derived": {
+    "crop": 1.9473450397299776,
+    "grazing": 0.4519628091209711,
+    "forest": 1.3327076285484083,
+    "fishing": 0.36355888355606286,
+    "built": 1.7152825737741557
+   },
+   "efp_total_gha": 14929796447,
+   "biocap_total_gha": 11216193024
+  },
+  "2000": {
+   "flag": "+++",
+   "pop": 6171700000,
+   "efp_percapita": 2.5,
+   "biocap_percapita": 1.82,
+   "efp_over_biocap": 1.37,
+   "efp_components_percapita": {
+    "crop": 0.4241471042014356,
+    "grazing": 0.17249986583923393,
+    "forest": 0.31529890986276066,
+    "fishing": 0.10143086961453084,
+    "built": 0.06452907642950889,
+    "carbon": 1.4207997117487887
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4241471042014356,
+    "grazing": 0.25911547142602526,
+    "forest": 0.8970697997310303,
+    "fishing": 0.17341401137449974,
+    "built": 0.06452907642950889
+   },
+   "area_ha": {
+    "crop": 1338754849,
+    "grazing": 3534228265,
+    "forest": 4158049522,
+    "fishing": 2940447119,
+    "built": 230542100
+   },
+   "eqf_derived": {
+    "crop": 1.9553308695429419,
+    "grazing": 0.4524843431413166,
+    "forest": 1.3315006600347075,
+    "fishing": 0.3639784055575801,
+    "built": 1.7274680025904163
+   },
+   "efp_total_gha": 15421260968,
+   "biocap_total_gha": 11221850677
+  },
+  "2001": {
+   "flag": "+++",
+   "pop": 6254940000,
+   "efp_percapita": 2.53,
+   "biocap_percapita": 1.81,
+   "efp_over_biocap": 1.4,
+   "efp_components_percapita": {
+    "crop": 0.41862946071425144,
+    "grazing": 0.1711366658992732,
+    "forest": 0.30447082849715584,
+    "fishing": 0.10153805887826262,
+    "built": 0.06743692329582698,
+    "carbon": 1.4649639321879986
+   },
+   "biocap_components_percapita": {
+    "crop": 0.41862946071425144,
+    "grazing": 0.25821581917652286,
+    "forest": 0.8905645943845985,
+    "fishing": 0.17150850255957692,
+    "built": 0.06743692329582698
+   },
+   "area_ha": {
+    "crop": 1312287832,
+    "grazing": 3561278715,
+    "forest": 4152876264,
+    "fishing": 2940605142,
+    "built": 234090250
+   },
+   "eqf_derived": {
+    "crop": 1.9953718194652894,
+    "grazing": 0.4535237439285906,
+    "forest": 1.3413421806684487,
+    "fishing": 0.3648144994640018,
+    "built": 1.8019285681483959
+   },
+   "efp_total_gha": 15813588373,
+   "biocap_total_gha": 11298644021
+  },
+  "2002": {
+   "flag": "+++",
+   "pop": 6337730000,
+   "efp_percapita": 2.42,
+   "biocap_percapita": 1.78,
+   "efp_over_biocap": 1.36,
+   "efp_components_percapita": {
+    "crop": 0.4121127155937536,
+    "grazing": 0.16876346136550469,
+    "forest": 0.3061397315758166,
+    "fishing": 0.09904492728469026,
+    "built": 0.06732691389503813,
+    "carbon": 1.3676110383370703
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4121127155937536,
+    "grazing": 0.2546633927289424,
+    "forest": 0.8772098872940312,
+    "fishing": 0.1694383724140978,
+    "built": 0.06732691389503813
+   },
+   "area_ha": {
+    "crop": 1309725346,
+    "grazing": 3555512207,
+    "forest": 4147703007,
+    "fishing": 2940866853,
+    "built": 237638400
+   },
+   "eqf_derived": {
+    "crop": 1.9942036923823874,
+    "grazing": 0.45393960983242376,
+    "forest": 1.3403851263258975,
+    "fishing": 0.3651490222702714,
+    "built": 1.795584392084781
+   },
+   "efp_total_gha": 15343636649,
+   "biocap_total_gha": 11285920821
+  },
+  "2003": {
+   "flag": "+++",
+   "pop": 6420360000,
+   "efp_percapita": 2.46,
+   "biocap_percapita": 1.76,
+   "efp_over_biocap": 1.4,
+   "efp_components_percapita": {
+    "crop": 0.41342145269112635,
+    "grazing": 0.16585538490053517,
+    "forest": 0.30600951177192554,
+    "fishing": 0.10120916817748538,
+    "built": 0.06816470135631024,
+    "carbon": 1.4060853500426767
+   },
+   "biocap_components_percapita": {
+    "crop": 0.41342145269112635,
+    "grazing": 0.2476625901039817,
+    "forest": 0.8599153102006741,
+    "fishing": 0.16648151785881166,
+    "built": 0.06816470135631024
+   },
+   "area_ha": {
+    "crop": 1328104475,
+    "grazing": 3518383987,
+    "forest": 4142529749,
+    "fishing": 2940199434,
+    "built": 241186550
+   },
+   "eqf_derived": {
+    "crop": 1.9985736122152589,
+    "grazing": 0.451935602502502,
+    "forest": 1.3327522541830272,
+    "fishing": 0.3635369987626492,
+    "built": 1.8145370129470322
+   },
+   "efp_total_gha": 15798872421,
+   "biocap_total_gha": 11271876606
+  },
+  "2004": {
+   "flag": "+++",
+   "pop": 6503380000,
+   "efp_percapita": 2.56,
+   "biocap_percapita": 1.75,
+   "efp_over_biocap": 1.46,
+   "efp_components_percapita": {
+    "crop": 0.42926471096568247,
+    "grazing": 0.16380300705171771,
+    "forest": 0.3078306634396268,
+    "fishing": 0.10241651602705056,
+    "built": 0.07313965445660564,
+    "carbon": 1.479124440521698
+   },
+   "biocap_components_percapita": {
+    "crop": 0.42926471096568247,
+    "grazing": 0.2412296110637853,
+    "forest": 0.8451901151401271,
+    "fishing": 0.1634286022037771,
+    "built": 0.07313965445660564
+   },
+   "area_ha": {
+    "crop": 1327124905,
+    "grazing": 3477663614,
+    "forest": 4137356491,
+    "fishing": 2928956751,
+    "built": 244734700
+   },
+   "eqf_derived": {
+    "crop": 2.10354844934509,
+    "grazing": 0.4511097110383144,
+    "forest": 1.3285276487430437,
+    "fishing": 0.3628726517170755,
+    "built": 1.9435534315321856
+   },
+   "efp_total_gha": 16619901310,
+   "biocap_total_gha": 11395565124
+  },
+  "2005": {
+   "flag": "+++",
+   "pop": 6586970000,
+   "efp_percapita": 2.59,
+   "biocap_percapita": 1.73,
+   "efp_over_biocap": 1.5,
+   "efp_components_percapita": {
+    "crop": 0.4227317110902281,
+    "grazing": 0.16127593688752187,
+    "forest": 0.3087295445402059,
+    "fishing": 0.09983492091204302,
+    "built": 0.07385962210242342,
+    "carbon": 1.5222037347976383
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4227317110902281,
+    "grazing": 0.23731033889633626,
+    "forest": 0.8322453852074626,
+    "fishing": 0.16076429633048275,
+    "built": 0.07385962210242342
+   },
+   "area_ha": {
+    "crop": 1334582619,
+    "grazing": 3477924247,
+    "forest": 4132183233,
+    "fishing": 2929010987,
+    "built": 248282850
+   },
+   "eqf_derived": {
+    "crop": 2.0864359083939186,
+    "grazing": 0.4494508712627518,
+    "forest": 1.3266535087845173,
+    "fishing": 0.36153828090778684,
+    "built": 1.9595035057797991
+   },
+   "efp_total_gha": 17051264184,
+   "biocap_total_gha": 11375113279
+  },
+  "2006": {
+   "flag": "+++",
+   "pop": 6671450000,
+   "efp_percapita": 2.61,
+   "biocap_percapita": 1.71,
+   "efp_over_biocap": 1.52,
+   "efp_components_percapita": {
+    "crop": 0.42425969556842963,
+    "grazing": 0.1601928268967016,
+    "forest": 0.2998257432791972,
+    "fishing": 0.09921055992325506,
+    "built": 0.07431485509147187,
+    "carbon": 1.5483050293414475
+   },
+   "biocap_components_percapita": {
+    "crop": 0.42425969556842963,
+    "grazing": 0.23354900254067706,
+    "forest": 0.8204706614004452,
+    "fishing": 0.15840867982222756,
+    "built": 0.07431485509147187
+   },
+   "area_ha": {
+    "crop": 1338184284,
+    "grazing": 3473995400,
+    "forest": 4127009975,
+    "fishing": 2929261441,
+    "built": 251831000
+   },
+   "eqf_derived": {
+    "crop": 2.1151252333792914,
+    "grazing": 0.4485067806940677,
+    "forest": 1.326318333892566,
+    "fishing": 0.3607788544266029,
+    "built": 1.9687323641648566
+   },
+   "efp_total_gha": 17386523953,
+   "biocap_total_gha": 11414870260
+  },
+  "2007": {
+   "flag": "+++",
+   "pop": 6757310000,
+   "efp_percapita": 2.67,
+   "biocap_percapita": 1.69,
+   "efp_over_biocap": 1.57,
+   "efp_components_percapita": {
+    "crop": 0.4251878134938311,
+    "grazing": 0.15793869217188497,
+    "forest": 0.29893396987854637,
+    "fishing": 0.09664590554525396,
+    "built": 0.07590010225962698,
+    "carbon": 1.6121993263591576
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4251878134938311,
+    "grazing": 0.2292530179908869,
+    "forest": 0.8077680531158109,
+    "fishing": 0.1561058576563751,
+    "built": 0.07590010225962698
+   },
+   "area_ha": {
+    "crop": 1343631063,
+    "grazing": 3460427169,
+    "forest": 4121836718,
+    "fishing": 2929286089,
+    "built": 255379150
+   },
+   "eqf_derived": {
+    "crop": 2.138329444084905,
+    "grazing": 0.447671236914855,
+    "forest": 1.3242492404329151,
+    "fishing": 0.36010674305974216,
+    "built": 2.0083100754309817
+   },
+   "efp_total_gha": 18020433566,
+   "biocap_total_gha": 11448334911
+  },
+  "2008": {
+   "flag": "+++",
+   "pop": 6844460000,
+   "efp_percapita": 2.66,
+   "biocap_percapita": 1.69,
+   "efp_over_biocap": 1.57,
+   "efp_components_percapita": {
+    "crop": 0.4374489347589145,
+    "grazing": 0.15479391990018204,
+    "forest": 0.2818075794145922,
+    "fishing": 0.09340408607837579,
+    "built": 0.08040825762733655,
+    "carbon": 1.6108055346952133
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4374489347589145,
+    "grazing": 0.22557586398342602,
+    "forest": 0.7944841128445488,
+    "fishing": 0.15544079459884344,
+    "built": 0.08040825762733655
+   },
+   "area_ha": {
+    "crop": 1347973838,
+    "grazing": 3444628051,
+    "forest": 4116663460,
+    "fishing": 2950819538,
+    "built": 258927300
+   },
+   "eqf_derived": {
+    "crop": 2.221186829888608,
+    "grazing": 0.44821819805821467,
+    "forest": 1.3209276842367872,
+    "fishing": 0.36054671839440694,
+    "built": 2.1255043519937837
+   },
+   "efp_total_gha": 18197148918,
+   "biocap_total_gha": 11590120848
+  },
+  "2009": {
+   "flag": "+++",
+   "pop": 6932770000,
+   "efp_percapita": 2.54,
+   "biocap_percapita": 1.67,
+   "efp_over_biocap": 1.52,
+   "efp_components_percapita": {
+    "crop": 0.4314435556062007,
+    "grazing": 0.15440859944870522,
+    "forest": 0.2668079757441831,
+    "fishing": 0.09067486574630343,
+    "built": 0.0786508399961343,
+    "carbon": 1.517217691773995
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4314435556062007,
+    "grazing": 0.2220471661399412,
+    "forest": 0.7801214038544478,
+    "fishing": 0.1535257386297252,
+    "built": 0.0786508399961343
+   },
+   "area_ha": {
+    "crop": 1357920104,
+    "grazing": 3432948523,
+    "forest": 4111490202,
+    "fishing": 2950741671,
+    "built": 262475450
+   },
+   "eqf_derived": {
+    "crop": 2.202706131376342,
+    "grazing": 0.44841975394805533,
+    "forest": 1.3154360096417421,
+    "fishing": 0.3607088500699864,
+    "built": 2.0774064164858084
+   },
+   "efp_total_gha": 17603714047,
+   "biocap_total_gha": 11548529955
+  },
+  "2010": {
+   "flag": "+++",
+   "pop": 7021730000,
+   "efp_percapita": 2.67,
+   "biocap_percapita": 1.65,
+   "efp_over_biocap": 1.61,
+   "efp_components_percapita": {
+    "crop": 0.43673188145941244,
+    "grazing": 0.14890400599282513,
+    "forest": 0.28131512946239745,
+    "fishing": 0.09038106634689742,
+    "built": 0.08079181113486278,
+    "carbon": 1.6278816795860849
+   },
+   "biocap_components_percapita": {
+    "crop": 0.43673188145941244,
+    "grazing": 0.21803577722299206,
+    "forest": 0.7681441012400078,
+    "fishing": 0.1509826434511153,
+    "built": 0.08079181113486278
+   },
+   "area_ha": {
+    "crop": 1366289594,
+    "grazing": 3427460374,
+    "forest": 4106316944,
+    "fishing": 2950527339,
+    "built": 266023600
+   },
+   "eqf_derived": {
+    "crop": 2.2444826978606116,
+    "grazing": 0.44668302210399236,
+    "forest": 1.3135129493306836,
+    "fishing": 0.3593118230042606,
+    "built": 2.1325111155551615
+   },
+   "efp_total_gha": 18719971318,
+   "biocap_total_gha": 11618759832
+  },
+  "2011": {
+   "flag": "+++",
+   "pop": 7110920000,
+   "efp_percapita": 2.71,
+   "biocap_percapita": 1.65,
+   "efp_over_biocap": 1.65,
+   "efp_components_percapita": {
+    "crop": 0.4425844350660674,
+    "grazing": 0.14564116555944942,
+    "forest": 0.284807762567994,
+    "fishing": 0.08904662701872613,
+    "built": 0.0836949268167832,
+    "carbon": 1.6652594153780382
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4425844350660674,
+    "grazing": 0.21539143289475904,
+    "forest": 0.7552241136168034,
+    "fishing": 0.14871190872629703,
+    "built": 0.0836949268167832
+   },
+   "area_ha": {
+    "crop": 1379408678,
+    "grazing": 3437565886,
+    "forest": 4101827050,
+    "fishing": 2950504567,
+    "built": 270855310
+   },
+   "eqf_derived": {
+    "crop": 2.2815446656193936,
+    "grazing": 0.4455569140471741,
+    "forest": 1.3092551656950042,
+    "fishing": 0.35840598175220517,
+    "built": 2.1972909779763965
+   },
+   "efp_total_gha": 19277948254,
+   "biocap_total_gha": 11701778427
+  },
+  "2012": {
+   "flag": "+++",
+   "pop": 7201200000,
+   "efp_percapita": 2.69,
+   "biocap_percapita": 1.62,
+   "efp_over_biocap": 1.66,
+   "efp_components_percapita": {
+    "crop": 0.43343077292673443,
+    "grazing": 0.146348547742043,
+    "forest": 0.28114160945397987,
+    "fishing": 0.08843403877131589,
+    "built": 0.08279548061434205,
+    "carbon": 1.6580156778036994
+   },
+   "biocap_components_percapita": {
+    "crop": 0.43343077292673443,
+    "grazing": 0.21087858634672,
+    "forest": 0.7434146418652446,
+    "fishing": 0.14605191843026163,
+    "built": 0.08279548061434205
+   },
+   "area_ha": {
+    "crop": 1390465746,
+    "grazing": 3426886337,
+    "forest": 4097337157,
+    "fishing": 2950546222,
+    "built": 275687020
+   },
+   "eqf_derived": {
+    "crop": 2.244731084515332,
+    "grazing": 0.4431366338602902,
+    "forest": 1.3065748103872723,
+    "fishing": 0.356459108201017,
+    "built": 2.1626945476069204
+   },
+   "efp_total_gha": 19372424316,
+   "biocap_total_gha": 11641253967
+  },
+  "2013": {
+   "flag": "+++",
+   "pop": 7291790000,
+   "efp_percapita": 2.71,
+   "biocap_percapita": 1.62,
+   "efp_over_biocap": 1.67,
+   "efp_components_percapita": {
+    "crop": 0.45070622563184076,
+    "grazing": 0.14370882869638318,
+    "forest": 0.2814356568140333,
+    "fishing": 0.0907401407610477,
+    "built": 0.08834559168599206,
+    "carbon": 1.6540383417514766
+   },
+   "biocap_components_percapita": {
+    "crop": 0.45070622563184076,
+    "grazing": 0.20691809994528093,
+    "forest": 0.7309461358596449,
+    "fishing": 0.14407128482855375,
+    "built": 0.08834559168599206
+   },
+   "area_ha": {
+    "crop": 1399550021,
+    "grazing": 3408977646,
+    "forest": 4092847263,
+    "fishing": 2950740645,
+    "built": 280518730
+   },
+   "eqf_derived": {
+    "crop": 2.348222714220516,
+    "grazing": 0.4425970154924272,
+    "forest": 1.3022488701650825,
+    "fishing": 0.35602503926603146,
+    "built": 2.2964509428657403
+   },
+   "efp_total_gha": 19753275250,
+   "biocap_total_gha": 11819899261
+  },
+  "2014": {
+   "flag": "+++",
+   "pop": 7381620000,
+   "efp_percapita": 2.66,
+   "biocap_percapita": 1.61,
+   "efp_over_biocap": 1.66,
+   "efp_components_percapita": {
+    "crop": 0.4512064801493439,
+    "grazing": 0.14204435950374036,
+    "forest": 0.280133575963,
+    "fishing": 0.0923319245639846,
+    "built": 0.0906365227416204,
+    "carbon": 1.6060366461562638
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4512064801493439,
+    "grazing": 0.20431005768381466,
+    "forest": 0.7199178880787687,
+    "fishing": 0.1423346371121786,
+    "built": 0.0906365227416204
+   },
+   "area_ha": {
+    "crop": 1402775770,
+    "grazing": 3407128752,
+    "forest": 4088357370,
+    "fishing": 2950783426,
+    "built": 285350440
+   },
+   "eqf_derived": {
+    "crop": 2.3743172994783053,
+    "grazing": 0.44264227089003183,
+    "forest": 1.2998277303238783,
+    "fishing": 0.35606144278241586,
+    "built": 2.3446410981528536
+   },
+   "efp_total_gha": 19652747648,
+   "biocap_total_gha": 11872638841
+  },
+  "2015": {
+   "flag": "+++",
+   "pop": 7470490000,
+   "efp_percapita": 2.6,
+   "biocap_percapita": 1.59,
+   "efp_over_biocap": 1.63,
+   "efp_components_percapita": {
+    "crop": 0.451580364206364,
+    "grazing": 0.13693765308567443,
+    "forest": 0.27520068522948293,
+    "fishing": 0.08957796382834325,
+    "built": 0.09130461696622309,
+    "carbon": 1.556142790365826
+   },
+   "biocap_components_percapita": {
+    "crop": 0.451580364206364,
+    "grazing": 0.19979447559664762,
+    "forest": 0.7083979262404474,
+    "fishing": 0.14033806055559944,
+    "built": 0.09130461696622309
+   },
+   "area_ha": {
+    "crop": 1410773711,
+    "grazing": 3379262567,
+    "forest": 4083867676,
+    "fishing": 2950814240,
+    "built": 290182150
+   },
+   "eqf_derived": {
+    "crop": 2.391259894266629,
+    "grazing": 0.44168294188665214,
+    "forest": 1.295849925574327,
+    "fishing": 0.3552897582600794,
+    "built": 2.3505588748308606
+   },
+   "efp_total_gha": 19428832594,
+   "biocap_total_gha": 11888653156
+  },
+  "2016": {
+   "flag": "+++",
+   "pop": 7558550000,
+   "efp_percapita": 2.56,
+   "biocap_percapita": 1.58,
+   "efp_over_biocap": 1.62,
+   "efp_components_percapita": {
+    "crop": 0.4521556014050314,
+    "grazing": 0.13497510699803533,
+    "forest": 0.27943703130891506,
+    "fishing": 0.08856928617261248,
+    "built": 0.09332406572689206,
+    "carbon": 1.509659459155526
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4521556014050314,
+    "grazing": 0.19728906404006058,
+    "forest": 0.6982286306235984,
+    "fishing": 0.13887813072613134,
+    "built": 0.09332406572689206
+   },
+   "area_ha": {
+    "crop": 1414857547,
+    "grazing": 3370835699,
+    "forest": 4080603055,
+    "fishing": 2949825819,
+    "built": 295013860
+   },
+   "eqf_derived": {
+    "crop": 2.415536976317235,
+    "grazing": 0.44238859088931226,
+    "forest": 1.293337270218752,
+    "fishing": 0.35585738257449295,
+    "built": 2.3910558541215656
+   },
+   "efp_total_gha": 19335682088,
+   "biocap_total_gha": 11941567904
+  },
+  "2017": {
+   "flag": "+++",
+   "pop": 7645620000,
+   "efp_percapita": 2.63,
+   "biocap_percapita": 1.58,
+   "efp_over_biocap": 1.66,
+   "efp_components_percapita": {
+    "crop": 0.4587171312463868,
+    "grazing": 0.13199925774495724,
+    "forest": 0.27924015894067455,
+    "fishing": 0.08850900790256382,
+    "built": 0.09692879570263759,
+    "carbon": 1.5723350507872482
+   },
+   "biocap_components_percapita": {
+    "crop": 0.4587171312463868,
+    "grazing": 0.19638465422032483,
+    "forest": 0.6893988258636972,
+    "fishing": 0.13721560318195256,
+    "built": 0.09692879570263759
+   },
+   "area_ha": {
+    "crop": 1419024126,
+    "grazing": 3396917461,
+    "forest": 4073758344,
+    "fishing": 2950590116,
+    "built": 299845570
+   },
+   "eqf_derived": {
+    "crop": 2.4715413985850723,
+    "grazing": 0.4420132244125787,
+    "forest": 1.2938620816237596,
+    "fishing": 0.3555554376431728,
+    "built": 2.4715413971265274
+   },
+   "efp_total_gha": 20090620473,
+   "biocap_total_gha": 12069719864
+  },
   "2018": {
    "flag": "+++",
-   "pop": 7729900000.0,
+   "pop": 7729900000,
    "efp_percapita": 2.63,
    "biocap_percapita": 1.56,
    "efp_over_biocap": 1.69,
@@ -28,11 +2211,11 @@
     "built": 0.09656654743269641
    },
    "area_ha": {
-    "crop": 1423315915.0,
-    "grazing": 3381086737.0,
-    "forest": 4068923984.0,
-    "fishing": 2950495208.0,
-    "built": 304677280.0
+    "crop": 1423315915,
+    "grazing": 3381086737,
+    "forest": 4068923984,
+    "fishing": 2950495208,
+    "built": 304677280
    },
    "eqf_derived": {
     "crop": 2.4507087416359004,
@@ -41,12 +2224,12 @@
     "fishing": 0.35501514225811276,
     "built": 2.4499685536118743
    },
-   "efp_total_gha": 20337982441.0,
-   "biocap_total_gha": 12027388546.0
+   "efp_total_gha": 20337982441,
+   "biocap_total_gha": 12027388546
   },
   "2019": {
    "flag": "+++",
-   "pop": 7811290000.0,
+   "pop": 7811290000,
    "efp_percapita": 2.6,
    "biocap_percapita": 1.55,
    "efp_over_biocap": 1.68,
@@ -66,11 +2249,11 @@
     "built": 0.09781558423768673
    },
    "area_ha": {
-    "crop": 1423783844.0,
-    "grazing": 3382973080.0,
-    "forest": 4063836150.0,
-    "fishing": 2949496664.0,
-    "built": 309508990.0
+    "crop": 1423783844,
+    "grazing": 3382973080,
+    "forest": 4063836150,
+    "fishing": 2949496664,
+    "built": 309508990
    },
    "eqf_derived": {
     "crop": 2.481305245095898,
@@ -79,12 +2262,12 @@
     "fishing": 0.354844278610108,
     "built": 2.4686387784729615
    },
-   "efp_total_gha": 20279796320.0,
-   "biocap_total_gha": 12076770297.0
+   "efp_total_gha": 20279796320,
+   "biocap_total_gha": 12076770297
   },
   "2020": {
    "flag": "+++",
-   "pop": 7887000000.0,
+   "pop": 7887000000,
    "efp_percapita": 2.43,
    "biocap_percapita": 1.53,
    "efp_over_biocap": 1.59,
@@ -104,11 +2287,11 @@
     "built": 0.09863420349942945
    },
    "area_ha": {
-    "crop": 1428969204.0,
-    "grazing": 3375458757.0,
-    "forest": 4058921790.0,
-    "fishing": 2949008000.0,
-    "built": 314340700.0
+    "crop": 1428969204,
+    "grazing": 3375458757,
+    "forest": 4058921790,
+    "fishing": 2949008000,
+    "built": 314340700
    },
    "eqf_derived": {
     "crop": 2.4747923601858113,
@@ -117,12 +2300,12 @@
     "fishing": 0.35495460168300663,
     "built": 2.4747923606456306
    },
-   "efp_total_gha": 19183856802.0,
-   "biocap_total_gha": 12073339141.0
+   "efp_total_gha": 19183856802,
+   "biocap_total_gha": 12073339141
   },
   "2021": {
    "flag": "+++",
-   "pop": 7954450000.0,
+   "pop": 7954450000,
    "efp_percapita": 2.57,
    "biocap_percapita": 1.52,
    "efp_over_biocap": 1.68,
@@ -142,11 +2325,11 @@
     "built": 0.09968198379523412
    },
    "area_ha": {
-    "crop": 1432856924.0,
-    "grazing": 3378639375.0,
-    "forest": 4053896250.0,
-    "fishing": 2966089531.0,
-    "built": 318240220.0
+    "crop": 1432856924,
+    "grazing": 3378639375,
+    "forest": 4053896250,
+    "fishing": 2966089531,
+    "built": 318240220
    },
    "eqf_derived": {
     "crop": 2.491562366906635,
@@ -155,12 +2338,12 @@
     "fishing": 0.35553869496463286,
     "built": 2.4915623675725214
    },
-   "efp_total_gha": 20403516627.0,
-   "biocap_total_gha": 12122685929.0
+   "efp_total_gha": 20403516627,
+   "biocap_total_gha": 12122685929
   },
   "2022": {
    "flag": "+++",
-   "pop": 8021410000.0,
+   "pop": 8021410000,
    "efp_percapita": 2.59,
    "biocap_percapita": 1.51,
    "efp_over_biocap": 1.71,
@@ -180,11 +2363,11 @@
     "built": 0.09990697034561255
    },
    "area_ha": {
-    "crop": 1434071490.0,
-    "grazing": 3373773888.0,
-    "forest": 4048946662.0,
-    "fishing": 2966173032.0,
-    "built": 322139740.0
+    "crop": 1434071490,
+    "grazing": 3373773888,
+    "forest": 4048946662,
+    "fishing": 2966173032,
+    "built": 322139740
    },
    "eqf_derived": {
     "crop": 2.4877240248322625,
@@ -193,12 +2376,12 @@
     "fishing": 0.355110904062727,
     "built": 2.487724026225389
    },
-   "efp_total_gha": 20742226765.0,
-   "biocap_total_gha": 12112519219.0
+   "efp_total_gha": 20742226765,
+   "biocap_total_gha": 12112519219
   },
   "2023": {
    "flag": "+++",
-   "pop": 8091730000.0,
+   "pop": 8091730000,
    "efp_percapita": 2.56,
    "biocap_percapita": 1.5,
    "efp_over_biocap": 1.71,
@@ -218,11 +2401,11 @@
     "built": 0.1009169637395217
    },
    "area_ha": {
-    "crop": 1433716421.0,
-    "grazing": 3367249090.0,
-    "forest": 4043946211.0,
-    "fishing": 2966017804.0,
-    "built": 326039260.0
+    "crop": 1433716421,
+    "grazing": 3367249090,
+    "forest": 4043946211,
+    "fishing": 2966017804,
+    "built": 326039260
    },
    "eqf_derived": {
     "crop": 2.504584333696489,
@@ -231,12 +2414,12 @@
     "fishing": 0.35626748449551787,
     "built": 2.504584334414205
    },
-   "efp_total_gha": 20752205702.0,
-   "biocap_total_gha": 12142843961.0
+   "efp_total_gha": 20752205702,
+   "biocap_total_gha": 12142843961
   },
   "2024": {
    "flag": "E",
-   "pop": 8161970000.0,
+   "pop": 8161970000,
    "efp_percapita": 2.53,
    "biocap_percapita": 1.49,
    "efp_over_biocap": 1.7,
@@ -244,12 +2427,12 @@
    "biocap_components_percapita": {},
    "area_ha": {},
    "eqf_derived": {},
-   "efp_total_gha": 20661392551.0,
-   "biocap_total_gha": 12146742474.0
+   "efp_total_gha": 20661392551,
+   "biocap_total_gha": 12146742474
   },
   "2025": {
    "flag": "E",
-   "pop": 8231610000.0,
+   "pop": 8231610000,
    "efp_percapita": 2.51,
    "biocap_percapita": 1.48,
    "efp_over_biocap": 1.7,
@@ -257,14 +2440,3548 @@
    "biocap_components_percapita": {},
    "area_ha": {},
    "eqf_derived": {},
-   "efp_total_gha": 20668990408.0,
-   "biocap_total_gha": 12150641014.0
+   "efp_total_gha": 20668990408,
+   "biocap_total_gha": 12150641014
   }
  },
  "china": {
+  "1961": {
+   "flag": "+++",
+   "pop": 670477000,
+   "efp_percapita": 0.75,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.01,
+   "efc_percapita": 0.77,
+   "biocap_percapita": 0.85,
+   "efp_components_percapita": {
+    "crop": 0.11992889390687525,
+    "grazing": 0.13774324398898097,
+    "forest": 0.20698482125412207,
+    "fishing": 0.02560695892625698,
+    "built": 0.03389124459153707,
+    "carbon": 0.22737560721695152
+   },
+   "efi_components_percapita": {
+    "crop": 0.016753190638903348,
+    "grazing": 0.003703942118819885,
+    "forest": 0.0013747108401928776,
+    "fishing": 0.004251246500625674,
+    "carbon": 0.003917973323469709
+   },
+   "efe_components_percapita": {
+    "crop": 0.0023809675797976664,
+    "grazing": 0.0032164130909785125,
+    "forest": 0.0004119768463347736,
+    "fishing": 0.00580475989482115,
+    "carbon": 0.0004608137191879811
+   },
+   "efc_components_percapita": {
+    "crop": 0.13430111696598093,
+    "grazing": 0.13823077301682235,
+    "forest": 0.20794755524798017,
+    "fishing": 0.024053445532061502,
+    "built": 0.03389124459153707,
+    "carbon": 0.23083276682123324
+   },
+   "biocap_components_percapita": {
+    "crop": 0.11992889390687525,
+    "grazing": 0.1426223554275538,
+    "forest": 0.4606467321026672,
+    "fishing": 0.0939933345961159,
+    "built": 0.03389124459153707
+   },
+   "area_ha": {
+    "crop": 92688083,
+    "grazing": 250559917,
+    "forest": 194377608,
+    "fishing": 135227000,
+    "built": 26193142
+   },
+   "eqf_times_yf": {
+    "crop": 0.8675286228543534,
+    "grazing": 0.3816452772851134,
+    "forest": 1.588933222184728,
+    "fishing": 0.4660339207406805,
+    "built": 0.8675286072972842
+   },
+   "efp_total_gha": 503884097,
+   "biocap_total_gha": 570631283
+  },
+  "1962": {
+   "flag": "+++",
+   "pop": 680007000,
+   "efp_percapita": 0.76,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.01,
+   "efc_percapita": 0.77,
+   "biocap_percapita": 0.85,
+   "efp_components_percapita": {
+    "crop": 0.13019738767395042,
+    "grazing": 0.12978101696011954,
+    "forest": 0.1996655019727738,
+    "fishing": 0.026897217234528467,
+    "built": 0.03739830031161444,
+    "carbon": 0.23286203965547414
+   },
+   "efi_components_percapita": {
+    "crop": 0.014068005182299594,
+    "grazing": 0.003080150645508061,
+    "forest": 0.0019015760131880996,
+    "fishing": 0.004130479539181215,
+    "carbon": 0.0038648558029549694
+   },
+   "efe_components_percapita": {
+    "crop": 0.003294408734027738,
+    "grazing": 0.003233910827388542,
+    "forest": 0.0004873979238449016,
+    "fishing": 0.005901820128322208,
+    "carbon": 0.00045199828825291503
+   },
+   "efc_components_percapita": {
+    "crop": 0.14097098559279536,
+    "grazing": 0.12962725677823905,
+    "forest": 0.2010796815326901,
+    "fishing": 0.025125876645387474,
+    "built": 0.03739830031161444,
+    "carbon": 0.2362748971701762
+   },
+   "biocap_components_percapita": {
+    "crop": 0.13019738767395042,
+    "grazing": 0.14214830729683664,
+    "forest": 0.45112847514804993,
+    "fishing": 0.09258570426480904,
+    "built": 0.03739830031161444
+   },
+   "area_ha": {
+    "crop": 92477160,
+    "grazing": 253523840,
+    "forest": 193011568,
+    "fishing": 135227000,
+    "built": 26563425
+   },
+   "eqf_times_yf": {
+    "crop": 0.9573729880978179,
+    "grazing": 0.38127319308511576,
+    "forest": 1.5893893002309583,
+    "fishing": 0.46557955881591695,
+    "built": 0.9573730044224342
+   },
+   "efp_total_gha": 514630293,
+   "biocap_total_gha": 580357533
+  },
+  "1963": {
+   "flag": "+++",
+   "pop": 699683000,
+   "efp_percapita": 0.75,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.76,
+   "biocap_percapita": 0.84,
+   "efp_components_percapita": {
+    "crop": 0.1328757594510657,
+    "grazing": 0.13016375415723977,
+    "forest": 0.1982261224011445,
+    "fishing": 0.026359389895138228,
+    "built": 0.039323465054889144,
+    "carbon": 0.22146332410534486
+   },
+   "efi_components_percapita": {
+    "crop": 0.01619805111743461,
+    "grazing": 0.003509316361838147,
+    "forest": 0.0022918578842132794,
+    "fishing": 0.00431371635440621,
+    "carbon": 0.004510308239588499
+   },
+   "efe_components_percapita": {
+    "crop": 0.0036524383184956617,
+    "grazing": 0.004416128446739452,
+    "forest": 0.00047097185439691974,
+    "fishing": 0.006073909184587878,
+    "carbon": 0.0004644231744947355
+   },
+   "efc_components_percapita": {
+    "crop": 0.14542137225000465,
+    "grazing": 0.12925694350155714,
+    "forest": 0.20004700843096088,
+    "fishing": 0.024599197064956557,
+    "built": 0.039323465054889144,
+    "carbon": 0.22550920917043862
+   },
+   "biocap_components_percapita": {
+    "crop": 0.1328757594510657,
+    "grazing": 0.13964942695477808,
+    "forest": 0.43509872184975196,
+    "fishing": 0.08990275310390562,
+    "built": 0.039323465054889144
+   },
+   "area_ha": {
+    "crop": 92354090,
+    "grazing": 256499910,
+    "forest": 191645528,
+    "fishing": 135227000,
+    "built": 27331417
+   },
+   "eqf_times_yf": {
+    "crop": 1.0066788595935492,
+    "grazing": 0.3809370927264653,
+    "forest": 1.5885117809793088,
+    "fishing": 0.4651691452150828,
+    "built": 1.0066788706930196
+   },
+   "efp_total_gha": 523651023,
+   "biocap_total_gha": 585529806
+  },
+  "1964": {
+   "flag": "+++",
+   "pop": 720867000,
+   "efp_percapita": 0.76,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.77,
+   "biocap_percapita": 0.82,
+   "efp_components_percapita": {
+    "crop": 0.1373512686806304,
+    "grazing": 0.13696328032771649,
+    "forest": 0.19567270800300193,
+    "fishing": 0.025818225830839807,
+    "built": 0.04193429578549164,
+    "carbon": 0.22358831518157996
+   },
+   "efi_components_percapita": {
+    "crop": 0.016466270477078295,
+    "grazing": 0.003144037665755264,
+    "forest": 0.0027235329124512568,
+    "fishing": 0.003733361355145956,
+    "carbon": 0.0026783262377109785
+   },
+   "efe_components_percapita": {
+    "crop": 0.004032743904215341,
+    "grazing": 0.005516267217114947,
+    "forest": 0.000860928576283836,
+    "fishing": 0.006064491785585968,
+    "carbon": 0.000410337829308319
+   },
+   "efc_components_percapita": {
+    "crop": 0.14978479525349336,
+    "grazing": 0.1345910507763568,
+    "forest": 0.19753531095195093,
+    "fishing": 0.023487096787618244,
+    "built": 0.04193429578549164,
+    "carbon": 0.22585630358998263
+   },
+   "biocap_components_percapita": {
+    "crop": 0.1373512686806304,
+    "grazing": 0.13696328032771649,
+    "forest": 0.4192724968683544,
+    "fishing": 0.08716221300184361,
+    "built": 0.04193429578549164
+   },
+   "area_ha": {
+    "crop": 92230142,
+    "grazing": 259475858,
+    "forest": 190279487,
+    "fishing": 135227000,
+    "built": 28158503
+   },
+   "eqf_times_yf": {
+    "crop": 1.0735318720424392,
+    "grazing": 0.3805067252152607,
+    "forest": 1.5883987904592154,
+    "fishing": 0.4646436214661273,
+    "built": 1.0735318564342713
+   },
+   "efp_total_gha": 548816300,
+   "biocap_total_gha": 593045426
+  },
+  "1965": {
+   "flag": "+++",
+   "pop": 740662000,
+   "efp_percapita": 0.77,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.78,
+   "biocap_percapita": 0.82,
+   "efp_components_percapita": {
+    "crop": 0.1445208232635129,
+    "grazing": 0.1351500981554339,
+    "forest": 0.19253730851589523,
+    "fishing": 0.02625053803219282,
+    "built": 0.04541618714069306,
+    "carbon": 0.22552839621851803
+   },
+   "efi_components_percapita": {
+    "crop": 0.0163404184364798,
+    "grazing": 0.002978150627411694,
+    "forest": 0.0035100504683647873,
+    "fishing": 0.003964096983509347,
+    "carbon": 0.0025986131325759928
+   },
+   "efe_components_percapita": {
+    "crop": 0.004209671888121707,
+    "grazing": 0.00526949809764778,
+    "forest": 0.0007884473619545757,
+    "fishing": 0.00623677061871677,
+    "carbon": 0.0003836459815678407
+   },
+   "efc_components_percapita": {
+    "crop": 0.15665156846172748,
+    "grazing": 0.13285874933505432,
+    "forest": 0.19525891162230546,
+    "fishing": 0.02397786574712892,
+    "built": 0.04541618714069306,
+    "carbon": 0.2277433647196697
+   },
+   "biocap_components_percapita": {
+    "crop": 0.1445208232635129,
+    "grazing": 0.1351500981554339,
+    "forest": 0.40535078753871534,
+    "fishing": 0.08471221690865739,
+    "built": 0.04541618714069306
+   },
+   "area_ha": {
+    "crop": 92063146,
+    "grazing": 263445854,
+    "forest": 188913447,
+    "fishing": 135227000,
+    "built": 28931174
+   },
+   "eqf_times_yf": {
+    "crop": 1.1626919853466664,
+    "grazing": 0.3799662833183171,
+    "forest": 1.5892353337875413,
+    "fishing": 0.46398367189984246,
+    "built": 1.1626919806296143
+   },
+   "efp_total_gha": 569867825,
+   "biocap_total_gha": 603750712
+  },
+  "1966": {
+   "flag": "+++",
+   "pop": 760218000,
+   "efp_percapita": 0.8,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.81,
+   "biocap_percapita": 0.81,
+   "efp_components_percapita": {
+    "crop": 0.14900029070608695,
+    "grazing": 0.13328396986127664,
+    "forest": 0.189664930322618,
+    "fishing": 0.026485629122172852,
+    "built": 0.04823827770455317,
+    "carbon": 0.25197573196109535
+   },
+   "efi_components_percapita": {
+    "crop": 0.015203219339715713,
+    "grazing": 0.0031712364085038766,
+    "forest": 0.0035025768924177012,
+    "fishing": 0.003949576305743879,
+    "carbon": 0.002886210271264295
+   },
+   "efe_components_percapita": {
+    "crop": 0.004670270895979837,
+    "grazing": 0.004933024474558613,
+    "forest": 0.0009020570415328235,
+    "fishing": 0.006474128473674657,
+    "carbon": 0.0004508075315238524
+   },
+   "efc_components_percapita": {
+    "crop": 0.15953323914982281,
+    "grazing": 0.13152218047980974,
+    "forest": 0.19226545017350286,
+    "fishing": 0.023961076954242072,
+    "built": 0.04823827770455317,
+    "carbon": 0.2544111347008358
+   },
+   "biocap_components_percapita": {
+    "crop": 0.14900029070608695,
+    "grazing": 0.13328396986127664,
+    "forest": 0.3926580836023351,
+    "fishing": 0.08231012420121597,
+    "built": 0.04823827770455317
+   },
+   "area_ha": {
+    "crop": 91721659,
+    "grazing": 267390341,
+    "forest": 187547407,
+    "fishing": 135227000,
+    "built": 29694538
+   },
+   "eqf_times_yf": {
+    "crop": 1.2349613410285132,
+    "grazing": 0.3789399146620633,
+    "forest": 1.5916282063019938,
+    "fishing": 0.46273035710324123,
+    "built": 1.2349613588869441
+   },
+   "efp_total_gha": 607147216,
+   "biocap_total_gha": 612348564
+  },
+  "1967": {
+   "flag": "+++",
+   "pop": 778662000,
+   "efp_percapita": 0.83,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.84,
+   "biocap_percapita": 0.79,
+   "efp_components_percapita": {
+    "crop": 0.1479260166798945,
+    "grazing": 0.1319135863827951,
+    "forest": 0.18737641235863572,
+    "fishing": 0.02671170803249677,
+    "built": 0.049233252682165045,
+    "carbon": 0.2841488797449985
+   },
+   "efi_components_percapita": {
+    "crop": 0.012881943641785524,
+    "grazing": 0.0034534175290434105,
+    "forest": 0.0033980096627291433,
+    "fishing": 0.0040933601485625346,
+    "carbon": 0.0029719428969180468
+   },
+   "efe_components_percapita": {
+    "crop": 0.004477585910189531,
+    "grazing": 0.0035230369531324248,
+    "forest": 0.0008481741757013954,
+    "fishing": 0.006682834143697779,
+    "carbon": 0.0004762425802209431
+   },
+   "efc_components_percapita": {
+    "crop": 0.15633037569574476,
+    "grazing": 0.1318439669587061,
+    "forest": 0.18992624784566345,
+    "fishing": 0.024122234037361526,
+    "built": 0.049233252682165045,
+    "carbon": 0.2866445800616956
+   },
+   "biocap_components_percapita": {
+    "crop": 0.1479260166798945,
+    "grazing": 0.1319135863827951,
+    "forest": 0.38057151113063176,
+    "fishing": 0.08028064808607586,
+    "built": 0.049233252682165045
+   },
+   "area_ha": {
+    "crop": 91383816,
+    "grazing": 271331184,
+    "forest": 186181366,
+    "fishing": 135227000,
+    "built": 30414680
+   },
+   "eqf_times_yf": {
+    "crop": 1.2604460290868134,
+    "grazing": 0.3785635527982659,
+    "forest": 1.5916553861786575,
+    "fishing": 0.4622707743276121,
+    "built": 1.2604460411880052
+   },
+   "efp_total_gha": 644194748,
+   "biocap_total_gha": 615084591
+  },
+  "1968": {
+   "flag": "+++",
+   "pop": 798550000,
+   "efp_percapita": 0.82,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.83,
+   "biocap_percapita": 0.77,
+   "efp_components_percapita": {
+    "crop": 0.1428351449502223,
+    "grazing": 0.13015211320518438,
+    "forest": 0.1844259107131676,
+    "fishing": 0.028746560641162107,
+    "built": 0.04893719867259408,
+    "carbon": 0.28463574353515747
+   },
+   "efi_components_percapita": {
+    "crop": 0.012865538789055163,
+    "grazing": 0.003035088598084027,
+    "forest": 0.004756037818546115,
+    "fishing": 0.004213886419134682,
+    "carbon": 0.0031334769269300605
+   },
+   "efe_components_percapita": {
+    "crop": 0.004288072130736961,
+    "grazing": 0.0038806286394089287,
+    "forest": 0.000894607726504289,
+    "fishing": 0.006910451443240874,
+    "carbon": 0.00045504226410368793
+   },
+   "efc_components_percapita": {
+    "crop": 0.15141261160854047,
+    "grazing": 0.1293065731638595,
+    "forest": 0.18828734080520945,
+    "fishing": 0.026049995617055913,
+    "built": 0.04893719867259408,
+    "carbon": 0.2873141781979838
+   },
+   "biocap_components_percapita": {
+    "crop": 0.1428351449502223,
+    "grazing": 0.13015211320518438,
+    "forest": 0.36807886920042576,
+    "fishing": 0.07807467660133993,
+    "built": 0.04893719867259408
+   },
+   "area_ha": {
+    "crop": 91040973,
+    "grazing": 275272027,
+    "forest": 184841405,
+    "fishing": 135227000,
+    "built": 31191834
+   },
+   "eqf_times_yf": {
+    "crop": 1.2528535366158708,
+    "grazing": 0.3775645899537769,
+    "forest": 1.590170670905688,
+    "fishing": 0.46105092178337165,
+    "built": 1.2528535513493693
+   },
+   "efp_total_gha": 654597525,
+   "biocap_total_gha": 613348690
+  },
+  "1969": {
+   "flag": "+++",
+   "pop": 820315000,
+   "efp_percapita": 0.82,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.83,
+   "biocap_percapita": 0.75,
+   "efp_components_percapita": {
+    "crop": 0.13650486825183009,
+    "grazing": 0.12909152581630226,
+    "forest": 0.1810943771599934,
+    "fishing": 0.028406859560047053,
+    "built": 0.048218015030811336,
+    "carbon": 0.2921655937048573
+   },
+   "efi_components_percapita": {
+    "crop": 0.012264003462084687,
+    "grazing": 0.0036809067248556957,
+    "forest": 0.004388903043343106,
+    "fishing": 0.0042927911838744875,
+    "carbon": 0.003343194992167643
+   },
+   "efe_components_percapita": {
+    "crop": 0.003997407093616476,
+    "grazing": 0.0035411969792092063,
+    "forest": 0.0009893077659191897,
+    "fishing": 0.007147045951859957,
+    "carbon": 0.00048642533660849793
+   },
+   "efc_components_percapita": {
+    "crop": 0.1447714646202983,
+    "grazing": 0.12923123434290487,
+    "forest": 0.18449397243741733,
+    "fishing": 0.025552603573017682,
+    "built": 0.048218015030811336,
+    "carbon": 0.29502236457946035
+   },
+   "biocap_components_percapita": {
+    "crop": 0.13650486825183009,
+    "grazing": 0.12909152581630226,
+    "forest": 0.3552114468222573,
+    "fishing": 0.07607230271298221,
+    "built": 0.048218015030811336
+   },
+   "area_ha": {
+    "crop": 90712458,
+    "grazing": 280215542,
+    "forest": 183475364,
+    "fishing": 135227000,
+    "built": 32042628
+   },
+   "eqf_times_yf": {
+    "crop": 1.2344168978421906,
+    "grazing": 0.37790807120898384,
+    "forest": 1.5881438883533159,
+    "fishing": 0.46147034985616775,
+    "built": 1.234416883658856
+   },
+   "efp_total_gha": 668951493,
+   "biocap_total_gha": 611215195
+  },
+  "1970": {
+   "flag": "+++",
+   "pop": 842122000,
+   "efp_percapita": 0.87,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.89,
+   "biocap_percapita": 0.74,
+   "efp_components_percapita": {
+    "crop": 0.14610593833197566,
+    "grazing": 0.12792737394344286,
+    "forest": 0.17835455076580353,
+    "fishing": 0.027858668933954937,
+    "built": 0.05318778395529389,
+    "carbon": 0.3376512761808859
+   },
+   "efi_components_percapita": {
+    "crop": 0.014518057953598172,
+    "grazing": 0.004021540821876165,
+    "forest": 0.004975180555786453,
+    "fishing": 0.0039023098790911532,
+    "carbon": 0.003839981617865345
+   },
+   "efe_components_percapita": {
+    "crop": 0.0036511443710056262,
+    "grazing": 0.002706337086550405,
+    "forest": 0.0011299811666243133,
+    "fishing": 0.007196473907581087,
+    "carbon": 0.0005214731357214275
+   },
+   "efc_components_percapita": {
+    "crop": 0.1569728519145682,
+    "grazing": 0.12924257767876862,
+    "forest": 0.18219974896748928,
+    "fishing": 0.024564504905465002,
+    "built": 0.05318778395529389,
+    "carbon": 0.3409697846630298
+   },
+   "biocap_components_percapita": {
+    "crop": 0.14610593833197566,
+    "grazing": 0.12792737394344286,
+    "forest": 0.34314805455741565,
+    "fishing": 0.07408033159090963,
+    "built": 0.05318778395529389
+   },
+   "area_ha": {
+    "crop": 90362587,
+    "grazing": 285155413,
+    "forest": 182109324,
+    "fishing": 135227000,
+    "built": 32895212
+   },
+   "eqf_times_yf": {
+    "crop": 1.3616146801994502,
+    "grazing": 0.3777955847536375,
+    "forest": 1.586807965966641,
+    "fishing": 0.46133299562957103,
+    "built": 1.3616146629485166
+   },
+   "efp_total_gha": 733560342,
+   "biocap_total_gha": 626917288
+  },
+  "1971": {
+   "flag": "+++",
+   "pop": 863444000,
+   "efp_percapita": 0.87,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.88,
+   "biocap_percapita": 0.73,
+   "efp_components_percapita": {
+    "crop": 0.1444307505756019,
+    "grazing": 0.1265009149406331,
+    "forest": 0.17722720523855628,
+    "fishing": 0.027293733004109127,
+    "built": 0.0540899004451939,
+    "carbon": 0.3391629127077147
+   },
+   "efi_components_percapita": {
+    "crop": 0.011298568291632114,
+    "grazing": 0.0037369186652521764,
+    "forest": 0.006312027184160177,
+    "fishing": 0.003795218914023376,
+    "carbon": 0.0042563293045061405
+   },
+   "efe_components_percapita": {
+    "crop": 0.003735842741393767,
+    "grazing": 0.0025799959233024955,
+    "forest": 0.0015190840401925314,
+    "fishing": 0.00679959904753522,
+    "carbon": 0.0004748043880089502
+   },
+   "efc_components_percapita": {
+    "crop": 0.15199347612584024,
+    "grazing": 0.12765783768258276,
+    "forest": 0.18202014838252395,
+    "fishing": 0.024289352870597282,
+    "built": 0.0540899004451939,
+    "carbon": 0.3429444376242119
+   },
+   "biocap_components_percapita": {
+    "crop": 0.1444307505756019,
+    "grazing": 0.1265009149406331,
+    "forest": 0.332863747967442,
+    "fishing": 0.0720050194338023,
+    "built": 0.0540899004451939
+   },
+   "area_ha": {
+    "crop": 90062185,
+    "grazing": 290102815,
+    "forest": 180743284,
+    "fishing": 135227000,
+    "built": 33728652
+   },
+   "eqf_times_yf": {
+    "crop": 1.384686203205041,
+    "grazing": 0.37650946613530795,
+    "forest": 1.5901515101385455,
+    "fishing": 0.45976248826048055,
+    "built": 1.384686230567412
+   },
+   "efp_total_gha": 750078480,
+   "biocap_total_gha": 630219429
+  },
+  "1972": {
+   "flag": "+++",
+   "pop": 883519000,
+   "efp_percapita": 0.86,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.87,
+   "biocap_percapita": 0.71,
+   "efp_components_percapita": {
+    "crop": 0.13481490720629663,
+    "grazing": 0.12559573365145515,
+    "forest": 0.1771719759280785,
+    "fishing": 0.03127504558475822,
+    "built": 0.051851485932956735,
+    "carbon": 0.3358996478853313
+   },
+   "efi_components_percapita": {
+    "crop": 0.014247134470226446,
+    "grazing": 0.004345396080899223,
+    "forest": 0.006469210056603197,
+    "fishing": 0.004295758212330465,
+    "carbon": 0.0039953572022786155
+   },
+   "efe_components_percapita": {
+    "crop": 0.0036754987725221527,
+    "grazing": 0.0025255687766759967,
+    "forest": 0.0016953127210620259,
+    "fishing": 0.007355361910722916,
+    "carbon": 0.0005101339077031733
+   },
+   "efc_components_percapita": {
+    "crop": 0.14538654290400094,
+    "grazing": 0.12741556208751595,
+    "forest": 0.1819458732636197,
+    "fishing": 0.02821544188636577,
+    "built": 0.051851485932956735,
+    "carbon": 0.33938487117990673
+   },
+   "biocap_components_percapita": {
+    "crop": 0.13481490720629663,
+    "grazing": 0.12559573365145515,
+    "forest": 0.32278890097439894,
+    "fishing": 0.0702919427878744,
+    "built": 0.051851485932956735
+   },
+   "area_ha": {
+    "crop": 89734548,
+    "grazing": 295046452,
+    "forest": 179377243,
+    "fishing": 135227000,
+    "built": 34513021
+   },
+   "eqf_times_yf": {
+    "crop": 1.3273765194649445,
+    "grazing": 0.3760974458354103,
+    "forest": 1.5898902348499135,
+    "fishing": 0.45925937127940425,
+    "built": 1.327376499437705
+   },
+   "efp_total_gha": 756830148,
+   "biocap_total_gha": 623183916
+  },
+  "1973": {
+   "flag": "+++",
+   "pop": 902823000,
+   "efp_percapita": 0.89,
+   "efi_percapita": 0.04,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.91,
+   "biocap_percapita": 0.71,
+   "efp_components_percapita": {
+    "crop": 0.14253400389666634,
+    "grazing": 0.1254472637493728,
+    "forest": 0.17589660210251623,
+    "fishing": 0.0336955560503,
+    "built": 0.0562286007334771,
+    "carbon": 0.35767184708409067
+   },
+   "efi_components_percapita": {
+    "crop": 0.017602548893858486,
+    "grazing": 0.0041814032207863555,
+    "forest": 0.006719754591985361,
+    "fishing": 0.0045296442381286255,
+    "carbon": 0.004701952652956338
+   },
+   "efe_components_percapita": {
+    "crop": 0.004377888024562954,
+    "grazing": 0.0026805708317134145,
+    "forest": 0.0015079212647440307,
+    "fishing": 0.007955076465708118,
+    "carbon": 0.0007218657477711578
+   },
+   "efc_components_percapita": {
+    "crop": 0.15575866476596187,
+    "grazing": 0.12694809613844574,
+    "forest": 0.18110843542975755,
+    "fishing": 0.030270123822720513,
+    "built": 0.0562286007334771,
+    "carbon": 0.36165193398927586
+   },
+   "biocap_components_percapita": {
+    "crop": 0.14253400389666634,
+    "grazing": 0.1254472637493728,
+    "forest": 0.3136418345567182,
+    "fishing": 0.06882268728200323,
+    "built": 0.0562286007334771
+   },
+   "area_ha": {
+    "crop": 89399005,
+    "grazing": 300988995,
+    "forest": 178011203,
+    "fishing": 135227000,
+    "built": 35267240
+   },
+   "eqf_times_yf": {
+    "crop": 1.4394229219888968,
+    "grazing": 0.37628178066776163,
+    "forest": 1.5907036030760378,
+    "fishing": 0.45948445946445604,
+    "built": 1.4394229318767218
+   },
+   "efp_total_gha": 804843117,
+   "biocap_total_gha": 638001892
+  },
+  "1974": {
+   "flag": "+++",
+   "pop": 920942000,
+   "efp_percapita": 0.9,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.92,
+   "biocap_percapita": 0.7,
+   "efp_components_percapita": {
+    "crop": 0.14463646244823236,
+    "grazing": 0.1251056678922234,
+    "forest": 0.17968866226103272,
+    "fishing": 0.03205139085849055,
+    "built": 0.05783261378023806,
+    "carbon": 0.3642259968597371
+   },
+   "efi_components_percapita": {
+    "crop": 0.01594993278621238,
+    "grazing": 0.003603003229302171,
+    "forest": 0.006368015575356537,
+    "fishing": 0.004441281861398438,
+    "carbon": 0.004260924140716788
+   },
+   "efe_components_percapita": {
+    "crop": 0.004071455097063659,
+    "grazing": 0.0024539048061658604,
+    "forest": 0.001158464919614916,
+    "fishing": 0.007427507921237168,
+    "carbon": 0.0007180115577311057
+   },
+   "efc_components_percapita": {
+    "crop": 0.1565149412232258,
+    "grazing": 0.1262547663153597,
+    "forest": 0.18489821183092964,
+    "fishing": 0.029065164798651816,
+    "built": 0.05783261378023806,
+    "carbon": 0.3677689083568781
+   },
+   "biocap_components_percapita": {
+    "crop": 0.14463646244823236,
+    "grazing": 0.1251056678922234,
+    "forest": 0.30515956705199676,
+    "fishing": 0.06727889269899733,
+    "built": 0.05783261378023806
+   },
+   "area_ha": {
+    "crop": 89971858,
+    "grazing": 307057142,
+    "forest": 176647646,
+    "fishing": 135227000,
+    "built": 35975076
+   },
+   "eqf_times_yf": {
+    "crop": 1.480482852760471,
+    "grazing": 0.3752235276129809,
+    "forest": 1.5909312598482066,
+    "fishing": 0.45819221013554984,
+    "built": 1.4804828487367199
+   },
+   "efp_total_gha": 832108666,
+   "biocap_total_gha": 644671560
+  },
+  "1975": {
+   "flag": "+++",
+   "pop": 937144000,
+   "efp_percapita": 0.97,
+   "efi_percapita": 0.03,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.98,
+   "biocap_percapita": 0.69,
+   "efp_components_percapita": {
+    "crop": 0.14367715847297746,
+    "grazing": 0.12498251816156322,
+    "forest": 0.19056497507320114,
+    "fishing": 0.029044138360806878,
+    "built": 0.05925880761121023,
+    "carbon": 0.41880890236719226
+   },
+   "efi_components_percapita": {
+    "crop": 0.012826561339559343,
+    "grazing": 0.0038805082249899693,
+    "forest": 0.006173541099340122,
+    "fishing": 0.0043374305336213006,
+    "carbon": 0.004315054036519468
+   },
+   "efe_components_percapita": {
+    "crop": 0.0035779528012770717,
+    "grazing": 0.0029213845470920157,
+    "forest": 0.0013311326754479567,
+    "fishing": 0.006717517265222847,
+    "carbon": 0.000601778381977583
+   },
+   "efc_components_percapita": {
+    "crop": 0.15292576594418789,
+    "grazing": 0.12594164183946116,
+    "forest": 0.1954073834970933,
+    "fishing": 0.02666405056213346,
+    "built": 0.05925880761121023,
+    "carbon": 0.42252217695466227
+   },
+   "biocap_components_percapita": {
+    "crop": 0.14367715847297746,
+    "grazing": 0.12498251816156322,
+    "forest": 0.2978148662318704,
+    "fishing": 0.06596255004567067,
+    "built": 0.05925880761121023
+   },
+   "area_ha": {
+    "crop": 88758666,
+    "grazing": 312878334,
+    "forest": 175281606,
+    "fishing": 135228000,
+    "built": 36607996
+   },
+   "eqf_times_yf": {
+    "crop": 1.516992008419775,
+    "grazing": 0.3743519581640319,
+    "forest": 1.5922687004590772,
+    "fishing": 0.4571272813322685,
+    "built": 1.5169919708251716
+   },
+   "efp_total_gha": 905596453,
+   "biocap_total_gha": 648218663
+  },
+  "1976": {
+   "flag": "+++",
+   "pop": 951816000,
+   "efp_percapita": 0.97,
+   "efi_percapita": 0.04,
+   "efe_percapita": 0.02,
+   "efc_percapita": 0.99,
+   "biocap_percapita": 0.68,
+   "efp_components_percapita": {
+    "crop": 0.1434876152533683,
+    "grazing": 0.12524021029274565,
+    "forest": 0.19349311001285963,
+    "fishing": 0.027289496079074108,
+    "built": 0.06016165204199131,
+    "carbon": 0.4236817998436673
+   },
+   "efi_components_percapita": {
+    "crop": 0.012035481647713423,
+    "grazing": 0.004504940030426049,
+    "forest": 0.007642770241307144,
+    "fishing": 0.00419812232616388,
+    "carbon": 0.0110212141842541
+   },
+   "efe_components_percapita": {
+    "crop": 0.0032821816401489364,
+    "grazing": 0.0033638455331702764,
+    "forest": 0.0013700379064861276,
+    "fishing": 0.006363724711498861,
+    "carbon": 0.006105646469485699
+   },
+   "efc_components_percapita": {
+    "crop": 0.152240916311556,
+    "grazing": 0.12638130479000143,
+    "forest": 0.19976584339830386,
+    "fishing": 0.025123894744362357,
+    "built": 0.06016165204199131,
+    "carbon": 0.42859736755843564
+   },
+   "biocap_components_percapita": {
+    "crop": 0.1434876152533683,
+    "grazing": 0.12524021029274565,
+    "forest": 0.2905586941173504,
+    "fishing": 0.06485938353631374,
+    "built": 0.06016165204199131
+   },
+   "area_ha": {
+    "crop": 88677310,
+    "grazing": 318856023,
+    "forest": 173915566,
+    "fishing": 135228000,
+    "built": 37180724
+   },
+   "eqf_times_yf": {
+    "crop": 1.5401212328159255,
+    "grazing": 0.3738541140870969,
+    "forest": 1.5901878156208282,
+    "fishing": 0.4565193525009613,
+    "built": 1.5401212466976169
+   },
+   "efp_total_gha": 926453801,
+   "biocap_total_gha": 651334881
+  },
+  "1977": {
+   "flag": "+++",
+   "pop": 965448000,
+   "efp_percapita": 1.01,
+   "efi_percapita": 0.05,
+   "efe_percapita": 0.02,
+   "efc_percapita": 1.04,
+   "biocap_percapita": 0.67,
+   "efp_components_percapita": {
+    "crop": 0.1377329374549432,
+    "grazing": 0.12549906053977014,
+    "forest": 0.19162177766176947,
+    "fishing": 0.02708228615109255,
+    "built": 0.0586289049228959,
+    "carbon": 0.4691815167673453
+   },
+   "efi_components_percapita": {
+    "crop": 0.017237527034081587,
+    "grazing": 0.004361075894299848,
+    "forest": 0.00856536965222363,
+    "fishing": 0.004681032018296169,
+    "carbon": 0.012563414083409982
+   },
+   "efe_components_percapita": {
+    "crop": 0.0028762346599713294,
+    "grazing": 0.0029913667022977933,
+    "forest": 0.0013368985175794036,
+    "fishing": 0.0065182619882168695,
+    "carbon": 0.0069761343956380876
+   },
+   "efc_components_percapita": {
+    "crop": 0.15209422982905346,
+    "grazing": 0.1268687697317722,
+    "forest": 0.1988502487964137,
+    "fishing": 0.025245057216960416,
+    "built": 0.0586289049228959,
+    "carbon": 0.4747687974909058
+   },
+   "biocap_components_percapita": {
+    "crop": 0.1377329374549432,
+    "grazing": 0.12549906053977014,
+    "forest": 0.2832980813052593,
+    "fishing": 0.06379781407180915,
+    "built": 0.0586289049228959
+   },
+   "area_ha": {
+    "crop": 88595076,
+    "grazing": 324833591,
+    "forest": 172103699,
+    "fishing": 135229000,
+    "built": 37712347
+   },
+   "eqf_times_yf": {
+    "crop": 1.5009185047710778,
+    "grazing": 0.3729996538442972,
+    "forest": 1.589213756527104,
+    "fishing": 0.455475319642976,
+    "built": 1.500918492291132
+   },
+   "efp_total_gha": 974857723,
+   "biocap_total_gha": 645843003
+  },
+  "1978": {
+   "flag": "+++",
+   "pop": 978526000,
+   "efp_percapita": 1.09,
+   "efi_percapita": 0.06,
+   "efe_percapita": 0.02,
+   "efc_percapita": 1.12,
+   "biocap_percapita": 0.68,
+   "efp_components_percapita": {
+    "crop": 0.15070532413037568,
+    "grazing": 0.12446556657666735,
+    "forest": 0.18727402031218385,
+    "fishing": 0.02598634783337387,
+    "built": 0.065083315108643,
+    "carbon": 0.5321932467813835
+   },
+   "efi_components_percapita": {
+    "crop": 0.020387431708508513,
+    "grazing": 0.004990856655827234,
+    "forest": 0.010208799766178927,
+    "fishing": 0.0047972767202915404,
+    "carbon": 0.01638523861399697
+   },
+   "efe_components_percapita": {
+    "crop": 0.0032173881940796667,
+    "grazing": 0.003080862440037362,
+    "forest": 0.0015601312586482118,
+    "fishing": 0.006628261282786559,
+    "carbon": 0.007818532159595146
+   },
+   "efc_components_percapita": {
+    "crop": 0.1678753666228593,
+    "grazing": 0.1263755618144025,
+    "forest": 0.1959226898416598,
+    "fishing": 0.0241553622489336,
+    "built": 0.065083315108643,
+    "carbon": 0.5407599542577305
+   },
+   "biocap_components_percapita": {
+    "crop": 0.15070532413037568,
+    "grazing": 0.12604767068018632,
+    "forest": 0.27655680584879705,
+    "fishing": 0.0629039371462792,
+    "built": 0.065083315108643
+   },
+   "area_ha": {
+    "crop": 88506298,
+    "grazing": 330889702,
+    "forest": 170737659,
+    "fishing": 135229000,
+    "built": 38222162
+   },
+   "eqf_times_yf": {
+    "crop": 1.6661986924365542,
+    "grazing": 0.3727553993203451,
+    "forest": 1.584993179507047,
+    "fishing": 0.45517705521744595,
+    "built": 1.6661986833711813
+   },
+   "efp_total_gha": 1062393330,
+   "biocap_total_gha": 666666879
+  },
+  "1979": {
+   "flag": "+++",
+   "pop": 992123000,
+   "efp_percapita": 1.11,
+   "efi_percapita": 0.07,
+   "efe_percapita": 0.03,
+   "efc_percapita": 1.15,
+   "biocap_percapita": 0.69,
+   "efp_components_percapita": {
+    "crop": 0.15886119563804085,
+    "grazing": 0.12263604210365045,
+    "forest": 0.18675938467306977,
+    "fishing": 0.029129059602488804,
+    "built": 0.06957959345766604,
+    "carbon": 0.5469321223275743
+   },
+   "efi_components_percapita": {
+    "crop": 0.023206242572745516,
+    "grazing": 0.006619494760226303,
+    "forest": 0.010313235354890472,
+    "fishing": 0.005511601888072346,
+    "carbon": 0.02049774372734026
+   },
+   "efe_components_percapita": {
+    "crop": 0.003305089187530175,
+    "grazing": 0.0032354929781891963,
+    "forest": 0.0013290983073671308,
+    "fishing": 0.00830609208737223,
+    "carbon": 0.010572456237785032
+   },
+   "efc_components_percapita": {
+    "crop": 0.1787623490232562,
+    "grazing": 0.12602004388568755,
+    "forest": 0.19574352172059312,
+    "fishing": 0.02633456839524938,
+    "built": 0.06957959345766604,
+    "carbon": 0.5568574098171295
+   },
+   "biocap_components_percapita": {
+    "crop": 0.15886119563804085,
+    "grazing": 0.12607141050051254,
+    "forest": 0.2703350632935634,
+    "fishing": 0.0620543894255047,
+    "built": 0.06957959345766604
+   },
+   "area_ha": {
+    "crop": 88477622,
+    "grazing": 335482878,
+    "forest": 169371619,
+    "fishing": 135229000,
+    "built": 38752302
+   },
+   "eqf_times_yf": {
+    "crop": 1.7813526453050468,
+    "grazing": 0.372830788699744,
+    "forest": 1.583533508054853,
+    "fishing": 0.45526911387350344,
+    "built": 1.7813526277742158
+   },
+   "efp_total_gha": 1105123229,
+   "biocap_total_gha": 681490929
+  },
+  "1980": {
+   "flag": "+++",
+   "pop": 1006460000,
+   "efp_percapita": 1.03,
+   "efi_percapita": 0.07,
+   "efe_percapita": 0.03,
+   "efc_percapita": 1.07,
+   "biocap_percapita": 0.67,
+   "efp_components_percapita": {
+    "crop": 0.15018033205492518,
+    "grazing": 0.1264744043479125,
+    "forest": 0.1824214305585915,
+    "fishing": 0.029256922282057906,
+    "built": 0.06675259324762037,
+    "carbon": 0.4701012499254814
+   },
+   "efi_components_percapita": {
+    "crop": 0.02575489040796455,
+    "grazing": 0.007043947101722871,
+    "forest": 0.01136678953957435,
+    "fishing": 0.004996200544482642,
+    "carbon": 0.01902239631977426
+   },
+   "efe_components_percapita": {
+    "crop": 0.0033817399598593087,
+    "grazing": 0.003876725354211792,
+    "forest": 0.0014004461180772212,
+    "fishing": 0.007774209605945591,
+    "carbon": 0.00903812471434533
+   },
+   "efc_components_percapita": {
+    "crop": 0.1725534834966119,
+    "grazing": 0.12964162609542357,
+    "forest": 0.1923877749736701,
+    "fishing": 0.026478913220594955,
+    "built": 0.06675259324762037,
+    "carbon": 0.48008552252449177
+   },
+   "biocap_components_percapita": {
+    "crop": 0.15018033205492518,
+    "grazing": 0.1264744043479125,
+    "forest": 0.26242541680742404,
+    "fishing": 0.06141181269002245,
+    "built": 0.06675259324762037
+   },
+   "area_ha": {
+    "crop": 88443218,
+    "grazing": 340076782,
+    "forest": 168005578,
+    "fishing": 135229000,
+    "built": 39311500
+   },
+   "eqf_times_yf": {
+    "crop": 1.709011729989291,
+    "grazing": 0.37430202747566577,
+    "forest": 1.5720947372354506,
+    "fishing": 0.4570656663881268,
+    "built": 1.7090117395673021
+   },
+   "efp_total_gha": 1031809641,
+   "biocap_total_gha": 671554959
+  },
+  "1981": {
+   "flag": "+++",
+   "pop": 1021450000,
+   "efp_percapita": 1.03,
+   "efi_percapita": 0.07,
+   "efe_percapita": 0.03,
+   "efc_percapita": 1.07,
+   "biocap_percapita": 0.67,
+   "efp_components_percapita": {
+    "crop": 0.1584136364971364,
+    "grazing": 0.12469304518087033,
+    "forest": 0.17751083949287777,
+    "fishing": 0.029437161877722846,
+    "built": 0.07243104508297028,
+    "carbon": 0.4631209829164423
+   },
+   "efi_components_percapita": {
+    "crop": 0.026477260756767342,
+    "grazing": 0.008668092417641588,
+    "forest": 0.01199921679964756,
+    "fishing": 0.004845303245386461,
+    "carbon": 0.01982699691614861
+   },
+   "efe_components_percapita": {
+    "crop": 0.003200977042439669,
+    "grazing": 0.004037067893680552,
+    "forest": 0.0015005619462528758,
+    "fishing": 0.008039433158744922,
+    "carbon": 0.00903576582309462
+   },
+   "efc_components_percapita": {
+    "crop": 0.1816899202114641,
+    "grazing": 0.12932406970483137,
+    "forest": 0.18800949434627245,
+    "fishing": 0.026243031964364383,
+    "built": 0.07243104508297028,
+    "carbon": 0.4739122140094963
+   },
+   "biocap_components_percapita": {
+    "crop": 0.1584136364971364,
+    "grazing": 0.1259139448822752,
+    "forest": 0.2563518194723188,
+    "fishing": 0.06030923099515395,
+    "built": 0.07243104508297028
+   },
+   "area_ha": {
+    "crop": 89058455,
+    "grazing": 344759545,
+    "forest": 166639538,
+    "fishing": 135229000,
+    "built": 40719960
+   },
+   "eqf_times_yf": {
+    "crop": 1.8169146208521134,
+    "grazing": 0.37305652842766107,
+    "forest": 1.571359169274701,
+    "fishing": 0.455544772201229,
+    "built": 1.8169146285998317
+   },
+   "efp_total_gha": 1047605974,
+   "biocap_total_gha": 687864529
+  },
+  "1982": {
+   "flag": "+++",
+   "pop": 1037720000,
+   "efp_percapita": 1.04,
+   "efi_percapita": 0.07,
+   "efe_percapita": 0.03,
+   "efc_percapita": 1.09,
+   "biocap_percapita": 0.69,
+   "efp_components_percapita": {
+    "crop": 0.17746902439964538,
+    "grazing": 0.11935219037890761,
+    "forest": 0.17534407643680378,
+    "fishing": 0.0298155090005011,
+    "built": 0.08000171433527349,
+    "carbon": 0.459869221948117
+   },
+   "efi_components_percapita": {
+    "crop": 0.027341188374513357,
+    "grazing": 0.010825210075935706,
+    "forest": 0.011689903827622094,
+    "fishing": 0.005584461126315384,
+    "carbon": 0.019052085340939752
+   },
+   "efe_components_percapita": {
+    "crop": 0.003690482981921906,
+    "grazing": 0.003734169140037775,
+    "forest": 0.0014978404579269937,
+    "fishing": 0.007892591450487608,
+    "carbon": 0.008336547430906217
+   },
+   "efc_components_percapita": {
+    "crop": 0.2011197307558879,
+    "grazing": 0.12644323131480553,
+    "forest": 0.18553613884284778,
+    "fishing": 0.027507378676328874,
+    "built": 0.08000171433527349,
+    "carbon": 0.47058475985815057
+   },
+   "biocap_components_percapita": {
+    "crop": 0.17746902439964538,
+    "grazing": 0.12548085128936515,
+    "forest": 0.2502219519716301,
+    "fishing": 0.05920836834598928,
+    "built": 0.08000171433527349
+   },
+   "area_ha": {
+    "crop": 93454117,
+    "grazing": 349963883,
+    "forest": 165273498,
+    "fishing": 135230000,
+    "built": 42128420
+   },
+   "eqf_times_yf": {
+    "crop": 1.9706264626094536,
+    "grazing": 0.3720783638693368,
+    "forest": 1.5710947438167007,
+    "fishing": 0.4543496857206241,
+    "built": 1.9706264559648807
+   },
+   "efp_total_gha": 1081150384,
+   "biocap_total_gha": 718498555
+  },
+  "1983": {
+   "flag": "+++",
+   "pop": 1053590000,
+   "efp_percapita": 1.05,
+   "efi_percapita": 0.08,
+   "efe_percapita": 0.02,
+   "efc_percapita": 1.1,
+   "biocap_percapita": 0.71,
+   "efp_components_percapita": {
+    "crop": 0.19817717613113262,
+    "grazing": 0.11539479493920785,
+    "forest": 0.1730941504759916,
+    "fishing": 0.02768236031093689,
+    "built": 0.08752587249309504,
+    "carbon": 0.4496718230051538
+   },
+   "efi_components_percapita": {
+    "crop": 0.024724223844189864,
+    "grazing": 0.011164796552738731,
+    "forest": 0.015483458461071195,
+    "fishing": 0.0055828016590893995,
+    "carbon": 0.020753435397070967
+   },
+   "efe_components_percapita": {
+    "crop": 0.004704246433622187,
+    "grazing": 0.0034022076898983476,
+    "forest": 0.0014267153256959538,
+    "fishing": 0.007427986218548012,
+    "carbon": 0.008020387437238395
+   },
+   "efc_components_percapita": {
+    "crop": 0.21819715354170027,
+    "grazing": 0.12315738380204823,
+    "forest": 0.18715089361136686,
+    "fishing": 0.02583717575147828,
+    "built": 0.08752587249309504,
+    "carbon": 0.46240487001585057
+   },
+   "biocap_components_percapita": {
+    "crop": 0.19817717613113262,
+    "grazing": 0.12507953758103246,
+    "forest": 0.24408987746656668,
+    "fishing": 0.05814010953027269,
+    "built": 0.08752587249309504
+   },
+   "area_ha": {
+    "crop": 98576749,
+    "grazing": 355254251,
+    "forest": 163907457,
+    "fishing": 135230000,
+    "built": 43536880
+   },
+   "eqf_times_yf": {
+    "crop": 2.1181210895887834,
+    "grazing": 0.37095277432725215,
+    "forest": 1.568999109052128,
+    "fishing": 0.4529752126007543,
+    "built": 2.118121096412972
+   },
+   "efp_total_gha": 1107898537,
+   "biocap_total_gha": 751222916
+  },
+  "1984": {
+   "flag": "+++",
+   "pop": 1068750000,
+   "efp_percapita": 1.14,
+   "efi_percapita": 0.07,
+   "efe_percapita": 0.03,
+   "efc_percapita": 1.19,
+   "biocap_percapita": 0.74,
+   "efp_components_percapita": {
+    "crop": 0.22122226339181286,
+    "grazing": 0.11037142362573099,
+    "forest": 0.17401174736842107,
+    "fishing": 0.02877128514619883,
+    "built": 0.09490975064327485,
+    "carbon": 0.5137122722807017
+   },
+   "efi_components_percapita": {
+    "crop": 0.020489459649122806,
+    "grazing": 0.00894689403508772,
+    "forest": 0.01611595789473684,
+    "fishing": 0.005946451461988304,
+    "carbon": 0.022765219181286548
+   },
+   "efe_components_percapita": {
+    "crop": 0.0057326886549707605,
+    "grazing": 0.003338006081871345,
+    "forest": 0.0013465235087719298,
+    "fishing": 0.007120582923976608,
+    "carbon": 0.009071376842105263
+   },
+   "efc_components_percapita": {
+    "crop": 0.2359790343859649,
+    "grazing": 0.11598031157894736,
+    "forest": 0.18878118175438596,
+    "fishing": 0.027597153684210528,
+    "built": 0.09490975064327485,
+    "carbon": 0.5274061146198831
+   },
+   "biocap_components_percapita": {
+    "crop": 0.22122226339181286,
+    "grazing": 0.12478143719298246,
+    "forest": 0.2379557492397661,
+    "fishing": 0.05712961216374269,
+    "built": 0.09490975064327485
+   },
+   "area_ha": {
+    "crop": 104761732,
+    "grazing": 360676268,
+    "forest": 162541417,
+    "fishing": 135230000,
+    "built": 44945340
+   },
+   "eqf_times_yf": {
+    "crop": 2.2568478917473414,
+    "grazing": 0.3697503074973594,
+    "forest": 1.5646178782851388,
+    "fishing": 0.4515068623826074,
+    "built": 2.2568478956884075
+   },
+   "efp_total_gha": 1221579906,
+   "biocap_total_gha": 786598732
+  },
+  "1985": {
+   "flag": "+++",
+   "pop": 1085060000,
+   "efp_percapita": 1.17,
+   "efi_percapita": 0.08,
+   "efe_percapita": 0.04,
+   "efc_percapita": 1.21,
+   "biocap_percapita": 0.73,
+   "efp_components_percapita": {
+    "crop": 0.2238405525961698,
+    "grazing": 0.12094830792767221,
+    "forest": 0.1713238853150978,
+    "fishing": 0.029038533352994306,
+    "built": 0.09329312756898236,
+    "carbon": 0.5274930980775256
+   },
+   "efi_components_percapita": {
+    "crop": 0.017058542384752916,
+    "grazing": 0.012886087405304775,
+    "forest": 0.01744389250364035,
+    "fishing": 0.006688948998212081,
+    "carbon": 0.02862606031002894
+   },
+   "efe_components_percapita": {
+    "crop": 0.008547078502571286,
+    "grazing": 0.004315814793651964,
+    "forest": 0.0016545011335778667,
+    "fishing": 0.00711546089617164,
+    "carbon": 0.013529146775293531
+   },
+   "efc_components_percapita": {
+    "crop": 0.23235201647835144,
+    "grazing": 0.12951858053932502,
+    "forest": 0.18711327668516026,
+    "fishing": 0.028612022376642766,
+    "built": 0.09329312756898236,
+    "carbon": 0.5425900125338691
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2238405525961698,
+    "grazing": 0.12424071295596557,
+    "forest": 0.23204094151475493,
+    "fishing": 0.05605065249847935,
+    "built": 0.09329312756898236
+   },
+   "area_ha": {
+    "crop": 111217841,
+    "grazing": 366026159,
+    "forest": 161175376,
+    "fishing": 135230000,
+    "built": 46353800
+   },
+   "eqf_times_yf": {
+    "crop": 2.183826154294795,
+    "grazing": 0.368303261079217,
+    "forest": 1.5621390205412022,
+    "fishing": 0.4497398580196702,
+    "built": 2.183826158804672
+   },
+   "efp_total_gha": 1265112148,
+   "biocap_total_gha": 791514364
+  },
+  "1986": {
+   "flag": "+++",
+   "pop": 1102790000,
+   "efp_percapita": 1.19,
+   "efi_percapita": 0.09,
+   "efe_percapita": 0.04,
+   "efc_percapita": 1.24,
+   "biocap_percapita": 0.72,
+   "efp_components_percapita": {
+    "crop": 0.22266007308735117,
+    "grazing": 0.12363155813890224,
+    "forest": 0.16891681099756073,
+    "fishing": 0.02900104462318302,
+    "built": 0.09438756517560007,
+    "carbon": 0.5498217158298497
+   },
+   "efi_components_percapita": {
+    "crop": 0.020903210946780437,
+    "grazing": 0.016721315935037496,
+    "forest": 0.018009071536738634,
+    "fishing": 0.007518113149375674,
+    "carbon": 0.02963569673283218
+   },
+   "efe_components_percapita": {
+    "crop": 0.01120121600667398,
+    "grazing": 0.005723887594192911,
+    "forest": 0.0018616554375719765,
+    "fishing": 0.006877753697440129,
+    "carbon": 0.013213923775152113
+   },
+   "efc_components_percapita": {
+    "crop": 0.23236206802745762,
+    "grazing": 0.13462898647974683,
+    "forest": 0.1850642270967274,
+    "fishing": 0.029641403168327606,
+    "built": 0.09438756517560007,
+    "carbon": 0.5662434887875298
+   },
+   "biocap_components_percapita": {
+    "crop": 0.22266007308735117,
+    "grazing": 0.12363155813890224,
+    "forest": 0.22557675078664116,
+    "fishing": 0.05507528994640865,
+    "built": 0.09438756517560007
+   },
+   "area_ha": {
+    "crop": 112671074,
+    "grazing": 370681926,
+    "forest": 159810578,
+    "fishing": 135230000,
+    "built": 47762260
+   },
+   "eqf_times_yf": {
+    "crop": 2.1793286713500217,
+    "grazing": 0.36780764433602303,
+    "forest": 1.5566165150845022,
+    "fishing": 0.44913465207424386,
+    "built": 2.179328679170542
+   },
+   "efp_total_gha": 1310576333,
+   "biocap_total_gha": 795476875
+  },
+  "1987": {
+   "flag": "+++",
+   "pop": 1122030000,
+   "efp_percapita": 1.22,
+   "efi_percapita": 0.11,
+   "efe_percapita": 0.04,
+   "efc_percapita": 1.29,
+   "biocap_percapita": 0.72,
+   "efp_components_percapita": {
+    "crop": 0.2235470531090969,
+    "grazing": 0.12274798891295241,
+    "forest": 0.1658083518266,
+    "fishing": 0.029984174219940644,
+    "built": 0.09692550733937595,
+    "carbon": 0.578918391665107
+   },
+   "efi_components_percapita": {
+    "crop": 0.029881476431111467,
+    "grazing": 0.016265607871447287,
+    "forest": 0.020488805112162778,
+    "fishing": 0.009785297184567257,
+    "carbon": 0.03628473213728688
+   },
+   "efe_components_percapita": {
+    "crop": 0.010662991185618923,
+    "grazing": 0.006046205538176341,
+    "forest": 0.0024065292371861714,
+    "fishing": 0.007104550680463089,
+    "carbon": 0.016878561179291107
+   },
+   "efc_components_percapita": {
+    "crop": 0.24276553746334767,
+    "grazing": 0.13296739213746514,
+    "forest": 0.1838906277015766,
+    "fishing": 0.03266492072404481,
+    "built": 0.09692550733937595,
+    "carbon": 0.598324561731861
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2235470531090969,
+    "grazing": 0.12274798891295241,
+    "forest": 0.22005320267729025,
+    "fishing": 0.05401534896571393,
+    "built": 0.09692550733937595
+   },
+   "area_ha": {
+    "crop": 113406366,
+    "grazing": 375254634,
+    "forest": 158444538,
+    "fishing": 135230000,
+    "built": 49170720
+   },
+   "eqf_times_yf": {
+    "crop": 2.211749735460177,
+    "grazing": 0.3670225855225548,
+    "forest": 1.5583137046983595,
+    "fishing": 0.4481760112401094,
+    "built": 2.2117497364285086
+   },
+   "efp_total_gha": 1366555644,
+   "biocap_total_gha": 804819890
+  },
+  "1988": {
+   "flag": "+++",
+   "pop": 1141310000,
+   "efp_percapita": 1.26,
+   "efi_percapita": 0.12,
+   "efe_percapita": 0.05,
+   "efc_percapita": 1.33,
+   "biocap_percapita": 0.7,
+   "efp_components_percapita": {
+    "crop": 0.21644194741130807,
+    "grazing": 0.12184103705391174,
+    "forest": 0.16131462880374306,
+    "fishing": 0.03166790617798845,
+    "built": 0.09575072066309767,
+    "carbon": 0.633988339714889
+   },
+   "efi_components_percapita": {
+    "crop": 0.02868480255145403,
+    "grazing": 0.016698724272984553,
+    "forest": 0.021045285680489963,
+    "fishing": 0.011358309311230077,
+    "carbon": 0.04176509362048874
+   },
+   "efe_components_percapita": {
+    "crop": 0.010575540387799984,
+    "grazing": 0.006607546591197834,
+    "forest": 0.0028768932191954857,
+    "fishing": 0.008331972908324645,
+    "carbon": 0.020910725394502807
+   },
+   "efc_components_percapita": {
+    "crop": 0.23455120869877596,
+    "grazing": 0.13193221473569844,
+    "forest": 0.17948302126503754,
+    "fishing": 0.03469424258089388,
+    "built": 0.09575072066309767,
+    "carbon": 0.654842707940875
+   },
+   "biocap_components_percapita": {
+    "crop": 0.21644194741130807,
+    "grazing": 0.12184103705391174,
+    "forest": 0.21482467164924515,
+    "fishing": 0.052954203502992174,
+    "built": 0.09575072066309767
+   },
+   "area_ha": {
+    "crop": 114332886,
+    "grazing": 379946114,
+    "forest": 157140590,
+    "fishing": 135230000,
+    "built": 50579180
+   },
+   "eqf_times_yf": {
+    "crop": 2.1605975991894404,
+    "grazing": 0.3659950421285267,
+    "forest": 1.560268712240421,
+    "fishing": 0.44692126007542704,
+    "built": 2.160597601621853
+   },
+   "efp_total_gha": 1439197136,
+   "biocap_total_gha": 800985715
+  },
+  "1989": {
+   "flag": "+++",
+   "pop": 1160290000,
+   "efp_percapita": 1.27,
+   "efi_percapita": 0.12,
+   "efe_percapita": 0.05,
+   "efc_percapita": 1.34,
+   "biocap_percapita": 0.7,
+   "efp_components_percapita": {
+    "crop": 0.21530396107869584,
+    "grazing": 0.12120723353644347,
+    "forest": 0.15802685190771273,
+    "fishing": 0.03446676779081092,
+    "built": 0.0967639831421455,
+    "carbon": 0.6426445000818761
+   },
+   "efi_components_percapita": {
+    "crop": 0.03230730765584466,
+    "grazing": 0.012242606589731878,
+    "forest": 0.019206919821768694,
+    "fishing": 0.010923042515233261,
+    "carbon": 0.040382018288531316
+   },
+   "efe_components_percapita": {
+    "crop": 0.009799566487688424,
+    "grazing": 0.006588521835058477,
+    "forest": 0.0029070887450551156,
+    "fishing": 0.007213207043066819,
+    "carbon": 0.01905001594428979
+   },
+   "efc_components_percapita": {
+    "crop": 0.23781170224685208,
+    "grazing": 0.12686131829111688,
+    "forest": 0.1743266829844263,
+    "fishing": 0.038176604124830864,
+    "built": 0.0967639831421455,
+    "carbon": 0.6639765024261176
+   },
+   "biocap_components_percapita": {
+    "crop": 0.21530396107869584,
+    "grazing": 0.12120723353644347,
+    "forest": 0.21140845995397703,
+    "fishing": 0.05202597195528704,
+    "built": 0.0967639831421455
+   },
+   "area_ha": {
+    "crop": 115674701,
+    "grazing": 384713299,
+    "forest": 157140590,
+    "fishing": 135230000,
+    "built": 51987640
+   },
+   "eqf_times_yf": {
+    "crop": 2.1596341364219303,
+    "grazing": 0.36555934345279806,
+    "forest": 1.560991479031611,
+    "fishing": 0.44638922576351403,
+    "built": 2.1596341361138918
+   },
+   "efp_total_gha": 1471727265,
+   "biocap_total_gha": 808385193
+  },
+  "1990": {
+   "flag": "+++",
+   "pop": 1180090000,
+   "efp_percapita": 1.28,
+   "efi_percapita": 0.1,
+   "efe_percapita": 0.05,
+   "efc_percapita": 1.33,
+   "biocap_percapita": 0.72,
+   "efp_components_percapita": {
+    "crop": 0.2327177105136049,
+    "grazing": 0.12034798278097433,
+    "forest": 0.1518786185799388,
+    "fishing": 0.038739113965883955,
+    "built": 0.10613809200993145,
+    "carbon": 0.633921602589633
+   },
+   "efi_components_percapita": {
+    "crop": 0.028551023227042005,
+    "grazing": 0.00720666305112322,
+    "forest": 0.01734819039225822,
+    "fishing": 0.00970055673719801,
+    "carbon": 0.03581570388699167
+   },
+   "efe_components_percapita": {
+    "crop": 0.008816692794617359,
+    "grazing": 0.007706502893847079,
+    "forest": 0.004491751476582295,
+    "fishing": 0.007821950020761128,
+    "carbon": 0.02087972273301189
+   },
+   "efc_components_percapita": {
+    "crop": 0.2524520417934225,
+    "grazing": 0.11984814293825047,
+    "forest": 0.16473505749561473,
+    "fishing": 0.040617719834927846,
+    "built": 0.10613809200993145,
+    "carbon": 0.6488575837436128
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2327177105136049,
+    "grazing": 0.12034798278097433,
+    "forest": 0.20749090916794483,
+    "fishing": 0.05102021964426442,
+    "built": 0.10613809200993145
+   },
+   "area_ha": {
+    "crop": 117075951,
+    "grazing": 389516049,
+    "forest": 157140590,
+    "fishing": 135230000,
+    "built": 53396100
+   },
+   "eqf_times_yf": {
+    "crop": 2.3457237857499873,
+    "grazing": 0.36461001122960146,
+    "forest": 1.5582094161667588,
+    "fishing": 0.4452299859498632,
+    "built": 2.3457237700880778
+   },
+   "efp_total_gha": 1514932420,
+   "biocap_total_gha": 846968194
+  },
+  "1991": {
+   "flag": "+++",
+   "pop": 1197560000,
+   "efp_percapita": 1.28,
+   "efi_percapita": 0.11,
+   "efe_percapita": 0.06,
+   "efc_percapita": 1.34,
+   "biocap_percapita": 0.71,
+   "efp_components_percapita": {
+    "crop": 0.22735521142990747,
+    "grazing": 0.12009772119977287,
+    "forest": 0.14740072397207657,
+    "fishing": 0.039106782958682654,
+    "built": 0.1032363347139183,
+    "carbon": 0.6457159290557467
+   },
+   "efi_components_percapita": {
+    "crop": 0.027623485253348474,
+    "grazing": 0.013330779251143992,
+    "forest": 0.021089957914426,
+    "fishing": 0.012704220247837269,
+    "carbon": 0.03957240138281172
+   },
+   "efe_components_percapita": {
+    "crop": 0.010745472460670029,
+    "grazing": 0.00915526654196867,
+    "forest": 0.006036951801997394,
+    "fishing": 0.007453436988543371,
+    "carbon": 0.026400362403553892
+   },
+   "efc_components_percapita": {
+    "crop": 0.24423322422258592,
+    "grazing": 0.12427323390894819,
+    "forest": 0.16245373008450517,
+    "fishing": 0.044357566217976555,
+    "built": 0.1032363347139183,
+    "carbon": 0.6588879671999733
+   },
+   "biocap_components_percapita": {
+    "crop": 0.22735521142990747,
+    "grazing": 0.12009772119977287,
+    "forest": 0.20721225324827147,
+    "fishing": 0.05030209759845018,
+    "built": 0.1032363347139183
+   },
+   "area_ha": {
+    "crop": 118015704,
+    "grazing": 394255296,
+    "forest": 159126586,
+    "fishing": 135230000,
+    "built": 53587990
+   },
+   "eqf_times_yf": {
+    "crop": 2.307078615571365,
+    "grazing": 0.3647997337238052,
+    "forest": 1.5594446675302893,
+    "fishing": 0.4454616579161429,
+    "built": 2.307078601007427
+   },
+   "efp_total_gha": 1536364937,
+   "biocap_total_gha": 848116324
+  },
+  "1992": {
+   "flag": "+++",
+   "pop": 1211690000,
+   "efp_percapita": 1.28,
+   "efi_percapita": 0.14,
+   "efe_percapita": 0.08,
+   "efc_percapita": 1.34,
+   "biocap_percapita": 0.71,
+   "efp_components_percapita": {
+    "crop": 0.2244501440137329,
+    "grazing": 0.12148862167716165,
+    "forest": 0.14585191426850103,
+    "fishing": 0.040934432899504,
+    "built": 0.10354748739364028,
+    "carbon": 0.6413980894453202
+   },
+   "efi_components_percapita": {
+    "crop": 0.025297675973227476,
+    "grazing": 0.017040080383596463,
+    "forest": 0.024856686941379397,
+    "fishing": 0.012967851513175812,
+    "carbon": 0.05986552913699048
+   },
+   "efe_components_percapita": {
+    "crop": 0.010301862687651132,
+    "grazing": 0.007104451633668678,
+    "forest": 0.007276576517095957,
+    "fishing": 0.0071812163177050236,
+    "carbon": 0.045517502001336974
+   },
+   "efc_components_percapita": {
+    "crop": 0.23944595729930923,
+    "grazing": 0.13142425042708944,
+    "forest": 0.16343202469278445,
+    "fishing": 0.04672106809497479,
+    "built": 0.10354748739364028,
+    "carbon": 0.6557461165809737
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2244501440137329,
+    "grazing": 0.12148862167716165,
+    "forest": 0.20952374947387534,
+    "fishing": 0.05032694583598115,
+    "built": 0.10354748739364028
+   },
+   "area_ha": {
+    "crop": 116573585,
+    "grazing": 398624415,
+    "forest": 161112582,
+    "fishing": 135230000,
+    "built": 53779880
+   },
+   "eqf_times_yf": {
+    "crop": 2.3329813096165823,
+    "grazing": 0.36928633184698434,
+    "forest": 1.575779053680612,
+    "fishing": 0.4509403017082008,
+    "built": 2.3329813119702014
+   },
+   "efp_total_gha": 1548140799,
+   "biocap_total_gha": 859496487
+  },
+  "1993": {
+   "flag": "+++",
+   "pop": 1224770000,
+   "efp_percapita": 1.35,
+   "efi_percapita": 0.15,
+   "efe_percapita": 0.08,
+   "efc_percapita": 1.42,
+   "biocap_percapita": 0.72,
+   "efp_components_percapita": {
+    "crop": 0.22939510438694613,
+    "grazing": 0.12134007691239988,
+    "forest": 0.14494773059431568,
+    "fishing": 0.04236693501637042,
+    "built": 0.10666932321986985,
+    "carbon": 0.7050583195212162
+   },
+   "efi_components_percapita": {
+    "crop": 0.020633837373547688,
+    "grazing": 0.0184603778668648,
+    "forest": 0.024523740783983932,
+    "fishing": 0.012088528458404435,
+    "carbon": 0.071291469418748
+   },
+   "efe_components_percapita": {
+    "crop": 0.009962862414984038,
+    "grazing": 0.0083099479902349,
+    "forest": 0.007729834172946757,
+    "fishing": 0.007488756256276688,
+    "carbon": 0.047632637964679085
+   },
+   "efc_components_percapita": {
+    "crop": 0.2400660801619896,
+    "grazing": 0.1314905076055096,
+    "forest": 0.16174163720535284,
+    "fishing": 0.04696670640201834,
+    "built": 0.10666932321986985,
+    "carbon": 0.7287171509752851
+   },
+   "biocap_components_percapita": {
+    "crop": 0.22939510438694613,
+    "grazing": 0.12134007691239988,
+    "forest": 0.2098698702613552,
+    "fishing": 0.04971492361831201,
+    "built": 0.10666932321986985
+   },
+   "area_ha": {
+    "crop": 116067670,
+    "grazing": 403038330,
+    "forest": 163098578,
+    "fishing": 135230000,
+    "built": 53971770
+   },
+   "eqf_times_yf": {
+    "crop": 2.4206244684674036,
+    "grazing": 0.3687333807680277,
+    "forest": 1.5759936361922176,
+    "fishing": 0.45026508171263774,
+    "built": 2.420624467198315
+   },
+   "efp_total_gha": 1653166976,
+   "biocap_total_gha": 878146984
+  },
+  "1994": {
+   "flag": "+++",
+   "pop": 1236790000,
+   "efp_percapita": 1.41,
+   "efi_percapita": 0.17,
+   "efe_percapita": 0.09,
+   "efc_percapita": 1.49,
+   "biocap_percapita": 0.71,
+   "efp_components_percapita": {
+    "crop": 0.22693802504871483,
+    "grazing": 0.1213987596924296,
+    "forest": 0.14160258976867537,
+    "fishing": 0.049348365526888156,
+    "built": 0.10583790538409917,
+    "carbon": 0.7626889779186442
+   },
+   "efi_components_percapita": {
+    "crop": 0.028277726210593553,
+    "grazing": 0.02282835727973221,
+    "forest": 0.027181383258273434,
+    "fishing": 0.013206405291116519,
+    "carbon": 0.08052466061336201
+   },
+   "efe_components_percapita": {
+    "crop": 0.011041279441133903,
+    "grazing": 0.006886232100841695,
+    "forest": 0.008620600101876633,
+    "fishing": 0.007814637893255929,
+    "carbon": 0.05808591515131914
+   },
+   "efc_components_percapita": {
+    "crop": 0.24417447181817448,
+    "grazing": 0.13734088406277542,
+    "forest": 0.16016337373361686,
+    "fishing": 0.05474013373329344,
+    "built": 0.10583790538409917,
+    "carbon": 0.7851277233806871
+   },
+   "biocap_components_percapita": {
+    "crop": 0.22693802504871483,
+    "grazing": 0.1213987596924296,
+    "forest": 0.21070464266366967,
+    "fishing": 0.04918531844533025,
+    "built": 0.10583790538409917
+   },
+   "area_ha": {
+    "crop": 116137918,
+    "grazing": 407575082,
+    "forest": 165084574,
+    "fishing": 135230000,
+    "built": 54163660
+   },
+   "eqf_times_yf": {
+    "crop": 2.416735936320126,
+    "grazing": 0.3683855530697041,
+    "forest": 1.578569024868429,
+    "fishing": 0.4498403460770539,
+    "built": 2.416735925895702
+   },
+   "efp_total_gha": 1741171048,
+   "biocap_total_gha": 883148019
+  },
+  "1995": {
+   "flag": "+++",
+   "pop": 1248240000,
+   "efp_percapita": 1.51,
+   "efi_percapita": 0.19,
+   "efe_percapita": 0.1,
+   "efc_percapita": 1.59,
+   "biocap_percapita": 0.72,
+   "efp_components_percapita": {
+    "crop": 0.22987872123950523,
+    "grazing": 0.11988876738447735,
+    "forest": 0.1397945979939755,
+    "fishing": 0.056540906396205855,
+    "built": 0.10746248878420817,
+    "carbon": 0.8534795776453247
+   },
+   "efi_components_percapita": {
+    "crop": 0.038780458084983656,
+    "grazing": 0.02130639059796193,
+    "forest": 0.027397138370826125,
+    "fishing": 0.014020367076844197,
+    "carbon": 0.08915858729090559
+   },
+   "efe_components_percapita": {
+    "crop": 0.006859708068961097,
+    "grazing": 0.007155147247324233,
+    "forest": 0.009096422162404666,
+    "fishing": 0.008134883515990515,
+    "carbon": 0.0722263723322438
+   },
+   "efc_components_percapita": {
+    "crop": 0.26179947125552777,
+    "grazing": 0.13404001073511504,
+    "forest": 0.15809531340126898,
+    "fishing": 0.062426390758187525,
+    "built": 0.10746248878420817,
+    "carbon": 0.8704117926039864
+   },
+   "biocap_components_percapita": {
+    "crop": 0.22987872123950523,
+    "grazing": 0.11988876738447735,
+    "forest": 0.21148788614369032,
+    "fishing": 0.04858828590655643,
+    "built": 0.10746248878420817
+   },
+   "area_ha": {
+    "crop": 116274846,
+    "grazing": 407439154,
+    "forest": 167070570,
+    "fishing": 135225000,
+    "built": 54355550
+   },
+   "eqf_times_yf": {
+    "crop": 2.467806450588634,
+    "grazing": 0.3672939960011796,
+    "forest": 1.5800965963065787,
+    "fishing": 0.4485105712701054,
+    "built": 2.4678064521470207
+   },
+   "efp_total_gha": 1881153924,
+   "biocap_total_gha": 895370227
+  },
+  "1996": {
+   "flag": "+++",
+   "pop": 1259360000,
+   "efp_percapita": 1.52,
+   "efi_percapita": 0.19,
+   "efe_percapita": 0.1,
+   "efc_percapita": 1.62,
+   "biocap_percapita": 0.73,
+   "efp_components_percapita": {
+    "crop": 0.23777582899250413,
+    "grazing": 0.11870461266039893,
+    "forest": 0.14099877874475925,
+    "fishing": 0.05831983467793165,
+    "built": 0.1114819733833058,
+    "carbon": 0.8574930329691272
+   },
+   "efi_components_percapita": {
+    "crop": 0.03173194956168213,
+    "grazing": 0.019606452483801298,
+    "forest": 0.034526148202261464,
+    "fishing": 0.01473658366154237,
+    "carbon": 0.0921282246537924
+   },
+   "efe_components_percapita": {
+    "crop": 0.006356280968110787,
+    "grazing": 0.006428963918180663,
+    "forest": 0.009920477067716935,
+    "fishing": 0.008056859039512133,
+    "carbon": 0.06977446877779189
+   },
+   "efc_components_percapita": {
+    "crop": 0.2631514983801296,
+    "grazing": 0.13188210122601957,
+    "forest": 0.16560444987930378,
+    "fishing": 0.064999560094016,
+    "built": 0.1114819733833058,
+    "carbon": 0.8798467888451277
+   },
+   "biocap_components_percapita": {
+    "crop": 0.23777582899250413,
+    "grazing": 0.11870461266039893,
+    "forest": 0.2120229108436031,
+    "fishing": 0.04811213394104942,
+    "built": 0.1114819733833058
+   },
+   "area_ha": {
+    "crop": 116342243,
+    "grazing": 407409757,
+    "forest": 169056566,
+    "fishing": 135226000,
+    "built": 54547440
+   },
+   "eqf_times_yf": {
+    "crop": 2.573831828220812,
+    "grazing": 0.36693240265230076,
+    "forest": 1.5794309521228533,
+    "fishing": 0.4480683966101194,
+    "built": 2.5738318425209323
+   },
+   "efp_total_gha": 1920239462,
+   "biocap_total_gha": 916936816
+  },
+  "1997": {
+   "flag": "+++",
+   "pop": 1269860000,
+   "efp_percapita": 1.51,
+   "efi_percapita": 0.2,
+   "efe_percapita": 0.11,
+   "efc_percapita": 1.59,
+   "biocap_percapita": 0.73,
+   "efp_components_percapita": {
+    "crop": 0.2368470587308837,
+    "grazing": 0.11765434457341754,
+    "forest": 0.13736399603105853,
+    "fishing": 0.054517897248515586,
+    "built": 0.111408785220418,
+    "carbon": 0.8481330839620116
+   },
+   "efi_components_percapita": {
+    "crop": 0.03040688343596932,
+    "grazing": 0.01768571496070433,
+    "forest": 0.03966828311782401,
+    "fishing": 0.014320600696139732,
+    "carbon": 0.09624002173467941
+   },
+   "efe_components_percapita": {
+    "crop": 0.008616282897327264,
+    "grazing": 0.006622622178822863,
+    "forest": 0.010448829004772179,
+    "fishing": 0.007852739672089836,
+    "carbon": 0.08029601609626258
+   },
+   "efc_components_percapita": {
+    "crop": 0.25863765926952575,
+    "grazing": 0.128717437355299,
+    "forest": 0.16658345093159876,
+    "fishing": 0.0609857574850771,
+    "built": 0.111408785220418,
+    "carbon": 0.8640770896004284
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2368470587308837,
+    "grazing": 0.11765434457341754,
+    "forest": 0.2126603649221174,
+    "fishing": 0.047690825760320035,
+    "built": 0.111408785220418
+   },
+   "area_ha": {
+    "crop": 116371876,
+    "grazing": 407372374,
+    "forest": 171042562,
+    "fishing": 135226000,
+    "built": 54739330
+   },
+   "eqf_times_yf": {
+    "crop": 2.584495638791627,
+    "grazing": 0.3667517866589549,
+    "forest": 1.5788403064261864,
+    "fishing": 0.44784783991244287,
+    "built": 2.584495645087362
+   },
+   "efp_total_gha": 1912314131,
+   "biocap_total_gha": 922250275
+  },
+  "1998": {
+   "flag": "+++",
+   "pop": 1279840000,
+   "efp_percapita": 1.52,
+   "efi_percapita": 0.19,
+   "efe_percapita": 0.11,
+   "efc_percapita": 1.6,
+   "biocap_percapita": 0.73,
+   "efp_components_percapita": {
+    "crop": 0.2372221957432179,
+    "grazing": 0.1168370343167896,
+    "forest": 0.1350188046943368,
+    "fishing": 0.06238077806600825,
+    "built": 0.11198068430428804,
+    "carbon": 0.8571790176897112
+   },
+   "efi_components_percapita": {
+    "crop": 0.02858179850606326,
+    "grazing": 0.015372461401425178,
+    "forest": 0.04085621093261658,
+    "fishing": 0.012125807913489186,
+    "carbon": 0.09367024081135142
+   },
+   "efe_components_percapita": {
+    "crop": 0.008438317289661207,
+    "grazing": 0.005757538442305288,
+    "forest": 0.010138217277159646,
+    "fishing": 0.008966102794099262,
+    "carbon": 0.07921486435804476
+   },
+   "efc_components_percapita": {
+    "crop": 0.2573656769596199,
+    "grazing": 0.1264519564945618,
+    "forest": 0.1657367991311414,
+    "fishing": 0.06554048318539818,
+    "built": 0.11198068430428804,
+    "carbon": 0.8716343941430179
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2372221957432179,
+    "grazing": 0.1168370343167896,
+    "forest": 0.21349335541942743,
+    "fishing": 0.04735968324165521,
+    "built": 0.11198068430428804
+   },
+   "area_ha": {
+    "crop": 116367432,
+    "grazing": 407371068,
+    "forest": 173028558,
+    "fishing": 135226000,
+    "built": 54931220
+   },
+   "eqf_times_yf": {
+    "crop": 2.6090328692653455,
+    "grazing": 0.36706757486272934,
+    "forest": 1.5791458887382046,
+    "fishing": 0.44823345362578204,
+    "built": 2.6090328778425094
+   },
+   "efp_total_gha": 1946148400,
+   "biocap_total_gha": 930306677
+  },
+  "1999": {
+   "flag": "+++",
+   "pop": 1289430000,
+   "efp_percapita": 1.54,
+   "efi_percapita": 0.22,
+   "efe_percapita": 0.12,
+   "efc_percapita": 1.64,
+   "biocap_percapita": 0.73,
+   "efp_components_percapita": {
+    "crop": 0.23733937321141899,
+    "grazing": 0.11603044601102813,
+    "forest": 0.12840194969870408,
+    "fishing": 0.060309269211977386,
+    "built": 0.11243055381059848,
+    "carbon": 0.8810368759839619
+   },
+   "efi_components_percapita": {
+    "crop": 0.028303862947193722,
+    "grazing": 0.01718839487215281,
+    "forest": 0.0467335605655212,
+    "fishing": 0.013388922236957415,
+    "carbon": 0.11096390730788022
+   },
+   "efe_components_percapita": {
+    "crop": 0.007931824139348394,
+    "grazing": 0.004328140341080942,
+    "forest": 0.009066995494133067,
+    "fishing": 0.009703004428313285,
+    "carbon": 0.0847027329905462
+   },
+   "efc_components_percapita": {
+    "crop": 0.25771141201926434,
+    "grazing": 0.1288907005421,
+    "forest": 0.1660685147700922,
+    "fishing": 0.06399518702062151,
+    "built": 0.11243055381059848,
+    "carbon": 0.9072980510768324
+   },
+   "biocap_components_percapita": {
+    "crop": 0.23733937321141899,
+    "grazing": 0.11603044601102813,
+    "forest": 0.21390699689009873,
+    "fishing": 0.047032786580116795,
+    "built": 0.11243055381059848
+   },
+   "area_ha": {
+    "crop": 116364137,
+    "grazing": 407370613,
+    "forest": 175014554,
+    "fishing": 135226000,
+    "built": 55123110
+   },
+   "eqf_times_yf": {
+    "crop": 2.629955550652174,
+    "grazing": 0.3672654168601013,
+    "forest": 1.5759723559904624,
+    "fishing": 0.44847504178190584,
+    "built": 2.6299555485893302
+   },
+   "efp_total_gha": 1979982262,
+   "biocap_total_gha": 937080561
+  },
+  "2000": {
+   "flag": "+++",
+   "pop": 1299060000,
+   "efp_percapita": 1.58,
+   "efi_percapita": 0.26,
+   "efe_percapita": 0.15,
+   "efc_percapita": 1.69,
+   "biocap_percapita": 0.72,
+   "efp_components_percapita": {
+    "crop": 0.23027428679198805,
+    "grazing": 0.11530307607038937,
+    "forest": 0.12382816805998183,
+    "fishing": 0.061034571921235355,
+    "built": 0.1094665689036688,
+    "carbon": 0.9377528074145921
+   },
+   "efi_components_percapita": {
+    "crop": 0.033698369590319154,
+    "grazing": 0.021714425815589734,
+    "forest": 0.04838027265869167,
+    "fishing": 0.01902012609117362,
+    "carbon": 0.1413313187997475
+   },
+   "efe_components_percapita": {
+    "crop": 0.009846215725216696,
+    "grazing": 0.004510120394746971,
+    "forest": 0.011027054947423521,
+    "fishing": 0.011244394408264437,
+    "carbon": 0.11459729342755531
+   },
+   "efc_components_percapita": {
+    "crop": 0.2541264414268779,
+    "grazing": 0.13250738149123212,
+    "forest": 0.16118138577125,
+    "fishing": 0.06881030360414453,
+    "built": 0.1094665689036688,
+    "carbon": 0.9644868320169969
+   },
+   "biocap_components_percapita": {
+    "crop": 0.23027428679198805,
+    "grazing": 0.11530307607038937,
+    "forest": 0.21453616076239743,
+    "fishing": 0.046738280756854954,
+    "built": 0.1094665689036688
+   },
+   "area_ha": {
+    "crop": 116360843,
+    "grazing": 407370157,
+    "forest": 177000550,
+    "fishing": 135227000,
+    "built": 55315000
+   },
+   "eqf_times_yf": {
+    "crop": 2.570797076470132,
+    "grazing": 0.3676892168613127,
+    "forest": 1.5745450790972118,
+    "fishing": 0.44899192468959603,
+    "built": 2.5707970893970895
+   },
+   "efp_total_gha": 2049474322,
+   "biocap_total_gha": 930540545
+  },
+  "2001": {
+   "flag": "+++",
+   "pop": 1308390000,
+   "efp_percapita": 1.65,
+   "efi_percapita": 0.28,
+   "efe_percapita": 0.15,
+   "efc_percapita": 1.77,
+   "biocap_percapita": 0.72,
+   "efp_components_percapita": {
+    "crop": 0.22584302921911661,
+    "grazing": 0.11545192488478206,
+    "forest": 0.12112419844236046,
+    "fishing": 0.060417180657143514,
+    "built": 0.1101432615657411,
+    "carbon": 1.013420461024618
+   },
+   "efi_components_percapita": {
+    "crop": 0.03445943105648927,
+    "grazing": 0.021676512354878896,
+    "forest": 0.05103145392428863,
+    "fishing": 0.01829065416274964,
+    "carbon": 0.15183092655859493
+   },
+   "efe_components_percapita": {
+    "crop": 0.008740735560498017,
+    "grazing": 0.004607823355421549,
+    "forest": 0.010049359900335527,
+    "fishing": 0.01317274130801978,
+    "carbon": 0.11689074205703193
+   },
+   "efc_components_percapita": {
+    "crop": 0.2515617247151079,
+    "grazing": 0.1325206138842394,
+    "forest": 0.16210629323061168,
+    "fishing": 0.06553509351187337,
+    "built": 0.1101432615657411,
+    "carbon": 1.0483606455261811
+   },
+   "biocap_components_percapita": {
+    "crop": 0.22584302921911661,
+    "grazing": 0.11545192488478206,
+    "forest": 0.21744297648254726,
+    "fishing": 0.04651159134508824,
+    "built": 0.1101432615657411
+   },
+   "area_ha": {
+    "crop": 114438784,
+    "grazing": 409884061,
+    "forest": 179361533,
+    "fishing": 135227000,
+    "built": 55811600
+   },
+   "eqf_times_yf": {
+    "crop": 2.5820858162910922,
+    "grazing": 0.3685338327903412,
+    "forest": 1.5861830083711428,
+    "fishing": 0.4500233015595998,
+    "built": 2.582085838786202
+   },
+   "efp_total_gha": 2154133370,
+   "biocap_total_gha": 936012765
+  },
+  "2002": {
+   "flag": "+++",
+   "pop": 1316710000,
+   "efp_percapita": 1.65,
+   "efi_percapita": 0.28,
+   "efe_percapita": 0.15,
+   "efc_percapita": 1.78,
+   "biocap_percapita": 0.73,
+   "efp_components_percapita": {
+    "crop": 0.23187665697078325,
+    "grazing": 0.11484380235587183,
+    "forest": 0.11860420973486949,
+    "fishing": 0.06222497360846352,
+    "built": 0.11356212453767345,
+    "carbon": 1.0119861913405381
+   },
+   "efi_components_percapita": {
+    "crop": 0.03288593008331371,
+    "grazing": 0.01941847331606808,
+    "forest": 0.05792336809168306,
+    "fishing": 0.019366377562257446,
+    "carbon": 0.14882872614319023
+   },
+   "efe_components_percapita": {
+    "crop": 0.010825673838582527,
+    "grazing": 0.005036355006037776,
+    "forest": 0.010631179227012781,
+    "fishing": 0.014017706252705608,
+    "carbon": 0.11256461787333581
+   },
+   "efc_components_percapita": {
+    "crop": 0.25393691245604577,
+    "grazing": 0.12922592066590213,
+    "forest": 0.16589639859953975,
+    "fishing": 0.06757364567748403,
+    "built": 0.11356212453767345,
+    "carbon": 1.0482503003698613
+   },
+   "biocap_components_percapita": {
+    "crop": 0.23187665697078325,
+    "grazing": 0.11484380235587183,
+    "forest": 0.21875697989686416,
+    "fishing": 0.04626007473171769,
+    "built": 0.11356212453767345
+   },
+   "area_ha": {
+    "crop": 114972815,
+    "grazing": 409941874,
+    "forest": 181722516,
+    "fishing": 135227000,
+    "built": 56308200
+   },
+   "eqf_times_yf": {
+    "crop": 2.6555348149038536,
+    "grazing": 0.3688717659518725,
+    "forest": 1.585051260241191,
+    "fishing": 0.45043595583722185,
+    "built": 2.6555348066533826
+   },
+   "efp_total_gha": 2176650614,
+   "biocap_total_gha": 955009288
+  },
+  "2003": {
+   "flag": "+++",
+   "pop": 1324510000,
+   "efp_percapita": 1.79,
+   "efi_percapita": 0.31,
+   "efe_percapita": 0.18,
+   "efc_percapita": 1.92,
+   "biocap_percapita": 0.72,
+   "efp_components_percapita": {
+    "crop": 0.22798880642652755,
+    "grazing": 0.11359242436825694,
+    "forest": 0.11708983020135748,
+    "fishing": 0.06487757963322285,
+    "built": 0.11181892624442247,
+    "carbon": 1.1555485590897765
+   },
+   "efi_components_percapita": {
+    "crop": 0.04308907520517021,
+    "grazing": 0.018018346407350644,
+    "forest": 0.06009348740288861,
+    "fishing": 0.02016428415036504,
+    "carbon": 0.1669136518410582
+   },
+   "efe_components_percapita": {
+    "crop": 0.013448022287487447,
+    "grazing": 0.00596375640803014,
+    "forest": 0.010679643792798846,
+    "fishing": 0.014543871318449841,
+    "carbon": 0.13224651607009386
+   },
+   "efc_components_percapita": {
+    "crop": 0.2576298600992065,
+    "grazing": 0.12564701436757744,
+    "forest": 0.16650367381144726,
+    "fishing": 0.07049799246513805,
+    "built": 0.11181892624442247,
+    "carbon": 1.190215695615737
+   },
+   "biocap_components_percapita": {
+    "crop": 0.22798880642652755,
+    "grazing": 0.11359242436825694,
+    "forest": 0.21903965994971725,
+    "fishing": 0.04578462903262338,
+    "built": 0.11181892624442247
+   },
+   "area_ha": {
+    "crop": 115819915,
+    "grazing": 409685618,
+    "forest": 184083499,
+    "fishing": 135227000,
+    "built": 56804800
+   },
+   "eqf_times_yf": {
+    "crop": 2.607267100826313,
+    "grazing": 0.3672433089901633,
+    "forest": 1.5760251275971238,
+    "fishing": 0.4484474180452129,
+    "built": 2.60726709714672
+   },
+   "efp_total_gha": 2372086320,
+   "biocap_total_gha": 951295462
+  },
+  "2004": {
+   "flag": "+++",
+   "pop": 1332220000,
+   "efp_percapita": 2,
+   "efi_percapita": 0.34,
+   "efe_percapita": 0.2,
+   "efc_percapita": 2.14,
+   "biocap_percapita": 0.74,
+   "efp_components_percapita": {
+    "crop": 0.24001559802435032,
+    "grazing": 0.11262404032367027,
+    "forest": 0.1148595584813319,
+    "fishing": 0.06682417768836979,
+    "built": 0.11776445481977452,
+    "carbon": 1.3455281732746844
+   },
+   "efi_components_percapita": {
+    "crop": 0.05177451697167135,
+    "grazing": 0.020392474215970336,
+    "forest": 0.06229005944964045,
+    "fishing": 0.02258288570956749,
+    "carbon": 0.1874601507258561
+   },
+   "efe_components_percapita": {
+    "crop": 0.008107416943147528,
+    "grazing": 0.006344529432075783,
+    "forest": 0.011413264325711969,
+    "fishing": 0.01605706790169792,
+    "carbon": 0.1617500900752128
+   },
+   "efc_components_percapita": {
+    "crop": 0.28368269805287416,
+    "grazing": 0.1266719851075648,
+    "forest": 0.1657363536052604,
+    "fishing": 0.07334999549623936,
+    "built": 0.11776445481977452,
+    "carbon": 1.3712382339253277
+   },
+   "biocap_components_percapita": {
+    "crop": 0.24001559802435032,
+    "grazing": 0.11262404032367027,
+    "forest": 0.2198659087838345,
+    "fishing": 0.04543647295491736,
+    "built": 0.11776445481977452
+   },
+   "area_ha": {
+    "crop": 116785916,
+    "grazing": 409305462,
+    "forest": 186444482,
+    "fishing": 135227000,
+    "built": 57301400
+   },
+   "eqf_times_yf": {
+    "crop": 2.737946414702951,
+    "grazing": 0.36657218857245544,
+    "forest": 1.5710293909368689,
+    "fishing": 0.4476278997537474,
+    "built": 2.7379464027056932
+   },
+   "efp_total_gha": 2661263991,
+   "biocap_total_gha": 980122880
+  },
+  "2005": {
+   "flag": "+++",
+   "pop": 1340260000,
+   "efp_percapita": 2.17,
+   "efi_percapita": 0.36,
+   "efe_percapita": 0.25,
+   "efc_percapita": 2.28,
+   "biocap_percapita": 0.74,
+   "efp_components_percapita": {
+    "crop": 0.2409705281064868,
+    "grazing": 0.11149503603778371,
+    "forest": 0.112857658961694,
+    "fishing": 0.06306572456090609,
+    "built": 0.118502739020787,
+    "carbon": 1.5218854729679316
+   },
+   "efi_components_percapita": {
+    "crop": 0.053173736439198364,
+    "grazing": 0.021440016116275946,
+    "forest": 0.061848730843269216,
+    "fishing": 0.025559428767552565,
+    "carbon": 0.1985991882172116
+   },
+   "efe_components_percapita": {
+    "crop": 0.009574182621282437,
+    "grazing": 0.0064179636786892095,
+    "forest": 0.014050448420455733,
+    "fishing": 0.015877640905495947,
+    "carbon": 0.20223510662110336
+   },
+   "efc_components_percapita": {
+    "crop": 0.28457008192440275,
+    "grazing": 0.12651708772924655,
+    "forest": 0.16065594138450748,
+    "fishing": 0.07274751316908659,
+    "built": 0.118502739020787,
+    "carbon": 1.5182495545640398
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2409705281064868,
+    "grazing": 0.11149503603778371,
+    "forest": 0.22100226597824302,
+    "fishing": 0.044997828779490545,
+    "built": 0.118502739020787
+   },
+   "area_ha": {
+    "crop": 117529896,
+    "grazing": 409152326,
+    "forest": 188805465,
+    "fishing": 135227000,
+    "built": 57798000
+   },
+   "eqf_times_yf": {
+    "crop": 2.747923473020005,
+    "grazing": 0.36522421480747,
+    "forest": 1.5688131537929795,
+    "fishing": 0.4459818675264555,
+    "built": 2.747923474860722
+   },
+   "efp_total_gha": 2906725276,
+   "biocap_total_gha": 987729265
+  },
+  "2006": {
+   "flag": "+++",
+   "pop": 1348410000,
+   "efp_percapita": 2.32,
+   "efi_percapita": 0.37,
+   "efe_percapita": 0.3,
+   "efc_percapita": 2.4,
+   "biocap_percapita": 0.75,
+   "efp_components_percapita": {
+    "crop": 0.2492897494085627,
+    "grazing": 0.11044727716347402,
+    "forest": 0.11101199264318716,
+    "fishing": 0.06770213436566029,
+    "built": 0.12248851313769551,
+    "carbon": 1.6625291454379603
+   },
+   "efi_components_percapita": {
+    "crop": 0.05727912207711305,
+    "grazing": 0.023004396288962555,
+    "forest": 0.06045931059544204,
+    "fishing": 0.024422483517624462,
+    "carbon": 0.20445210952158469
+   },
+   "efe_components_percapita": {
+    "crop": 0.00922648155976298,
+    "grazing": 0.006842490043829399,
+    "forest": 0.018059141507405018,
+    "fishing": 0.019287281316513524,
+    "carbon": 0.2444634399032935
+   },
+   "efc_components_percapita": {
+    "crop": 0.2973423899259127,
+    "grazing": 0.12660918340860716,
+    "forest": 0.15341216173122418,
+    "fishing": 0.07283733656677123,
+    "built": 0.12248851313769551,
+    "carbon": 1.6225178143146373
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2492897494085627,
+    "grazing": 0.11044727716347402,
+    "forest": 0.22235719699497927,
+    "fishing": 0.044631906467617416,
+    "built": 0.12248851313769551
+   },
+   "area_ha": {
+    "crop": 118641707,
+    "grazing": 408630360,
+    "forest": 191166448,
+    "fishing": 135227000,
+    "built": 58294600
+   },
+   "eqf_times_yf": {
+    "crop": 2.8332767582314036,
+    "grazing": 0.3644570437693372,
+    "forest": 1.5684167966546096,
+    "fishing": 0.4450450649648369,
+    "built": 2.8332767700610346
+   },
+   "efp_total_gha": 3132988582,
+   "biocap_total_gha": 1010248517
+  },
+  "2007": {
+   "flag": "+++",
+   "pop": 1356310000,
+   "efp_percapita": 2.49,
+   "efi_percapita": 0.4,
+   "efe_percapita": 0.34,
+   "efc_percapita": 2.54,
+   "biocap_percapita": 0.75,
+   "efp_components_percapita": {
+    "crop": 0.249726213771188,
+    "grazing": 0.10958476675686236,
+    "forest": 0.11297171738024493,
+    "fishing": 0.06661354999963136,
+    "built": 0.12307972513658381,
+    "carbon": 1.823926652461458
+   },
+   "efi_components_percapita": {
+    "crop": 0.05671324107320598,
+    "grazing": 0.0248882983978589,
+    "forest": 0.062745943773916,
+    "fishing": 0.024786119692400705,
+    "carbon": 0.22955528308425066
+   },
+   "efe_components_percapita": {
+    "crop": 0.011234413224115431,
+    "grazing": 0.006847097639920077,
+    "forest": 0.01966710117893402,
+    "fishing": 0.01951474957789886,
+    "carbon": 0.2835250252523391
+   },
+   "efc_components_percapita": {
+    "crop": 0.29520504162027855,
+    "grazing": 0.12762596751480118,
+    "forest": 0.15605056071252146,
+    "fishing": 0.0718849201141332,
+    "built": 0.12307972513658381,
+    "carbon": 1.7699569102933694
+   },
+   "biocap_components_percapita": {
+    "crop": 0.249726213771188,
+    "grazing": 0.10958476675686236,
+    "forest": 0.2234431332070102,
+    "fishing": 0.0442892797369333,
+    "built": 0.12307972513658381
+   },
+   "area_ha": {
+    "crop": 119286127,
+    "grazing": 408575784,
+    "forest": 193527431,
+    "fishing": 135227000,
+    "built": 58791200
+   },
+   "eqf_times_yf": {
+    "crop": 2.8394430225737817,
+    "grazing": 0.36377808186497906,
+    "forest": 1.5659700252002002,
+    "fishing": 0.44421597018346926,
+    "built": 2.839443011879329
+   },
+   "efp_total_gha": 3371654590,
+   "biocap_total_gha": 1017399487
+  },
+  "2008": {
+   "flag": "+++",
+   "pop": 1364460000,
+   "efp_percapita": 2.57,
+   "efi_percapita": 0.4,
+   "efe_percapita": 0.34,
+   "efc_percapita": 2.63,
+   "biocap_percapita": 0.76,
+   "efp_components_percapita": {
+    "crop": 0.2593868314204887,
+    "grazing": 0.10901612212890081,
+    "forest": 0.12322730677337555,
+    "fishing": 0.06603742579481993,
+    "built": 0.12809768479838177,
+    "carbon": 1.8837968038637996
+   },
+   "efi_components_percapita": {
+    "crop": 0.06110808085249842,
+    "grazing": 0.024029265790129428,
+    "forest": 0.061480476525511925,
+    "fishing": 0.026546738636530204,
+    "carbon": 0.22715054966800052
+   },
+   "efe_components_percapita": {
+    "crop": 0.009571453908505929,
+    "grazing": 0.005800518886592498,
+    "forest": 0.01712261260865104,
+    "fishing": 0.018509833926974775,
+    "carbon": 0.28594053764859356
+   },
+   "efc_components_percapita": {
+    "crop": 0.3109234583644812,
+    "grazing": 0.12724486829954706,
+    "forest": 0.16758517069023643,
+    "fishing": 0.07407433050437535,
+    "built": 0.12809768479838177,
+    "carbon": 1.8250068158832065
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2593868314204887,
+    "grazing": 0.10901612212890081,
+    "forest": 0.2242542566289961,
+    "fishing": 0.04407852630344605,
+    "built": 0.12809768479838177
+   },
+   "area_ha": {
+    "crop": 120052713,
+    "grazing": 408399043,
+    "forest": 195888414,
+    "fishing": 135227000,
+    "built": 59287800
+   },
+   "eqf_times_yf": {
+    "crop": 2.948062956311533,
+    "grazing": 0.3642225429994458,
+    "forest": 1.562042168558269,
+    "fishing": 0.44475870942932993,
+    "built": 2.948062957303189
+   },
+   "efp_total_gha": 3506064805,
+   "biocap_total_gha": 1043584610
+  },
+  "2009": {
+   "flag": "+++",
+   "pop": 1373300000,
+   "efp_percapita": 2.62,
+   "efi_percapita": 0.46,
+   "efe_percapita": 0.28,
+   "efc_percapita": 2.8,
+   "biocap_percapita": 0.76,
+   "efp_components_percapita": {
+    "crop": 0.2542887235127066,
+    "grazing": 0.108294345008374,
+    "forest": 0.13277453142066556,
+    "fishing": 0.06462007572999344,
+    "built": 0.12574583048132237,
+    "carbon": 1.9365566351125028
+   },
+   "efi_components_percapita": {
+    "crop": 0.07494234908614286,
+    "grazing": 0.02698758465011287,
+    "forest": 0.06936323672904682,
+    "fishing": 0.025782423359790287,
+    "carbon": 0.264207854074128
+   },
+   "efe_components_percapita": {
+    "crop": 0.009712203451540086,
+    "grazing": 0.006202024320978664,
+    "forest": 0.015542041797130998,
+    "fishing": 0.017927091676982452,
+    "carbon": 0.23080437049442948
+   },
+   "efc_components_percapita": {
+    "crop": 0.3195188698754824,
+    "grazing": 0.12907990533750818,
+    "forest": 0.18659572635258137,
+    "fishing": 0.07247540741280128,
+    "built": 0.12574583048132237,
+    "carbon": 1.9699601194203742
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2542887235127066,
+    "grazing": 0.108294345008374,
+    "forest": 0.22455870385203525,
+    "fishing": 0.043814484089419646,
+    "built": 0.12574583048132237
+   },
+   "area_ha": {
+    "crop": 120898631,
+    "grazing": 408139969,
+    "forest": 198249397,
+    "fishing": 135227000,
+    "built": 59784400
+   },
+   "eqf_times_yf": {
+    "crop": 2.888491797727635,
+    "grazing": 0.36438632649575176,
+    "forest": 1.5555480756392919,
+    "fishing": 0.4449587064713408,
+    "built": 2.8884917971912407
+   },
+   "efp_total_gha": 3601177317,
+   "biocap_total_gha": 1039178976
+  },
+  "2010": {
+   "flag": "+++",
+   "pop": 1382450000,
+   "efp_percapita": 2.86,
+   "efi_percapita": 0.49,
+   "efe_percapita": 0.37,
+   "efc_percapita": 2.98,
+   "biocap_percapita": 0.76,
+   "efp_components_percapita": {
+    "crop": 0.2590775818293609,
+    "grazing": 0.10698651524467431,
+    "forest": 0.13813911389200334,
+    "fishing": 0.06557008861079967,
+    "built": 0.12927809541032226,
+    "carbon": 2.1591775651922314
+   },
+   "efi_components_percapita": {
+    "crop": 0.08245229556222648,
+    "grazing": 0.027570382292307134,
+    "forest": 0.07245175594054035,
+    "fishing": 0.02754043473543347,
+    "carbon": 0.2835602669174292
+   },
+   "efe_components_percapita": {
+    "crop": 0.010248639733805924,
+    "grazing": 0.006455163658721835,
+    "forest": 0.01639913703931426,
+    "fishing": 0.02098658975008138,
+    "carbon": 0.3155494889507758
+   },
+   "efc_components_percapita": {
+    "crop": 0.3312812376577815,
+    "grazing": 0.1281017346016131,
+    "forest": 0.19419173206987594,
+    "fishing": 0.07212393431950523,
+    "built": 0.12927809541032226,
+    "carbon": 2.1271883431588847
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2590775818293609,
+    "grazing": 0.10698651524467431,
+    "forest": 0.2253990278129408,
+    "fishing": 0.04335591956309451,
+    "built": 0.12927809541032226
+   },
+   "area_ha": {
+    "crop": 120805119,
+    "grazing": 407475681,
+    "forest": 200610380,
+    "fishing": 135227000,
+    "built": 60281000
+   },
+   "eqf_times_yf": {
+    "crop": 2.9647899523198187,
+    "grazing": 0.36297505568191196,
+    "forest": 1.5532739931004567,
+    "fishing": 0.44323538198732504,
+    "built": 2.964789950398965
+   },
+   "efp_total_gha": 3951358626,
+   "biocap_total_gha": 1056326091
+  },
+  "2011": {
+   "flag": "+++",
+   "pop": 1391240000,
+   "efp_percapita": 3.05,
+   "efi_percapita": 0.53,
+   "efe_percapita": 0.41,
+   "efc_percapita": 3.16,
+   "biocap_percapita": 0.77,
+   "efp_components_percapita": {
+    "crop": 0.26162904818722865,
+    "grazing": 0.1001017588625974,
+    "forest": 0.1354111734855237,
+    "fishing": 0.06538064747994594,
+    "built": 0.13179487076277277,
+    "carbon": 2.3528919474713206
+   },
+   "efi_components_percapita": {
+    "crop": 0.07940096245076335,
+    "grazing": 0.028365154107127456,
+    "forest": 0.08793248109600069,
+    "fishing": 0.028278470285500703,
+    "carbon": 0.30234752379172536
+   },
+   "efe_components_percapita": {
+    "crop": 0.010416444323049941,
+    "grazing": 0.0066444847761708975,
+    "forest": 0.01954210416606768,
+    "fishing": 0.0219089804778471,
+    "carbon": 0.35365079856818377
+   },
+   "efc_components_percapita": {
+    "crop": 0.33061356559615884,
+    "grazing": 0.1218224289123372,
+    "forest": 0.20380154969667347,
+    "fishing": 0.07175013728759955,
+    "built": 0.13179487076277277,
+    "carbon": 2.3015886726948622
+   },
+   "biocap_components_percapita": {
+    "crop": 0.26162904818722865,
+    "grazing": 0.10588763333429171,
+    "forest": 0.22540424872775366,
+    "fishing": 0.04297338058135189,
+    "built": 0.13179487076277277
+   },
+   "area_ha": {
+    "crop": 120646097,
+    "grazing": 406880403,
+    "forest": 202547154,
+    "fishing": 135227000,
+    "built": 60775120
+   },
+   "eqf_times_yf": {
+    "crop": 3.016996040907979,
+    "grazing": 0.36205998105050047,
+    "forest": 1.5482390189496318,
+    "fishing": 0.44211796460765973,
+    "built": 3.0169960339033475
+   },
+   "efp_total_gha": 4239399670,
+   "biocap_total_gha": 1068039896
+  },
+  "2012": {
+   "flag": "+++",
+   "pop": 1400660000,
+   "efp_percapita": 3.1,
+   "efi_percapita": 0.56,
+   "efe_percapita": 0.4,
+   "efc_percapita": 3.25,
+   "biocap_percapita": 0.77,
+   "efp_components_percapita": {
+    "crop": 0.26320016920594574,
+    "grazing": 0.09363693258892236,
+    "forest": 0.1325976154098782,
+    "fishing": 0.06608308940071109,
+    "built": 0.13416601744891693,
+    "carbon": 2.4072270079819513
+   },
+   "efi_components_percapita": {
+    "crop": 0.10004771036511359,
+    "grazing": 0.028692478545828397,
+    "forest": 0.08938082118429883,
+    "fishing": 0.02669690003284166,
+    "carbon": 0.31305611211857265
+   },
+   "efe_components_percapita": {
+    "crop": 0.01035962403438379,
+    "grazing": 0.005412120714520297,
+    "forest": 0.02048944212014336,
+    "fishing": 0.01894704782031328,
+    "carbon": 0.3482446482372596
+   },
+   "efc_components_percapita": {
+    "crop": 0.3528882562506247,
+    "grazing": 0.11691729042023047,
+    "forest": 0.20148899447403368,
+    "fishing": 0.07383294161323947,
+    "built": 0.13416601744891693,
+    "carbon": 2.3720384718632643
+   },
+   "biocap_components_percapita": {
+    "crop": 0.26320016920594574,
+    "grazing": 0.10452537518027216,
+    "forest": 0.22556641940228178,
+    "fishing": 0.042452504533577025,
+    "built": 0.13416601744891693
+   },
+   "area_ha": {
+    "crop": 120194924,
+    "grazing": 406573876,
+    "forest": 204483928,
+    "fishing": 135227000,
+    "built": 61269240
+   },
+   "eqf_times_yf": {
+    "crop": 3.067134091286584,
+    "grazing": 0.36009325891858335,
+    "forest": 1.5450694051612701,
+    "fishing": 0.4397163658145193,
+    "built": 3.0671340790256254
+   },
+   "efp_total_gha": 4337719126,
+   "biocap_total_gha": 1078382821
+  },
+  "2013": {
+   "flag": "+++",
+   "pop": 1410290000,
+   "efp_percapita": 3.17,
+   "efi_percapita": 0.59,
+   "efe_percapita": 0.42,
+   "efc_percapita": 3.33,
+   "biocap_percapita": 0.77,
+   "efp_components_percapita": {
+    "crop": 0.26451365676562977,
+    "grazing": 0.09190229385445546,
+    "forest": 0.1349865382297258,
+    "fishing": 0.06667813712073403,
+    "built": 0.13628707854412922,
+    "carbon": 2.473118739408207
+   },
+   "efi_components_percapita": {
+    "crop": 0.10460169823227847,
+    "grazing": 0.038323000233994424,
+    "forest": 0.09571703266704011,
+    "fishing": 0.027286190783455885,
+    "carbon": 0.3203557154911401
+   },
+   "efe_components_percapita": {
+    "crop": 0.01044560055024144,
+    "grazing": 0.005691906629133015,
+    "forest": 0.02163779789972275,
+    "fishing": 0.019755215593955853,
+    "carbon": 0.36199171659729557
+   },
+   "efc_components_percapita": {
+    "crop": 0.3586697537385928,
+    "grazing": 0.12453338745931687,
+    "forest": 0.20906577299704315,
+    "fishing": 0.07420911231023407,
+    "built": 0.13628707854412922,
+    "carbon": 2.4314827383020514
+   },
+   "biocap_components_percapita": {
+    "crop": 0.26451365676562977,
+    "grazing": 0.10357449318934403,
+    "forest": 0.2253992809989435,
+    "fishing": 0.04211127994951393,
+    "built": 0.13628707854412922
+   },
+   "area_ha": {
+    "crop": 119873816,
+    "grazing": 406139684,
+    "forest": 206420702,
+    "fishing": 135227000,
+    "built": 61763360
+   },
+   "eqf_times_yf": {
+    "crop": 3.1119470243610166,
+    "grazing": 0.3596547635074242,
+    "forest": 1.5399538366069505,
+    "fishing": 0.43918091061696257,
+    "built": 3.111947018426459
+   },
+   "efp_total_gha": 4467074456,
+   "biocap_total_gha": 1088582809
+  },
+  "2014": {
+   "flag": "+++",
+   "pop": 1419350000,
+   "efp_percapita": 3.11,
+   "efi_percapita": 0.59,
+   "efe_percapita": 0.42,
+   "efc_percapita": 3.27,
+   "biocap_percapita": 0.77,
+   "efp_components_percapita": {
+    "crop": 0.26151062246803114,
+    "grazing": 0.09553534575686054,
+    "forest": 0.12988152041427414,
+    "fishing": 0.06827005530700672,
+    "built": 0.1365344960721457,
+    "carbon": 2.417943419875295
+   },
+   "efi_components_percapita": {
+    "crop": 0.10898225455314052,
+    "grazing": 0.0390206207066615,
+    "forest": 0.10051489484623242,
+    "fishing": 0.028483894036002395,
+    "carbon": 0.31193864163173285
+   },
+   "efe_components_percapita": {
+    "crop": 0.009906688977348787,
+    "grazing": 0.00592692006904569,
+    "forest": 0.022140568570120124,
+    "fishing": 0.020629068235459895,
+    "carbon": 0.3656663944763448
+   },
+   "efc_components_percapita": {
+    "crop": 0.36058618874837073,
+    "grazing": 0.1286290456899285,
+    "forest": 0.2082558473949343,
+    "fishing": 0.07612488110754922,
+    "built": 0.1365344960721457,
+    "carbon": 2.3642156663261353
+   },
+   "biocap_components_percapita": {
+    "crop": 0.26151062246803114,
+    "grazing": 0.10289260224750767,
+    "forest": 0.22564156127804982,
+    "fishing": 0.04184687920527002,
+    "built": 0.1365344960721457
+   },
+   "area_ha": {
+    "crop": 119244534,
+    "grazing": 406016266,
+    "forest": 208357476,
+    "fishing": 135227500,
+    "built": 62257480
+   },
+   "eqf_times_yf": {
+    "crop": 3.112722147918327,
+    "grazing": 0.35969153757992545,
+    "forest": 1.5370907545453276,
+    "fishing": 0.43922551256216374,
+    "built": 3.112722150013139
+   },
+   "efp_total_gha": 4413717864,
+   "biocap_total_gha": 1090665672
+  },
+  "2015": {
+   "flag": "+++",
+   "pop": 1427650000,
+   "efp_percapita": 3.02,
+   "efi_percapita": 0.6,
+   "efe_percapita": 0.44,
+   "efc_percapita": 3.18,
+   "biocap_percapita": 0.77,
+   "efp_components_percapita": {
+    "crop": 0.26076169019017265,
+    "grazing": 0.08146472594823662,
+    "forest": 0.12099246033691731,
+    "fishing": 0.06784442335306272,
+    "built": 0.1379785402584667,
+    "carbon": 2.3462313949497426
+   },
+   "efi_components_percapita": {
+    "crop": 0.12305385633733758,
+    "grazing": 0.03852225475431653,
+    "forest": 0.10463675410639862,
+    "fishing": 0.02629009210941057,
+    "carbon": 0.30730894406892445
+   },
+   "efe_components_percapita": {
+    "crop": 0.010179522992330053,
+    "grazing": 0.006023109305502049,
+    "forest": 0.020873205617623368,
+    "fishing": 0.019789969530347073,
+    "carbon": 0.38303725492942947
+   },
+   "efc_components_percapita": {
+    "crop": 0.37363602423563197,
+    "grazing": 0.1139638706965993,
+    "forest": 0.20475600952614437,
+    "fishing": 0.07434454593212622,
+    "built": 0.1379785402584667,
+    "carbon": 2.2705030840892375
+   },
+   "biocap_components_percapita": {
+    "crop": 0.26076169019017265,
+    "grazing": 0.10204676146114244,
+    "forest": 0.2257220929499527,
+    "fishing": 0.041513450075298566,
+    "built": 0.1379785402584667
+   },
+   "area_ha": {
+    "crop": 118592451,
+    "grazing": 405913049,
+    "forest": 210294250,
+    "fishing": 135227600,
+    "built": 62751600
+   },
+   "eqf_times_yf": {
+    "crop": 3.1391241504908267,
+    "grazing": 0.35891198708420924,
+    "forest": 1.5323868626935828,
+    "fishing": 0.4382735255228962,
+    "built": 3.1391241498224747
+   },
+   "efp_total_gha": 4304754835,
+   "biocap_total_gha": 1096467372
+  },
+  "2016": {
+   "flag": "+++",
+   "pop": 1435680000,
+   "efp_percapita": 2.95,
+   "efi_percapita": 0.58,
+   "efe_percapita": 0.35,
+   "efc_percapita": 3.18,
+   "biocap_percapita": 0.77,
+   "efp_components_percapita": {
+    "crop": 0.2592404797726513,
+    "grazing": 0.07961929190348824,
+    "forest": 0.12700833751253762,
+    "fishing": 0.06173817633455923,
+    "built": 0.13875832497492477,
+    "carbon": 2.2816422733478214
+   },
+   "efi_components_percapita": {
+    "crop": 0.11687574529142984,
+    "grazing": 0.03948521188565697,
+    "forest": 0.11169337735428508,
+    "fishing": 0.026149600885991307,
+    "carbon": 0.284711467736543
+   },
+   "efe_components_percapita": {
+    "crop": 0.010706834392065084,
+    "grazing": 0.004194162348155578,
+    "forest": 0.022537294522456258,
+    "fishing": 0.019157252312493035,
+    "carbon": 0.29447953582971137
+   },
+   "efc_components_percapita": {
+    "crop": 0.3654093913685501,
+    "grazing": 0.11491034213752369,
+    "forest": 0.21616442034436642,
+    "fishing": 0.06873052560459156,
+    "built": 0.13875832497492477,
+    "carbon": 2.271874204558119
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2592404797726513,
+    "grazing": 0.10155717778335005,
+    "forest": 0.22633151537947174,
+    "fishing": 0.041347309985512094,
+    "built": 0.13875832497492477
+   },
+   "area_ha": {
+    "crop": 118161204,
+    "grazing": 405589796,
+    "forest": 212460000,
+    "fishing": 135228000,
+    "built": 63245720
+   },
+   "eqf_times_yf": {
+    "crop": 3.1498187171484813,
+    "grazing": 0.3594853974087652,
+    "forest": 1.5294155605761084,
+    "fishing": 0.43897348182329105,
+    "built": 3.149818707099864
+   },
+   "efp_total_gha": 4232394524,
+   "biocap_total_gha": 1101503670
+  },
+  "2017": {
+   "flag": "+++",
+   "pop": 1444080000,
+   "efp_percapita": 3.06,
+   "efi_percapita": 0.65,
+   "efe_percapita": 0.46,
+   "efc_percapita": 3.25,
+   "biocap_percapita": 0.77,
+   "efp_components_percapita": {
+    "crop": 0.2608484315273392,
+    "grazing": 0.07126638274887818,
+    "forest": 0.12485530441526785,
+    "fishing": 0.06050722189906376,
+    "built": 0.14124693438036673,
+    "carbon": 2.3990658993961556
+   },
+   "efi_components_percapita": {
+    "crop": 0.12533746329843223,
+    "grazing": 0.043131133316713754,
+    "forest": 0.1215359758462135,
+    "fishing": 0.02832597917012908,
+    "carbon": 0.33523770566727606
+   },
+   "efe_components_percapita": {
+    "crop": 0.011425509667054457,
+    "grazing": 0.0029530503850202206,
+    "forest": 0.02245752589884217,
+    "fishing": 0.0191065474211955,
+    "carbon": 0.4009426292172179
+   },
+   "efc_components_percapita": {
+    "crop": 0.37476038446623455,
+    "grazing": 0.11144446568057172,
+    "forest": 0.22393375436263918,
+    "fishing": 0.06972665364799734,
+    "built": 0.14124693438036673,
+    "carbon": 2.333360975153731
+   },
+   "biocap_components_percapita": {
+    "crop": 0.2608484315273392,
+    "grazing": 0.1008050170350673,
+    "forest": 0.22709712966040663,
+    "fishing": 0.04107191983823611,
+    "built": 0.14124693438036673
+   },
+   "area_ha": {
+    "crop": 117711846,
+    "grazing": 405285254,
+    "forest": 214339000,
+    "fishing": 135228000,
+    "built": 63739840
+   },
+   "eqf_times_yf": {
+    "crop": 3.2000687764254416,
+    "grazing": 0.35918037373252176,
+    "forest": 1.5300361716719775,
+    "fishing": 0.4386010145827787,
+    "built": 3.2000687952778044
+   },
+   "efp_total_gha": 4415693635,
+   "biocap_total_gha": 1113485946
+  },
   "2018": {
    "flag": "+++",
-   "pop": 1450800000.0,
+   "pop": 1450800000,
    "efp_percapita": 3.14,
    "efi_percapita": 0.65,
    "efe_percapita": 0.46,
@@ -308,11 +6025,11 @@
     "built": 0.14304647642679902
    },
    "area_ha": {
-    "crop": 117134619.0,
-    "grazing": 405108081.0,
-    "forest": 216219000.0,
-    "fishing": 135228000.0,
-    "built": 64233960.0
+    "crop": 117134619,
+    "grazing": 405108081,
+    "forest": 216219000,
+    "fishing": 135228000,
+    "built": 64233960
    },
    "eqf_times_yf": {
     "crop": 3.2308739485463303,
@@ -320,11 +6037,13 @@
     "forest": 1.5266925339586253,
     "fishing": 0.43793451799923094,
     "built": 3.2308739489204776
-   }
+   },
+   "efp_total_gha": 4561070139,
+   "biocap_total_gha": 1120585721
   },
   "2019": {
    "flag": "+++",
-   "pop": 1455350000.0,
+   "pop": 1455350000,
    "efp_percapita": 3.16,
    "efi_percapita": 0.68,
    "efe_percapita": 0.48,
@@ -368,11 +6087,11 @@
     "built": 0.14623441989899336
    },
    "area_ha": {
-    "crop": 116500145.0,
-    "grazing": 404990055.0,
-    "forest": 218099000.0,
-    "fishing": 135228000.0,
-    "built": 64728080.0
+    "crop": 116500145,
+    "grazing": 404990055,
+    "forest": 218099000,
+    "fishing": 135228000,
+    "built": 64728080
    },
    "eqf_times_yf": {
     "crop": 3.287943409855842,
@@ -380,11 +6099,13 @@
     "forest": 1.5250540121687857,
     "fishing": 0.4377237480403467,
     "built": 3.2879433933464424
-   }
+   },
+   "efp_total_gha": 4600135299,
+   "biocap_total_gha": 1132846940
   },
   "2020": {
    "flag": "+++",
-   "pop": 1457940000.0,
+   "pop": 1457940000,
    "efp_percapita": 3.11,
    "efi_percapita": 0.72,
    "efe_percapita": 0.45,
@@ -428,11 +6149,11 @@
     "built": 0.146617369027532
    },
    "area_ha": {
-    "crop": 116566761.0,
-    "grazing": 404828339.0,
-    "forest": 219978000.0,
-    "fishing": 135228000.0,
-    "built": 65222200.0
+    "crop": 116566761,
+    "grazing": 404828339,
+    "forest": 219978000,
+    "fishing": 135228000,
+    "built": 65222200
    },
    "eqf_times_yf": {
     "crop": 3.2774013597238065,
@@ -440,11 +6161,13 @@
     "forest": 1.5216117248088445,
     "fishing": 0.4378598367202059,
     "built": 3.277401360273036
-   }
+   },
+   "efp_total_gha": 4536140332,
+   "biocap_total_gha": 1134888081
   },
   "2021": {
    "flag": "+++",
-   "pop": 1458170000.0,
+   "pop": 1458170000,
    "efp_percapita": 3.36,
    "efi_percapita": 0.72,
    "efe_percapita": 0.54,
@@ -488,11 +6211,11 @@
     "built": 0.14892170597392623
    },
    "area_ha": {
-    "crop": 116365772.0,
-    "grazing": 404838228.0,
-    "forest": 221858000.0,
-    "fishing": 135228000.0,
-    "built": 65302480.0
+    "crop": 116365772,
+    "grazing": 404838228,
+    "forest": 221858000,
+    "fishing": 135228000,
+    "built": 65302480
    },
    "eqf_times_yf": {
     "crop": 3.3253432890901973,
@@ -500,11 +6223,13 @@
     "forest": 1.5203058217418348,
     "fishing": 0.438580360576212,
     "built": 3.325343294772266
-   }
+   },
+   "efp_total_gha": 4898479677,
+   "biocap_total_gha": 1146112756
   },
   "2022": {
    "flag": "+++",
-   "pop": 1456770000.0,
+   "pop": 1456770000,
    "efp_percapita": 3.4,
    "efi_percapita": 0.68,
    "efe_percapita": 0.55,
@@ -548,11 +6273,11 @@
     "built": 0.14823727973530482
    },
    "area_ha": {
-    "crop": 116405129.0,
-    "grazing": 404791871.0,
-    "forest": 223737000.0,
-    "fishing": 135228000.0,
-    "built": 65382760.0
+    "crop": 116405129,
+    "grazing": 404791871,
+    "forest": 223737000,
+    "fishing": 135228000,
+    "built": 65382760
    },
    "eqf_times_yf": {
     "crop": 3.3028220689485255,
@@ -560,11 +6285,13 @@
     "forest": 1.5189563505365675,
     "fishing": 0.4380526518176709,
     "built": 3.302822058903601
-   }
+   },
+   "efp_total_gha": 4953719238,
+   "biocap_total_gha": 1144708290
   },
   "2023": {
    "flag": "+++",
-   "pop": 1454060000.0,
+   "pop": 1454060000,
    "efp_percapita": 3.43,
    "efi_percapita": 0.72,
    "efe_percapita": 0.57,
@@ -608,11 +6335,11 @@
     "built": 0.1489751028155647
    },
    "area_ha": {
-    "crop": 116419969.0,
-    "grazing": 404776031.0,
-    "forest": 225616890.0,
-    "fishing": 135228000.0,
-    "built": 65463040.0
+    "crop": 116419969,
+    "grazing": 404776031,
+    "forest": 225616890,
+    "fishing": 135228000,
+    "built": 65463040
    },
    "eqf_times_yf": {
     "crop": 3.3090235232754615,
@@ -620,11 +6347,13 @@
     "forest": 1.5168871178039907,
     "fishing": 0.43947936817818795,
     "built": 3.30902350394971
-   }
+   },
+   "efp_total_gha": 4980449150,
+   "biocap_total_gha": 1149199188
   },
   "2024": {
    "flag": "E",
-   "pop": 1450670000.0,
+   "pop": 1450670000,
    "efp_percapita": 3.47,
    "efi_percapita": 0.61,
    "efe_percapita": 0.33,
@@ -636,11 +6365,13 @@
    "efc_components_percapita": {},
    "biocap_components_percapita": {},
    "area_ha": {},
-   "eqf_times_yf": {}
+   "eqf_times_yf": {},
+   "efp_total_gha": 5033518311,
+   "biocap_total_gha": 1148909791
   },
   "2025": {
    "flag": "E",
-   "pop": 1447330000.0,
+   "pop": 1447330000,
    "efp_percapita": 3.48,
    "efi_percapita": 0.61,
    "efe_percapita": 0.33,
@@ -652,7 +6383,9 @@
    "efc_components_percapita": {},
    "biocap_components_percapita": {},
    "area_ha": {},
-   "eqf_times_yf": {}
+   "eqf_times_yf": {},
+   "efp_total_gha": 5031361593,
+   "biocap_total_gha": 1148621032
   }
  }
 }

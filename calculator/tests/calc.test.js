@@ -1,6 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
 const P = require('../src/params.js');
 const C = require('../src/calc.js');
 const K = require('../src/cases.js');
@@ -231,11 +233,41 @@ test('算例：长汀 2000—2005 复现与内部矛盾', () => {
   assert.ok(ct.steps[4].notes.join('').indexOf('49.3') >= 0 || ct.steps[4].notes.join('').indexOf('49.2') >= 0, '反推人口');
 });
 
+test('长汀 2003 官方生产代理只输出可追溯分项，不用论文补齐总 EF', () => {
+  const primary = K.changtingPrimary2003();
+  assert.strictEqual(primary.status, 'partial-production-proxy');
+  assert.strictEqual(primary.ef_per_capita, null);
+  assert.strictEqual(primary.population, 492370);
+  assert.deepStrictEqual(primary.comparisons.map(row => [row.land, row.recalculated, row.paper, row.delta]), [
+    ['crop', 0.313919, 0.403, -0.089081],
+    ['grazing', 0.417734, 0.559, -0.141266],
+    ['fishing', 0.165235, 0.170, -0.004765]
+  ]);
+  assert.strictEqual(primary.known_subtotal, 0.896889);
+  assert.strictEqual(primary.paper_known_subtotal, 1.132);
+  assert.strictEqual(primary.known_delta, -0.235111);
+  assert.ok(primary.coverage.missing.includes('carbon') && primary.coverage.missing.includes('forest'));
+  assert.strictEqual(K.reproduce('changting2000_2005', { year: 2003 }).primary2003.known_subtotal, 0.896889);
+  assert.strictEqual(K.reproduce('changting2000_2005', { year: 2005 }).primary2003, undefined);
+  const defaultRepro = K.reproduce('changting2000_2005');
+  assert.deepStrictEqual(defaultRepro, K.reproduce('changting2000_2005', { year: 2003 }));
+  assert.deepStrictEqual(K.reproduce('changting2000_2005', { year: 1999 }), defaultRepro);
+  const fao = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'historical', 'faostat_qcl.json'), 'utf8')), fields = Object.fromEntries(fao.fields.map((field, index) => [field, index]));
+  const names = { grain: 'Cereals, primary', oil: 'Oilcrops, Oil Equivalent', sugar: 'Sugar cane', tea: 'Tea leaves', fruit: 'Fruit Primary' };
+  for (const [item, name] of Object.entries(names)) {
+    const row = fao.records.find(record => record[fields.area] === 'World' && record[fields.item] === name && record[fields.element] === 'Yield' && record[fields.year] === 1993);
+    assert.ok(row, name);
+    assert.strictEqual(row[fields.value], K.CHANGTING_PRIMARY_2003.faoWorldYield1993_kg_ha[item]);
+  }
+});
+
 test('算例：三明 2023 土地底表只算承载力', () => {
   const s = K.reproduce('sanming2023_landbase');
-  assert.strictEqual(s.biocapacity.per_capita, null);
+  assert.ok(s.biocapacity.per_capita > 0);
   assert.ok(s.biocapacity.known_gha > 0);
-  assert.ok(s.biocapacity.missing.includes("areas.fishing"));
+  assert.deepStrictEqual(s.biocapacity.missing, []);
+  assert.strictEqual(K.SANMING2023.population, 2429000);
+  assert.strictEqual(K.SANMING2023.areas.fishing, 40663.71);
   assert.strictEqual(s.steps.length, 0);
 });
 
