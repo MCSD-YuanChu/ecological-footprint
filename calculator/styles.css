@@ -469,14 +469,23 @@ button.sp-advice-action:focus-visible { outline: none; box-shadow: inset 0 0 0 3
 .econ-chapter-no { display: inline-flex; align-items: center; padding: .18em .75em; font-size: var(--fs-sm); font-weight: 800; line-height: 1.4; color: var(--brand-strong); background: var(--brand-soft); border-radius: var(--r-pill); }
 .econ-chapter-title { margin: 0; font-size: var(--fs-lg); font-weight: 800; line-height: 1.35; color: var(--ink); }
 .econ-stack { display: grid; gap: var(--sp-4); }
-.econ-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--sp-3); }
+.econ-page > h2 { margin: 0; font-size: var(--fs-xl); }
+.econ-quadrant .econ-two-col { align-items: center; gap: var(--sp-5); }
+.econ-matrix { width: 100%; table-layout: fixed; border-spacing: .3rem; text-align: center; color: var(--ink); font-size: var(--fs-sm); }
+.econ-matrix th { padding: .25em 0; font-size: var(--fs-md); }
+.econ-matrix tr > th:first-child { width: 2.5em; }
+.econ-matrix td { position: relative; padding: 1.1em .4em; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); line-height: 1.45; text-wrap: balance; }
+.econ-matrix tr:first-child td:last-child { background: var(--brand-soft); color: var(--brand-ink); }
+.econ-matrix .is-case { background: var(--red-soft); border: 2px solid var(--red); }
+.econ-matrix strong { display: block; color: var(--red); font-size: var(--fs-md); }
+.econ-path-arrow { position: absolute; z-index: 1; left: 50%; bottom: -.2rem; transform: translate(-50%, 50%); width: 1.45em; line-height: 1.45; font-weight: 800; color: var(--surface); background: var(--red); border-radius: 50%; }
+.econ-reading { display: grid; gap: var(--sp-3); font-size: var(--fs-md); }
+.econ-reading p { margin: 0; } .econ-reading strong { color: var(--brand-ink); }
+.econ-path { margin: var(--sp-4) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.econ-reference summary { padding: var(--sp-3); cursor: pointer; font-weight: 750; color: var(--brand-ink); }
 .econ-two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--sp-4); }
 .econ-chart-takeaway { margin: var(--sp-3) 0 0; padding: .65em .95em; font-size: var(--fs-lg); font-weight: 750; line-height: 1.45; color: var(--ink); background: linear-gradient(110deg, var(--brand-soft), color-mix(in srgb, var(--brand-soft) 30%, var(--surface))); border-left: 4px solid var(--brand); border-radius: var(--r-sm) var(--r-md) var(--r-md) var(--r-sm); }
-.econ-inference { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--sp-4); margin-top: var(--sp-1); }
-.econ-inf-step { display: grid; align-content: start; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); }
-.econ-inf-step p, .econ-inf-step small { margin: 0; line-height: 1.5; } .econ-inf-step small { color: var(--muted); }
-.econ-inf-step-title { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); } .econ-inf-finding { font-size: var(--fs-md); color: var(--ink-2); }
-.econ-inf-conclusion { margin-top: var(--sp-1) !important; padding: .55em .85em; font-size: var(--fs-xl); font-weight: 800; line-height: 1.45; color: var(--brand-ink); background: var(--brand-soft); border-left: 4px solid var(--brand); border-radius: var(--r-sm); }
+.econ-inf-conclusion { margin: var(--sp-3) 0 0; padding: .55em .85em; font-size: var(--fs-xl); font-weight: 800; line-height: 1.45; color: var(--brand-ink); background: var(--brand-soft); border-left: 4px solid var(--brand); border-radius: var(--r-sm); }
 .econ-highlight-card { padding: var(--sp-6) var(--sp-7); border-color: color-mix(in srgb, var(--brand) 30%, var(--line)); overflow: hidden; }
 .econ-highlight-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--brand), var(--blue)); }
 .econ-highlight-card .card-head { margin-bottom: var(--sp-4); } .econ-highlight-card .card-head h3 { font-size: var(--fs-xl); font-weight: 800; }
@@ -497,6 +506,28 @@ button.sp-advice-action:focus-visible { outline: none; box-shadow: inset 0 0 0 3
 .econ-formula p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--muted); }
 .econ-subhead { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-md); font-weight: 750; } .econ-sim-panel .econ-subhead { margin-top: 0; }
 .econ-sources { display: grid; gap: .35rem; margin: 0; padding-left: 1.2rem; font-size: var(--fs-sm); line-height: 1.5; } .econ-src-meta { font-size: var(--fs-xs); color: var(--muted); }
+.econ-sector-intro { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--sp-4); }
+.econ-sector-intro > div { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-2); }
+.econ-sector-intro strong { display: flex; align-items: center; gap: .45em; font-size: var(--fs-md); }
+.econ-sector-intro p { margin: var(--sp-1) 0 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
+.econ-sector-pair .econ-two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.econ-period { min-width: 0; container-type: inline-size; }
+.econ-period-head { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; justify-content: center; margin-bottom: var(--sp-2); font-size: var(--fs-md); }
+.econ-period-head strong { display: flex; gap: .45em; justify-content: center; flex-wrap: wrap; }
+.econ-period-head strong span { white-space: nowrap; }
+.econ-period .econ-pie-wrap { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); max-width: 30rem; margin: auto; gap: var(--sp-3); }
+.econ-period .econ-pie-svg { max-width: 9rem; }
+.econ-period .econ-leg-name { flex: 1 1 auto; }
+.econ-sector-pair .econ-chart-takeaway { text-align: center; }
+@container (max-width: 24rem) {
+  .econ-period .econ-pie-wrap { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
+  .econ-period .econ-pie-svg { max-width: 7.5rem; }
+  .econ-period-head { flex-direction: column; text-align: center; }
+  .econ-period-head strong { flex-direction: column; gap: 0; }
+  .econ-period .econ-pie-legend li { justify-content: center; column-gap: .3em; }
+  .econ-period .econ-leg-name { flex: 0 0 auto; }
+  .econ-period .econ-leg-val { margin-left: 0; }
+}
 .econ-pie-wrap { display: grid; grid-template-columns: minmax(min(100%, 10rem), 13rem) minmax(0, 1fr); gap: var(--sp-5); align-items: center; }
 .econ-pie-svg { display: block; width: 100%; max-width: 13rem; height: auto; margin: 0 auto; filter: drop-shadow(0 .25rem .6rem rgba(15,40,28,.12)); }
 .econ-pie-svg path, .econ-pie-svg circle { transition: opacity .15s; } .econ-pie-svg path:hover { opacity: .85; }
@@ -510,7 +541,7 @@ button.sp-advice-action:focus-visible { outline: none; box-shadow: inset 0 0 0 3
 .econ-bar-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .econ-bar-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; } .econ-bar-axis { stroke: var(--line-strong); stroke-width: 1.4; }
 .econ-bar-tick, .econ-bar-unit { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
-.econ-bar-cat { font-size: 11.5px; font-weight: 650; fill: var(--ink); } .econ-bar-val { font-size: 10.5px; font-weight: 750; fill: var(--ink); font-variant-numeric: tabular-nums; } .econ-bar-val.is-dense { font-size: 9px; } .econ-bar-miss { font-size: 10px; fill: var(--muted); }
+.econ-bar-cat { font-size: 11.5px; font-weight: 650; fill: var(--ink); } .econ-bar-val { font-size: 10.5px; font-weight: 750; fill: var(--ink); font-variant-numeric: tabular-nums; } .econ-bar-val.is-dense { font-size: 9px; }
 .econ-sim-body { display: grid; gap: var(--sp-4); }
 .econ-sim-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-2) var(--sp-4); }
 .econ-sim-bases, .econ-sim-presets { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
@@ -521,7 +552,12 @@ button.sp-advice-action:focus-visible { outline: none; box-shadow: inset 0 0 0 3
 .econ-sim-s-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); font-weight: 650; color: var(--ink); }
 .econ-sim-val { flex: 0 0 auto; padding: .05em .55em; font-size: var(--fs-xs); color: var(--brand-ink); background: var(--brand-soft); border-radius: var(--r-pill); font-variant-numeric: tabular-nums; }
 .econ-sim-slider small { font-size: var(--fs-xs); line-height: 1.35; color: var(--muted); }
-.econ-sim-results { display: grid; gap: var(--sp-3); }
+.econ-sim-results { display: grid; gap: var(--sp-3); min-width: 0; }
+.econ-sim-detail { min-width: 0; }
+.econ-indicators { color: var(--brand-ink); font-size: var(--fs-md); }
+.econ-growth-reading { display: grid; gap: var(--sp-2); padding: var(--sp-4); background: var(--surface-2); border-radius: var(--r-md); font-size: var(--fs-md); }
+.econ-growth-reading .econ-subhead, .econ-growth-reading p { margin: 0; }
+.econ-growth-reading strong { color: var(--brand-ink); }
 .econ-sim-verdict { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4); background: var(--brand-soft); border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent); border-radius: var(--r-md); }
 .econ-sim-verdict-main { display: flex; flex-wrap: wrap; align-items: center; gap: .45em; font-size: var(--fs-md); color: var(--ink); } .econ-sim-verdict-main strong { color: var(--brand-ink); }
 .econ-sim-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35em; font-variant-numeric: tabular-nums; } .econ-sim-score strong { font-size: var(--fs-lg); color: var(--brand-strong); } .econ-sim-score small { color: var(--muted); }
