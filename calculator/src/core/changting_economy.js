@@ -77,94 +77,49 @@
     summary: '省级万元 GDP 生态赤字 10 年下降约 52.7%，表明经济资源利用效率提升，但 GDP 总量增速快于效率改善速度，区域总赤字仍在扩张。'
   });
 
-  /** 从生态足迹组成推理区域经济类型 */
-  const STRUCTURE_INFERENCE = Object.freeze([
-    Object.freeze({
-      step: '观察足迹构成',
-      finding: '2003 年耕地（30.5%）+ 牧草地（42.4%）占总足迹 72.9%，水域占 12.9%，化石燃料仅 3.3%、建设用地约 0.2%。',
-      meaning: '消耗高度集中在生物资源，工业与能源足迹占比极低。'
-    }),
-    Object.freeze({
-      step: '反推产业与能源特征',
-      finding: '“靠山吃山”型农林牧主导经济：工业化处于初级阶段，居民历史上缺煤少电，依赖砍伐薪柴获取生活能源。',
-      meaning: '薪柴直接燃烧热效率低、污染重且破坏植被，直接诱发红壤丘陵水土流失（1985 年流失率达 31.5%）。'
-    }),
-    Object.freeze({
-      step: '结合万元 GDP 足迹诊断',
-      finding: '虽然长汀人均足迹（1.318 gha）低于福建（1.658）和全国（1.547），但万元 GDP 足迹高达 2.58 gha，是福建的 2.30 倍。',
-      meaning: '“低消费、高单耗”——绝对消耗不大，但每创造 1 万元 GDP 占用的生态空间远高于发达地区，核心短板在于效率低而非消费过度。'
-    })
-  ]);
+  // 以同年福建省万元 GDP 足迹为参照，不作为跨年度的实际效率标准。
+  const EFFICIENCY_REF = COMPARE_2003.find((r) => r.id === 'fujian').wanYuan;
 
-  /** 今昔对比表（结构化展示） */
-  const PAST_VS_NOW = Object.freeze([
-    Object.freeze({
-      dimension: '能源获取方式',
-      past: '缺煤少电，普遍砍伐山林作为薪柴；化石燃料足迹仅占 3.3%',
-      now: '农村能源转型为电网电力、燃气与清洁能源替代，封山育林与“以电代柴”常态化',
-      impact: '大幅减少毁林压力，能源商品化与清洁化程度显著提升'
-    }),
-    Object.freeze({
-      dimension: '能量利用率',
-      past: '传统薪柴灶热效率低、能源转换链条粗放',
-      now: '电力与现代燃气终端利用效率大幅提高，能耗强度持续受约束',
-      impact: '同等生活与生产需求下，直接生物质耗损大幅下降'
-    }),
-    Object.freeze({
-      dimension: '产业结构',
-      past: '第一产业比重大、第二产业薄弱，典型农林牧主导经济（2003 年人均 GDP 约 5,109 元）',
-      now: '2025 年三次产业比为 11.7% : 39.4% : 48.9%，三产主导、二产升级（人均 GDP 95,768 元）',
-      impact: '从低附加值生物资源输出转向服务业、绿色制造与生态产品开发'
-    }),
-    Object.freeze({
-      dimension: '生态本底',
-      past: '1985 年水土流失率 31.5%（146.2 万亩“火焰山”），生态修复刚起步',
-      now: '2025 年水土流失率降至 6.18%，水土保持率达 93.69%，森林覆盖率稳定在 79.55%—79.6%',
-      impact: '生态安全屏障稳固，林地承载力与碳汇能力大幅增强'
-    }),
-    Object.freeze({
-      dimension: '资源利用效率（万元 GDP 足迹）',
-      past: '2001 年 2.85 → 2003 年 2.58 → 2005 年 2.25 gha/万元（5 年降 21.1%，仍为全省 2.30 倍）',
-      now: '县域统一口径近年 EF 数据暂缺（标 null）；参考福建 2004—2013 万元 GDP 赤字降 52.7%',
-      impact: '效率改善趋势明确，但需警惕经济总量扩大带来的绝对生态压力反弹'
-    }),
-    Object.freeze({
-      dimension: '生态-经济转化机制',
-      past: '以牺牲林木换取短期燃料与农牧收入，生态负外部性未计入成本',
-      now: '落地全国首单水保碳汇交易、水土流失区林业碳汇保险及全省首笔“水票质押贷”',
-      impact: '“森林水库”开始通过金融与产权工具转化为“绿色金库”'
-    })
-  ]);
+  function locateQuadrant(balance, wanYuanEf) {
+    if (!Number.isFinite(balance) || !Number.isFinite(wanYuanEf)) return null;
+    const ecology = balance > 0 ? '赤字' : balance < 0 ? '盈余' : '平衡';
+    const efficiency = wanYuanEf > EFFICIENCY_REF ? '低效率' : wanYuanEf < EFFICIENCY_REF ? '高效率' : '效率在参照线上';
+    return { ecology, efficiency };
+  }
 
   /** 未来发展与平衡经济-生态建议 */
   const RECOMMENDATIONS = Object.freeze([
     Object.freeze({
       id: 'understory',
-      title: '做深林下经济与生态产品溢价',
+      title: '提高单位林地产出',
       tag: '特色农业升级',
-      simple: '依托近 80% 的森林覆盖率发展中草药、菌类、果茶等林下产业，提升单位林地和耕地的经济附加值。',
-      detail: '长汀历史上靠消耗林木换取低效能源；如今应把“砍树卖柴”彻底转为“养山生金”，提高第一产业单位 gha 产出率，降低农牧产品足迹强度。'
+      simple: '在现有林地种药材、育菌菇，不靠扩地增收。',
+      detail: '在现有林地试种菌菇和药材，保留林下植被。把每亩净收入和植被覆盖率放在一起看，判断增收是否依赖扩地。',
+      indicators: '每亩净收入、植被覆盖率'
     }),
     Object.freeze({
       id: 'carbon-water',
-      title: '扩大碳汇与“水票”交易机制',
+      title: '让保护者获得收益',
       tag: '生态价值实现',
-      simple: '将新增森林碳汇和水土保持生态收益转化为可交易的市场收益，反哺生态管护与农村增收。',
-      detail: '在严格遵守核算边界（避免“一林两用”重复计算）的前提下，巩固水保项目碳汇交易、林业碳汇保险与水权/水票质押模式，形成生态保护的正向现金流。'
+      simple: '用碳汇交易收入支持护林，避免重复核算。',
+      detail: '把水保碳汇交易的部分收入用于补植、巡护和维护水土保持设施，让参与管护的村民获得稳定报酬。',
+      indicators: '水土流失面积、村民管护收入'
     }),
     Object.freeze({
       id: 'green-industry',
-      title: '推进绿色低碳工业与能源替代',
+      title: '降低制造业能耗',
       tag: '二产提质增效',
-      simple: '提高制造业能效与绿电占比，控制高耗能扩张，防止二产比重上升重新推高碳足迹。',
-      detail: '马璇等（2007）警示“二产比重上升将大幅推高能源消耗”。长汀在 2025 年二产占比达 39.4% 后，须重点引导医疗器械、稀土深加工等高附加值低碳产业并强化单位增加值能耗约束。'
+      simple: '提高设备能效和绿电占比，限制高耗能扩张。',
+      detail: '先找出工厂最耗电的工序，再改造设备、回收余热。若单位产品用电下降而全厂用电仍上升，就要同时检查产量变化。',
+      indicators: '单位产品耗电量、全厂总用电量'
     }),
     Object.freeze({
       id: 'ecotourism',
-      title: '发展生态康养与红色文旅融合',
+      title: '控制旅游新增足迹',
       tag: '三产低足迹增长',
-      simple: '发挥“水土流失治理示范县”与历史文化名城优势，以低资源消耗的服务业带动 GDP 增长。',
-      detail: '2025 年三产已占 48.9%。通过低碳旅游、生态研学与康养服务扩大高产值低足迹经济比重，推动经济增长与生态足迹实现相对乃至绝对脱钩。'
+      simple: '发展生态研学，同时控制交通和住宿能耗。',
+      detail: '把水土保持示范点串成研学线路，用接驳车替代分散自驾。比较每位游客带来的本地收入和交通排放。',
+      indicators: '人均旅游收入、每人次交通排放'
     })
   ]);
 
@@ -181,6 +136,16 @@
       desc: '衡量每 1 gha 生态足迹所创造的经济产值（万元/gha）。2003 年长汀约为 1 / 2.58 ≈ 0.388 万元/gha，而福建约为 1 / 1.11 ≈ 0.901 万元/gha。'
     }),
     Object.freeze({
+      name: '产业与技术怎样影响足迹？',
+      expr: '足迹强度 = 基准强度 × 产业系数 × 技术系数 × 资源系数',
+      desc: '资源系数按生物资源和能源在足迹中的比重，对单产与清洁能源两项系数加权。'
+    }),
+    Object.freeze({
+      name: '经济增长到哪里达到平衡？',
+      expr: '平衡增长率 = 人均承载力 ÷ 固定规模下的人均足迹 − 1',
+      desc: '保持治理措施与人口不变，人均足迹随 GDP 成比例增长。比值小于 1，说明维持原有经济规模也会超载。'
+    }),
+    Object.freeze({
       name: 'Tapio 脱钩弹性系数',
       expr: 'ε = (%ΔEF) / (%ΔGDP)',
       desc: '当 GDP 增长（%ΔGDP > 0）时：ε < 0 为强脱钩（理想：经济增、足迹降）；0 ≤ ε < 0.8 为弱脱钩（效率提升但总量仍增）；ε ≥ 0.8 为耦合/负脱钩。'
@@ -188,10 +153,10 @@
   ]);
 
   const AUDIT_NOTES = Object.freeze([
-    '缺项显式保留：目前公开统计公报尚未发布与 2000—2005 年完全同口径的 2024/2025 年县域生态足迹（EF），因此近年万元 GDP 足迹明确标记为 null，不用省级或估算值静默替代。',
-    '可比价警示：马璇等（2007）报告 2001→2005 万元 GDP 足迹从 2.85 降至 2.25 gha/万元，但未说明 GDP 是否扣除价格涨幅，现价 GDP 增长本身会压低该比值。',
-    '论文内部差异：2005 年表 3 六项相加为 1.502 gha/人，与原文合计 1.467 相差 0.035；2003 年表 2 牧草地均衡因子误用林地值 1.35（表 1 为 0.47）。',
-    '统计自由度限制：原文用 6 年样本拟合 5 个自变量加截距的多元回归，残差自由度为零，回归系数仅作定性线索，不能作因果显著性推断。'
+    '2003 年的足迹与承载力取自马璇等（2007）；跨年比较万元 GDP 足迹时，价格变化也会影响比值。',
+    '2025 年产业增加值取自统计公报。今昔表中该年的 1.00 gha/万元取自探究器的现代结构情景。',
+    '分产业足迹占比按各产业的增加值占比乘以资源消耗强度后归一化。2003 年的三次产业比重采用课堂设定。',
+    '论文表 2 的牧草地均衡因子为 1.35，表 1 为 0.47。原文回归用 6 年数据估计 6 个参数，残差自由度为零。'
   ]);
 
   const SOURCES = Object.freeze([
@@ -221,14 +186,34 @@
     }));
   }
 
+  // 取论文同时给出足迹、承载力与万元 GDP 足迹的首末两年。
+  function getHistoryChange() {
+    const first = WAN_YUAN_SERIES[0], last = WAN_YUAN_SERIES.at(-1);
+    const history = getHistorySeries();
+    const from = history.find((r) => r.year === first.year);
+    const to = history.find((r) => r.year === last.year);
+    return {
+      from, to,
+      footprintChange: to.total_published - from.total_published,
+      capacityChange: to.bc_deducted - from.bc_deducted,
+      deficitChange: to.deficit - from.deficit,
+      intensityDrop: 1 - last.value / first.value
+    };
+  }
+
+  const SECTORS = Object.freeze([
+    Object.freeze({ id: 'primary', label: '第一产业' }),
+    Object.freeze({ id: 'secondary', label: '第二产业' }),
+    Object.freeze({ id: 'tertiary', label: '第三产业' })
+  ]);
+
   function getModernSectorShares(which = 'year2025') {
     const s = MODERN_STATS[which] || MODERN_STATS.year2025;
     const sum = s.primary_yi + s.secondary_yi + s.tertiary_yi;
-    return [
-      { id: 'primary', label: '第一产业', value_yi: s.primary_yi, share: s.primary_yi / sum },
-      { id: 'secondary', label: '第二产业', value_yi: s.secondary_yi, share: s.secondary_yi / sum },
-      { id: 'tertiary', label: '第三产业', value_yi: s.tertiary_yi, share: s.tertiary_yi / sum }
-    ];
+    return SECTORS.map(({ id, label }) => {
+      const value_yi = s[id + '_yi'];
+      return { id, label, value_yi, share: value_yi / sum };
+    });
   }
 
 
@@ -262,6 +247,36 @@
     })
   });
 
+  /** 今昔对比表（结构化展示） */
+  const PAST_VS_NOW = Object.freeze([
+    Object.freeze({
+      dimension: '用能方式', past: '烧薪柴做饭，消耗林木', now: '用电和燃气替代薪柴',
+      impact: '减少对山林的直接采伐'
+    }),
+    Object.freeze({
+      dimension: '产业结构', past: '以农林牧业为主', now: '服务业占 48.9%，制造业向精深加工转型',
+      impact: '同样的原料可以创造更多产值'
+    }),
+    Object.freeze({
+      dimension: '水土治理', past: '1985 年水土流失率为 31.5%', now: '2025 年降至 6.18%，森林覆盖率达 79.55%',
+      impact: '植被恢复有助于保持水土'
+    }),
+    Object.freeze({
+      dimension: '人均 GDP', past: '2003 年约 5,109 元', now: '2025 年为 95,768 元',
+      impact: '产值增长不等于生态赤字缩小'
+    }),
+    Object.freeze({
+      dimension: '万元 GDP 足迹',
+      past: `2003 年 ${FACTOR_BASELINES.changting2003.wanYuanEf.toFixed(2)} gha/万元`,
+      now: `2025 年 ${FACTOR_BASELINES.modern2025.wanYuanEf.toFixed(2)} gha/万元`,
+      impact: '每万元产值占用的生态空间越少，资源利用效率越高'
+    }),
+    Object.freeze({
+      dimension: '生态收益', past: '伐木取薪，收益来自木材消耗', now: '开展水保碳汇交易、林业碳汇保险和水票质押贷款',
+      impact: '让护林也能带来收入'
+    })
+  ]);
+
   const FACTOR_DEFS = Object.freeze([
     Object.freeze({ id: 'techEfficiency', label: '技术与资源效率', unit: '%', min: -10, max: 50, step: 1, color: '#1b725c', desc: '单位产值能耗与物耗下降比例（技改、循环利用）' }),
     Object.freeze({ id: 'tertiaryShift', label: '产业结构升级', unit: '百分点', min: -10, max: 30, step: 1, color: '#2e86ab', desc: '第三产业（文旅/服务）占比提升，替代高占地/高耗能产值' }),
@@ -283,10 +298,23 @@
     return Math.min(max, Math.max(min, n));
   }
 
+  // 与万元 GDP 探究器共用产业权重。三产足迹为情景分摊，不按六类土地硬套行业。
+  function sectorWeights(sectors, intensity) {
+    const weights = SECTORS.map(({ id }) => sectors[id] * intensity[id]);
+    return { weights, total: weights.reduce((sum, w) => sum + w, 0) };
+  }
+
+  function getSectorComparison(baseline) {
+    const base = FACTOR_BASELINES[baseline];
+    if (!base) return null;
+    const gdp = baseline === 'modern2025' ? getModernSectorShares()
+      : SECTORS.map(({ id, label }) => ({ id, label, share: base.sectors[id] }));
+    const { weights, total } = sectorWeights(base.sectors, base.sectorIntensity);
+    return gdp.map((sector, i) => ({ ...sector, footprintShare: weights[i] / total }));
+  }
+
   function evalFactorFormula(base, p) {
-    const baseWeight = base.sectors.primary * base.sectorIntensity.primary +
-      base.sectors.secondary * base.sectorIntensity.secondary +
-      base.sectors.tertiary * base.sectorIntensity.tertiary;
+    const baseWeight = sectorWeights(base.sectors, base.sectorIntensity).total;
     const shift = p.tertiaryShift / 100;
     const tNew = Math.min(0.85, Math.max(0.10, base.sectors.tertiary + shift));
     const remOld = base.sectors.primary + base.sectors.secondary;
@@ -294,9 +322,8 @@
     const scaleRem = remOld > 0 ? remNew / remOld : 0;
     const pNew = base.sectors.primary * scaleRem;
     const sNew = base.sectors.secondary * scaleRem;
-    const newWeight = pNew * base.sectorIntensity.primary +
-      sNew * base.sectorIntensity.secondary +
-      tNew * base.sectorIntensity.tertiary;
+    const sectors = { primary: pNew, secondary: sNew, tertiary: tNew };
+    const newWeight = sectorWeights(sectors, base.sectorIntensity).total;
     const fSector = baseWeight > 0 ? newWeight / baseWeight : 1;
     const fTech = Math.max(0.25, 1 - p.techEfficiency / 100);
     const fEnergy = Math.max(0.15, 1 - (p.cleanEnergy / 100) * 0.85);
@@ -306,7 +333,7 @@
     return {
       wanYuanEf: Math.round(wanYuanEf * 1000) / 1000,
       factors: { fSector, fTech, fEnergy, fBio, fComp },
-      sectors: { primary: pNew, secondary: sNew, tertiary: tNew }
+      sectors
     };
   }
 
@@ -345,10 +372,12 @@
       };
     }).sort((a, b) => b.reductionGha - a.reductionGha);
 
-    const simEfPerCapita = Math.round(base.efPerCapita * (cur.wanYuanEf / base.wanYuanEf) * (1 + gdpGrowthPct / 100) * 1000) / 1000;
+    const fixedScaleEf = base.efPerCapita * (cur.wanYuanEf / base.wanYuanEf);
+    const simEfPerCapita = Math.round(fixedScaleEf * (1 + gdpGrowthPct / 100) * 1000) / 1000;
     const simBcPerCapita = Math.round(base.bcPerCapita * (1 + (params.ecoYield / 100) * 0.4) * 1000) / 1000;
     const simBalance = Math.round((simEfPerCapita - simBcPerCapita) * 1000) / 1000;
-    const deficitStatus = simBalance > base.deficitThreshold ? 'excessive_deficit' : simBalance > 0 ? 'deficit' : 'surplus';
+    const quadrant = locateQuadrant(simBalance, cur.wanYuanEf);
+    const deficitStatus = simBalance > base.deficitThreshold ? 'excessive_deficit' : simBalance > 0 ? 'deficit' : simBalance < 0 ? 'surplus' : 'balanced';
 
     return {
       baseline: base,
@@ -359,11 +388,14 @@
       deltaGha,
       deltaPct,
       totalEfIndex,
+      fixedScaleEf: Math.round(fixedScaleEf * 1000) / 1000,
+      balanceGrowth: simBcPerCapita / fixedScaleEf - 1,
       simEfPerCapita,
       simBcPerCapita,
       simBalance,
       deficitThreshold: base.deficitThreshold,
       deficitStatus,
+      quadrant,
       sectors: cur.sectors,
       factors: cur.factors,
       sensitivity,
@@ -382,13 +414,16 @@
     COMPARE_2003,
     MODERN_STATS,
     FUJIAN_DEFICIT_REF,
-    STRUCTURE_INFERENCE,
+    EFFICIENCY_REF,
+    locateQuadrant,
     PAST_VS_NOW,
     RECOMMENDATIONS,
     FORMULAS,
     AUDIT_NOTES,
     SOURCES,
     getHistorySeries,
-    getModernSectorShares
+    getHistoryChange,
+    getModernSectorShares,
+    getSectorComparison
   };
 }));

@@ -95,6 +95,65 @@ test('简略区域城市基础转型政策杠杆：绿电与工业节能配合�
   assert.equal(trans.balance.status, 'surplus');
 });
 
+test('今昔产业占比与生态足迹分摊：同序、各自守恒，情景不覆盖县域缺项', () => {
+  const past = Changting.getSectorComparison('changting2003');
+  const now = Changting.getSectorComparison('modern2025');
+  assert.deepEqual(past.map((s) => s.share), [0.36, 0.30, 0.34]);
+  assert.deepEqual(now.map((s) => s.value_yi), [43.7, 146.7, 182.1]);
+  for (const rows of [past, now]) {
+    assert.deepEqual(rows.map((s) => s.label), ['第一产业', '第二产业', '第三产业']);
+    for (const key of ['share', 'footprintShare']) {
+      assert.ok(Math.abs(rows.reduce((sum, s) => sum + s[key], 0) - 1) < 1e-9);
+    }
+  }
+  assert.ok(Math.abs(past[0].footprintShare - 0.36 * 1.55 / (0.36 * 1.55 + 0.30 * 1.15 + 0.34 * 0.32)) < 1e-9);
+  assert.ok(now[1].footprintShare > now[2].footprintShare);
+  assert.equal(Changting.MODERN_STATS.year2025.county_ef_per_capita, null);
+});
+
+test('长汀详解：足迹增量扣除承载力增量等于赤字增量', () => {
+  const change = Changting.getHistoryChange();
+  assert.deepEqual([change.from.year, change.to.year], [2001, 2005]);
+  assert.ok(Math.abs(change.footprintChange - change.capacityChange - change.deficitChange) < 1e-9);
+  assert.equal(change.deficitChange.toFixed(3), '0.219');
+  assert.equal((change.intensityDrop * 100).toFixed(1), '21.1');
+});
+
+test('增长临界点：固定治理措施，GDP 扩张跨过临界点才转为赤字', () => {
+  const combo = Changting.FACTOR_PRESETS.find((p) => p.id === 'combo').params;
+  const base = Changting.simulateWanYuanFactors();
+  assert.ok(base.balanceGrowth < 0);
+  const before = Changting.simulateWanYuanFactors(combo);
+  const after = Changting.simulateWanYuanFactors({ ...combo, gdpGrowthPct: 20 });
+  assert.ok(before.balanceGrowth > 0 && before.balanceGrowth < 0.2);
+  assert.equal(before.balanceGrowth, after.balanceGrowth);
+  assert.equal(after.fixedScaleEf, before.simEfPerCapita);
+  const atLimit = Changting.simulateWanYuanFactors({ ...combo, gdpGrowthPct: before.balanceGrowth * 100 });
+  assert.equal(atLimit.deficitStatus, 'balanced');
+  assert.ok(after.simBalance > 0);
+});
+
+test('四象限以福建同期水平为参照，平衡、分界和缺项不强行归类', () => {
+  const { locateQuadrant, EFFICIENCY_REF, getHistorySeries } = Changting;
+  assert.equal(EFFICIENCY_REF, 1.11);
+  const history = getHistorySeries();
+  assert.ok(history.every((row) => row.deficit > 0));
+  const row = history.find((r) => r.year === 2003);
+  assert.deepEqual(locateQuadrant(row.deficit, 2.58), { ecology: '赤字', efficiency: '低效率' });
+  assert.deepEqual(locateQuadrant(0, 1.11), { ecology: '平衡', efficiency: '效率在参照线上' });
+  assert.equal(locateQuadrant(null, 1.11), null);
+  assert.equal(locateQuadrant(0.4, null), null);
+});
+
+test('模拟：规模扩张可使低效率盈余转为赤字，效率高也可能超载', () => {
+  const combo = Changting.FACTOR_PRESETS.find((p) => p.id === 'combo').params;
+  const simulate = Changting.simulateWanYuanFactors;
+  assert.deepEqual(simulate(combo).quadrant, { ecology: '盈余', efficiency: '低效率' });
+  assert.deepEqual(simulate({ ...combo, gdpGrowthPct: 20 }).quadrant, { ecology: '赤字', efficiency: '低效率' });
+  assert.deepEqual(simulate({ ...combo, techEfficiency: 50 }).quadrant, { ecology: '盈余', efficiency: '高效率' });
+  assert.deepEqual(simulate({ baseline: 'modern2025' }).quadrant, { ecology: '赤字', efficiency: '高效率' });
+});
+
 test('万元 GDP 模拟器监测生态赤字与超限警示', () => {
   const over = Changting.simulateWanYuanFactors({ baseline: 'changting2003', gdpGrowthPct: 40 });
   assert.equal(over.deficitStatus, 'excessive_deficit');
