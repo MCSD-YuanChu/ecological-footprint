@@ -55,6 +55,10 @@
     });
   }
 
+  function fillParts(result) {
+    return result && result.base && result.personal ? { base: result.base, personal: result.personal } : null;
+  }
+
   /** 恢复城市、年份、核算人数、独立五类食物、日常/远程代步工具、用电与用水档位 */
   function restore(saved) {
     const { Simple, K } = libs(), raw = saved && typeof saved === 'object' ? saved : {};
@@ -362,8 +366,9 @@
 
     const partValues = (part) => el('dl', { class: 'srg-mini' }, [el('div', null, [el('dt', { text: '人均' }), el('dd', null, [el('strong', { text: fmt(part.per_capita, 3) }), ' gha/年'])]), el('div', null, [el('dt', { text: '全市' }), el('dd', null, [el('strong', { text: ghaText(part.gha) }), ' gha/年'])])]);
     function localEvidenceCard(local) {
-      return U.card({ title: '当地数据与覆盖缺口（独立于全国补缺）', sub: '生产、居民直接消费与已核能源范围分列；不相互拼成当地总消费，也不加入下方全国补缺总量。', icon: 'database', class: 'srg-local-evidence' }, [
-        U.notice('warn', '当地账户不完整', `${local.population.source}。${local.trade.note || '当地贸易资料缺失。'}`),
+      const complete = !!local.complete;
+      return U.card({ title: complete ? '当地完整消费账户（已退出全国补缺）' : '当地数据与覆盖缺口（独立于全国补缺）', sub: complete ? '生产、居民直接消费与已核能源范围仍独立分列，不加入当地消费总量，也不与之相互替代。' : '生产、居民直接消费与已核能源范围分列；不相互拼成当地总消费，也不加入下方全国补缺总量。', icon: 'database', class: 'srg-local-evidence' }, [
+        complete ? U.notice('info', '当地消费账户完整', `${local.population.source}。总 EF 使用完整当地消费账户，不再由全国账户补缺。`) : U.notice('warn', '当地账户不完整', `${local.population.source}。${local.trade.note || '当地贸易资料缺失。'}`),
         ...local.scopes.map((scope) => el('section', { class: 'srg-local-scope', 'data-scope': scope.id }, [
           el('h4', { text: scope.label }),
           el('p', null, [el('strong', { text: scope.known_gha === null ? '暂无可核算值' : `${scope.gha === null ? '已知小计 ' : '范围内合计 '}${ghaText(scope.known_gha)} gha/年` })]),
@@ -376,7 +381,7 @@
     function statusBanner(r) {
       if (r.balance.status === 'unknown') return el('div', { class: 'srg-status is-unknown', 'data-status': 'unknown' }, [
         el('span', { class: 'srg-status-icon' }, [icon('alert')]),
-        el('div', { class: 'srg-status-main' }, [el('span', { class: 'srg-status-label', text: '情景差额待补土地数据' }), el('p', { text: `完整 BC 或必要分项缺失，不判断赤字或盈余。已知 BC 小计 ${ghaText(r.bc.known_gha)} gha/年；${r.bc.missing.join('、')}。` })])
+        el('div', { class: 'srg-status-main' }, [el('span', { class: 'srg-status-label', text: r.ef.basis === 'local' ? '当地账户差额待补土地数据' : '情景差额待补土地数据' }), el('p', { text: `完整 BC 或必要分项缺失，不判断赤字或盈余。已知 BC 小计 ${ghaText(r.bc.known_gha)} gha/年；${r.bc.missing.join('、')}。` })])
       ]);
       const deficit = r.balance.status === 'deficit';
       return el('div', { class: 'srg-status ' + (deficit ? 'is-deficit' : 'is-surplus'), 'data-status': r.balance.status }, [
@@ -390,11 +395,12 @@
     }
 
     /** 图 1：六类土地供需对照（EF vs BC），沿用生态足迹示意图并在六类框内叠加 EF/BC 对照 */
-    function supplyDemandCard(items) {
+    function supplyDemandCard(items, local) {
+      const title = `六类土地供需对照（EF vs BC · ${local ? '当地账户' : '教学情景'}）`;
       if (EF.footprintDiagram) {
-        return EF.footprintDiagram.make({ variant: 'supplyDemand', items, ghaText, title: '六类土地供需对照（EF vs BC · 教学情景）' });
+        return EF.footprintDiagram.make({ variant: 'supplyDemand', items, ghaText, title });
       }
-      return U.card({ title: '六类土地供需对照（EF vs BC · 教学情景）', icon: 'globe', class: 'srg-chart-card srg-sd-diagram' }, []);
+      return U.card({ title, icon: 'globe', class: 'srg-chart-card srg-sd-diagram' }, []);
     }
 
     /** 图 2：能源足迹 · 全市分项构成（纯 SVG 环形饼图，仅展示全市能源 4 项） */
@@ -444,7 +450,7 @@
     }
 
     /** 图 3：生态赤字来源占比（SVG 环形饼图） */
-    function deficitPieCard(items, mode) {
+    function deficitPieCard(items, mode, local) {
       if (mode === 'incomplete' || !items.length) return U.card({ title: '差额构成待补', icon: 'layers', class: 'srg-chart-card' }, [U.notice('warn', null, '完整土地或需求分项缺失，不绘制零值赤字构成。')]);
       const size = 200, cx = 100, cy = 100, rOut = 82, rIn = 44;
       const total = items.reduce((s, it) => s + (it.value || 0), 0);
@@ -475,11 +481,11 @@
         el('span', { class: 'econ-leg-name', text: it.label }),
         el('span', { class: 'econ-leg-val', text: `${ghaText(it.value)} gha（${(it.share * 100).toFixed(1)}%）` })
       ])));
-      const isDef = mode === 'deficit';
+      const isDef = mode === 'deficit', scope = local ? '当地账户' : '教学情景';
       return U.card({
-        title: isDef ? '生态赤字来源占比（教学情景）' : '生态足迹构成占比（教学情景）',
+        title: isDef ? `生态赤字来源占比（${scope}）` : `生态足迹构成占比（${scope}）`,
         icon: 'layers',
-        sub: '仅在当前教学情景内分解，不与论文原表混合计算。',
+        sub: local ? '仅在当前当地消费账户内分解，不与论文原表或全国补缺混合计算。' : '仅在当前教学情景内分解，不与论文原表混合计算。',
         class: 'srg-chart-card'
       }, [
         el('div', { class: 'econ-pie-wrap', 'data-chart': 'deficit-pie' }, [svg, legend])
@@ -490,10 +496,10 @@
       if (residentsError) target.appendChild(U.notice('warn', '核算人数无效', `${residentsError} 右侧保持上次有效结果。`));
       if (computeError) target.appendChild(U.notice('bad', '无法估算', computeError));
       if (!result) return;
-      const r = result, efNode = el('strong', { 'data-metric': 'ef', text: ghaText(r.ef.gha) });
+      const r = result, efNode = el('strong', { 'data-metric': 'ef', text: ghaText(r.ef.gha) }), local = r.ef.basis === 'local';
       target.appendChild(localEvidenceCard(r.local_account));
-      target.appendChild(U.card({ title: `${r.name} ${r.year} 年 · 足迹与承载力（当前参数教学情景）`, sub: `${r.residents.toLocaleString('zh-CN')} 人；不是当地当年实测或历史重建。`, icon: 'globe', class: 'srg-summary srg-summary-compact' }, [
-        el('div', { 'data-accounting-basis': r.accounting.basis }, [U.notice('info', r.ef.label, `总 EF = 人均 EF ${fmt(r.ef.per_capita, 3)} gha/人·年 × 核算人数 ${r.residents.toLocaleString('zh-CN')} 人 = ${ghaText(r.ef.gha)} gha/年；BC 使用所选地区土地底表与中国 ${r.accounting.biocapacityFactorYear} 年账户综合系数，不随人数虚增。当地已知分项未加入本总量，论文原表与本情景不可直接比较。`)]),
+      target.appendChild(U.card({ title: local ? `${r.name} ${r.year} 年 · 当地消费账户足迹与承载力` : `${r.name} ${r.year} 年 · 足迹与承载力（当前参数教学情景）`, sub: local ? `${r.residents.toLocaleString('zh-CN')} 人；当地消费账户已完整登记，不再使用全国账户补缺。` : `${r.residents.toLocaleString('zh-CN')} 人；不是当地当年实测或历史重建。`, icon: 'globe', class: 'srg-summary srg-summary-compact' }, [
+        el('div', { 'data-accounting-basis': r.accounting.basis }, [U.notice('info', r.ef.label, `总 EF = 人均 EF ${fmt(r.ef.per_capita, 3)} gha/人·年 × 核算人数 ${r.residents.toLocaleString('zh-CN')} 人 = ${ghaText(r.ef.gha)} gha/年；BC 使用所选地区土地底表与中国 ${r.accounting.biocapacityFactorYear} 年账户综合系数，不随人数虚增。${local ? '个人与政策调整不参与当地消费账户总 EF；论文原表与该当地账户不可直接比较。' : '当地已知分项未加入本总量，论文原表与本情景不可直接比较。'}`)]),
         statusBanner(r),
         el('div', { class: 'srg-kpis' }, [
           el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef' }, [el('span', { class: 'kpi-k', text: r.ef.basis === 'local' ? '当地账户总 EF' : '全国补缺估算 EF（非当地实测）' }), el('span', { class: 'kpi-v' }, [efNode]), el('span', { class: 'kpi-u', text: 'gha/年' })]),
@@ -514,10 +520,10 @@
       const models = chartModel(r.charts);
       const energyModel = models.find((m) => m.key === 'energy');
       target.appendChild(el('div', { class: 'srg-charts-row srg-charts-asymmetric' }, [
-        r.charts.supply_demand ? supplyDemandCard(r.charts.supply_demand) : null,
+        r.charts.supply_demand ? supplyDemandCard(r.charts.supply_demand, local) : null,
         el('div', { class: 'srg-charts-right' }, [
-          energyModel ? energyChartCard(energyModel, r.accounting.accountYear) : null,
-          r.charts.deficit_share ? deficitPieCard(r.charts.deficit_share, r.charts.deficit_mode) : null
+          energyModel && energyModel.items.length ? energyChartCard(energyModel, r.accounting.accountYear) : null,
+          r.charts.deficit_share ? deficitPieCard(r.charts.deficit_share, r.charts.deficit_mode, local) : null
         ])
       ]));
 
@@ -526,9 +532,10 @@
     }
     function renderParts() {
       U.clear(baseSlot); U.clear(personalSlot);
-      if (!result) return;
-      baseSlot.append(el('span', { class: 'srg-chip', title: '教学情景生态足迹（EF）总量中的城市基础，不是承载力', text: `城市基础 EF ${ghaText(result.base.gha)} gha/年` }));
-      personalSlot.append(el('span', { class: 'srg-chip', title: '教学情景生态足迹（EF）总量中的个人可调部分，不是承载力', text: `个人可调 EF ${ghaText(result.personal.gha)} gha/年` }));
+      const parts = fillParts(result);
+      if (!parts) return;
+      baseSlot.append(el('span', { class: 'srg-chip', title: '教学情景生态足迹（EF）总量中的城市基础，不是承载力', text: `城市基础 EF ${ghaText(parts.base.gha)} gha/年` }));
+      personalSlot.append(el('span', { class: 'srg-chip', title: '教学情景生态足迹（EF）总量中的个人可调部分，不是承载力', text: `个人可调 EF ${ghaText(parts.personal.gha)} gha/年` }));
     }
     function renderResult() {
       const top = pane.scrollTop, open = {};
@@ -544,5 +551,5 @@
     return { publish: publishNow, refresh, getState: () => ({ input: cloneInput() }), getResult: () => result };
   }
 
-  return { SAVE_KEY, CHARTS, FOOD_LABELS, COMMUTE_ICONS, restore, chartAxis, chartModel, ghaText, mount };
+  return { SAVE_KEY, CHARTS, FOOD_LABELS, COMMUTE_ICONS, restore, chartAxis, chartModel, fillParts, ghaText, mount };
 }));

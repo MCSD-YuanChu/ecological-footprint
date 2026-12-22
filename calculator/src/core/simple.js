@@ -294,7 +294,7 @@
     const scopes = [localBioScope(record, 'production', residents), localBioScope(record, 'householdConsumption', residents), localIndustrialScope(record, residents)];
     const completeConsumption = completeLocalConsumption(record);
     return { id: record.id, status: completeConsumption ? 'complete' : 'partial', complete: !!completeConsumption, completeConsumption, population: record.population, scopes, missing: [...new Set(scopes.flatMap((scope) => scope.missing))], trade: record.trade,
-      sources: record.sources, notes: record.notes, unmodelledAreas: record.unmodelledAreas, areaProvenance: record.areaProvenance };
+      sources: record.sources, notes: record.notes, unmodelledAreas: record.unmodelledAreas, areaProvenance: record.areaProvenance, areaNotes: record.areaNotes || {} };
   }
 
   function completeLocalConsumption(record) {

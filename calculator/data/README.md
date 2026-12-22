@@ -65,5 +65,7 @@ node tools/build_accounts.js --check
 node tools/build_economic.js
 node tools/verify_economic.js
 node tools/build_local_accounts.js --check
+# 仅本地保留 docs/research/ 归档时，严格要求 18 份全部存在并匹配哈希
+node tools/build_local_accounts.js --check --verify-archives
 node --test
 ```

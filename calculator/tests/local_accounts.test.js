@@ -1,7 +1,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const vm = require('node:vm');
 const path = require('node:path');
 const Build = require('../tools/build_local_accounts.js');
@@ -24,6 +26,14 @@ test('本地账户：schema、四条记录和 get 接口', () => {
   assert.equal(Local.get('sanming', 2022), null);
   assert.equal(Local.get('unknown', 2020), null);
   for (const record of DATA.records) assert.deepEqual(Local.get(record.city, record.year), record);
+  assert.equal(DATA.sources.length, 19);
+  for (const source of DATA.sources) {
+    assert.ok(source.url.startsWith('http') && source.dataYears.length > 0 && source.sourceType, source.id);
+  }
+  assert.equal(DATA.sources.filter((source) => source.sha256 && source.archivePath).length, 18);
+  for (const id of ['sanming-paper-qi-2022', 'fujian-paper-zheng-2012', 'changting-paper-ma-2007']) {
+    assert.equal(DATA.sources.find((source) => source.id === id).publishedAt, null, id + ' 的出版日未逐日核到，不能补成 1 月 1 日');
+  }
 });
 
 test('本地账户 UMD：CommonJS 与浏览器全局一致，生成确定且不泄露本地归档路径', () => {
@@ -50,6 +60,9 @@ test('三明 2020：年末常住人口 2490000，七普 2486450 只作标准时�
   assert.notEqual(record.population.timePoint.value, record.population.value);
   assert.equal(record.householdConsumption.bio.length, 13);
   assert.equal(record.householdConsumption.missingBioCount, 0);
+  assert.equal(record.areaProvenance.fishing, 'derived');
+  assert.ok(record.areaNotes.fishing.includes('248 万'));
+  assert.ok(record.notes.some((note) => note.includes('2310982.7') && note.includes('2296500')));
 });
 
 test('三明 2023：食品仅 8/13 项，园地 63285.33 单列并入，湿地与未分配水域另列', () => {
@@ -115,10 +128,24 @@ test('缺项边界：trade 全为 missing，缺失不写 0，validateAccounts �
   assert.ok(Build.validateAccounts(badTrade).some((error) => error.includes('trade')));
 });
 
-test('来源哈希：现有归档全部匹配，改哈希会报错', () => {
-  assert.deepEqual(Build.validateAccounts(DATA), []);
-  assert.deepEqual(Build.verifyArchives(DATA), []);
-  const changed = clone(DATA);
-  changed.sources[0].sha256 = '0'.repeat(64);
-  assert.ok(Build.verifyArchives(changed).some((error) => error.includes('SHA-256')));
+test('来源哈希：匹配通过，篡改或缺失按严格模式报错，生成校验不依赖本地归档', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ef-local-hash-'));
+  const file = path.join(dir, 'fixture.bin'), bytes = Buffer.from('ef-local-hash-fixture');
+  fs.writeFileSync(file, bytes);
+  const fixture = { sources: [{ archivePath: 'fixture.bin', sha256: crypto.createHash('sha256').update(bytes).digest('hex') }] };
+  try {
+    assert.deepEqual(Build.validateAccounts(DATA), []);
+    assert.deepEqual(Build.verifyArchives(fixture, dir), []);
+    assert.deepEqual(Build.archivePresence(fixture, dir), { present: 1, total: 1 });
+    const changed = clone(fixture);
+    changed.sources[0].sha256 = '0'.repeat(64);
+    assert.ok(Build.verifyArchives(changed, dir).some((error) => error.includes('SHA-256')));
+    const missing = { sources: [{ archivePath: 'missing.bin', sha256: '0'.repeat(64) }] };
+    assert.ok(Build.verifyArchives(missing, dir).some((error) => error.includes('归档不存在')));
+    assert.deepEqual(Build.verifyArchives(missing, dir, { requireAll: false }), []);
+    assert.deepEqual(Build.archivePresence(missing, dir), { present: 0, total: 1 });
+  } finally {
+    fs.unlinkSync(file);
+    fs.rmdirSync(dir);
+  }
 });

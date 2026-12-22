@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Simple = require('../src/core/simple.js');
 const LocalAccounts = require('../src/local_accounts.js');
+const SimpleUI = require('../src/simple_regional_ui.js');
 
 test('当地缺项时使用全国整链补缺，不叠加当地生产小计', () => {
   const result = Simple.regional({ city: 'changting', year: 2003 });
@@ -30,6 +31,10 @@ test('完整当地消费账户自动退出全国补缺且不与全国量相加',
   assert.strictEqual(result.accounting.basis, 'local-consumption-account'); assert.strictEqual(result.ef.basis, 'local');
   assert.strictEqual(result.base, null); assert.strictEqual(result.personal, null); assert.strictEqual(result.national_reference.role, 'reference');
   assert.ok(Math.abs(result.ef.gha - 2.1 * 492370) < 0.001);
+  assert.strictEqual(result.local_account.complete, true);
+  assert.strictEqual(result.charts.energy.length, 0);
+  assert.strictEqual(SimpleUI.fillParts(result), null, '完整当地账户没有全国补缺的 base/personal 时不得读取 gha');
+  assert.ok(SimpleUI.fillParts(Simple.regional({ city: 'changting', year: 2003 })), '普通补缺结果仍保留城市基础与个人部分');
 });
 
 test('地方数据生成文件保持同步', () => {

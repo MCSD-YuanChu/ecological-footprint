@@ -48,6 +48,16 @@ test('完整消费只调整上游和电力等净贸易，不重复计算当地�
   assert.ok(result.ef_consumption); assert.strictEqual(result.boundary, 'production+consumption');
   const delta = result.ef_consumption.known_gha_by_land.carbon - result.ef_production.known_gha_by_land.carbon;
   assert.ok(Math.abs(delta - 3 * result.carbon.K) < 1e-3); assert.deepStrictEqual(result.ef_consumption_missing, []);
+  const notApplicable = completeInput();
+  notApplicable.tradeCoverage.fuelUpstreamCarbonImports = 'not-applicable'; delete notApplicable.fuelUpstreamCarbonImports;
+  notApplicable.tradeCoverage.bioImports = 'not-applicable';
+  assert.ok(Regional.regionalFootprint(notApplicable, { yieldOverrides: YIELDS }).ef_consumption, '明确不适用且未填流量的方向可形成完整消费');
+  const conflict = JSON.parse(JSON.stringify(notApplicable));
+  conflict.fuelUpstreamCarbonImports = { co2_t: 1, source: '冲突测试', dataYear: 2023 };
+  const blocked = Regional.regionalFootprint(conflict, { yieldOverrides: YIELDS });
+  assert.strictEqual(blocked.ef_consumption, null); assert.ok(blocked.ef_consumption_missing.includes('tradeCoverage.fuelUpstreamCarbonImports.conflict'));
+  const bioConflict = completeInput(); bioConflict.tradeCoverage.bioImports = 'not-applicable'; bioConflict.bioImports = [{ product: 'grain', amount: 1 }];
+  assert.ok(Regional.regionalFootprint(bioConflict, { yieldOverrides: YIELDS }).ef_consumption_missing.includes('tradeCoverage.bioImports.conflict'));
 });
 
 test('贸易行缺单产同样阻断完整消费，不按零计入', () => {

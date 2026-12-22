@@ -89,16 +89,27 @@ function validateAccounts(data) {
   return errors;
 }
 
-function verifyArchives(data, root = path.resolve(__dirname, '..', '..')) {
+function verifyArchives(data, root = path.resolve(__dirname, '..', '..'), options = {}) {
+  const requireAll = options.requireAll !== false;
   const errors = [];
   for (const source of data.sources || []) {
     if (!source.archivePath || !source.sha256) continue;
     const file = path.resolve(root, source.archivePath);
-    if (!fs.existsSync(file)) { errors.push('归档不存在：' + source.archivePath); continue; }
+    if (!fs.existsSync(file)) { if (requireAll) errors.push('归档不存在：' + source.archivePath); continue; }
     const actual = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
     if (actual !== source.sha256) errors.push('归档 SHA-256 不匹配：' + source.archivePath);
   }
   return errors;
+}
+
+function archivePresence(data, root = path.resolve(__dirname, '..', '..')) {
+  let present = 0, total = 0;
+  for (const source of data.sources || []) {
+    if (!source.archivePath || !source.sha256) continue;
+    total += 1;
+    if (fs.existsSync(path.resolve(root, source.archivePath))) present += 1;
+  }
+  return { present, total };
 }
 
 function buildPayload(data) {
@@ -152,19 +163,26 @@ function loadInputs() {
 
 if (require.main === module) {
   const data = loadInputs();
-  const errors = validateAccounts(data).concat(verifyArchives(data));
+  const requireAll = process.argv.includes('--verify-archives');
+  const errors = validateAccounts(data).concat(verifyArchives(data, undefined, { requireAll }));
   if (errors.length) {
     console.error(errors.join('\n'));
     process.exitCode = 1;
   } else if (process.argv.includes('--check')) {
     const actual = fs.existsSync(OUTPUT) ? fs.readFileSync(OUTPUT, 'utf8') : '';
     if (actual !== render(data)) { console.error('local_accounts.js 与生成结果不一致，请运行 node tools/build_local_accounts.js'); process.exitCode = 1; }
-    else console.log('local_accounts.js up to date');
+    else {
+      console.log('local_accounts.js up to date');
+      const presence = archivePresence(data);
+      console.log(requireAll ? `all ${presence.total} archived sources verified` : `${presence.present}/${presence.total} archived sources present and hash-checked; use --verify-archives to require all`);
+    }
   } else {
     const output = render(data);
     fs.writeFileSync(OUTPUT, output);
     console.log('written ' + OUTPUT + ' (' + output.length + ' chars)');
+    const presence = archivePresence(data);
+    console.log(requireAll ? `all ${presence.total} archived sources verified` : `${presence.present}/${presence.total} archived sources present and hash-checked; use --verify-archives to require all`);
   }
 }
 
-module.exports = { SCHEMA_VERSION, DATA_PATH, OUTPUT, AREA_KEYS, PROVENANCE, validateSources, validateAccounts, verifyArchives, buildPayload, render, loadInputs };
+module.exports = { SCHEMA_VERSION, DATA_PATH, OUTPUT, AREA_KEYS, PROVENANCE, validateSources, validateAccounts, verifyArchives, archivePresence, buildPayload, render, loadInputs };

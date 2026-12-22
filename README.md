@@ -154,7 +154,7 @@ node --test
 
 ## 开发与验证
 
-- 自动测试：`cd calculator && node --test`，当前 294 项，覆盖核心计算、简略估算与界面、属性与不变量、经济数据、历史数据集、六类贡献、课堂、个人、指定实测日、环境指标、产业归属、现金流、样式和架构合同。论文报告另用 `node tools/audit_cases.js --check`，历史数据用 `node tools/build_historical.js --check` 检查同步，地方账户用 `node tools/build_local_accounts.js --check` 检查同步。
+- 自动测试：`cd calculator && node --test`，当前 294 项，覆盖核心计算、简略估算与界面、属性与不变量、经济数据、历史数据集、六类贡献、课堂、个人、指定实测日、环境指标、产业归属、现金流、样式和架构合同。论文报告另用 `node tools/audit_cases.js --check`，历史数据用 `node tools/build_historical.js --check` 检查同步，地方账户用 `node tools/build_local_accounts.js --check` 检查生成与当前存在的归档；本地保留 `docs/research/` 时再加 `--verify-archives` 要求 18 份归档全部匹配。
 - 浏览器验证：`calculator/tools/browser_check.cjs`，当前 31 条路径，覆盖外壳、主题与字号、简略个人与区域、详细版个人（高中课堂）、经济页、个人研究版、区域三尺度、国家账户、经济强度、时间序列脱钩、国家总量情景、日值、导出打印与移动布局。
 - 推送到 `main` 且单元测试通过后，工作流会自动把 `calculator/` 部署到 GitHub Pages：<https://bin-bash-dev.github.io/ecological-footprint/>。
 - 模块边界、脚本加载顺序和状态约定见 [ARCHITECTURE.md](ARCHITECTURE.md)。

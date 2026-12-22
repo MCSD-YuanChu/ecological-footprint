@@ -93,7 +93,13 @@
     if (energy.boundary !== 'primary') fullConsumptionMissing.push('energy.territorial-split');
     if (carbonTradeMode === 'eeio' && hasComponents || carbonTradeMode === 'components' && hasEeio) fullConsumptionMissing.push('carbonTrade.overlap');
     for (const land of BIO_LANDS) if (!input.bio?.some((row) => P.product(row.product).land === land) && !input.confirmedZeroBioLands?.includes(land)) fullConsumptionMissing.push('bio.' + land);
-    for (const key of [...TRADE_COVERAGE_KEYS, ...carbonKeys]) if (coverage[key] !== true && coverage[key] !== 'not-applicable') fullConsumptionMissing.push('tradeCoverage.' + key);
+    for (const key of [...TRADE_COVERAGE_KEYS, ...carbonKeys]) {
+      if (coverage[key] !== true && coverage[key] !== 'not-applicable') fullConsumptionMissing.push('tradeCoverage.' + key);
+      if (coverage[key] === 'not-applicable') {
+        const hasFlow = TRADE_COVERAGE_KEYS.includes(key) ? (input[key] || []).length > 0 : flowProvided(input[key]);
+        if (hasFlow) fullConsumptionMissing.push('tradeCoverage.' + key + '.conflict');
+      }
+    }
     for (const key of carbonKeys) {
       const flow = key.startsWith('electricity') ? electricityFlow(input[key], key, coverage[key]) : carbonFlow(input[key], key, coverage[key]);
       carbonFlows[key] = flow; fullConsumptionMissing.push(...flow.missing);
