@@ -312,7 +312,7 @@
           labelled('生活改善', `肉蛋吃得更多，人均牧草地足迹从 ${fmt(first.grazing, 3)} 增至 ${fmt(last.grazing, 3)} gha。`),
           labelled('生产扩大', `用能增加，人均化石燃料足迹从 ${fmt(first.carbon, 3)} 增至 ${fmt(last.carbon, 3)} gha。`)
         ]),
-        takeaway('人要生活，经济要发展，生态足迹提高不可避免。')
+        takeaway('这段历史说明，人口、消费与生产变化会推高生态足迹；效率改善和生态治理可以改变后续趋势。')
       ]);
     }
 
@@ -352,7 +352,7 @@
             { label: '人均生态赤字 (gha/人)', values: Object.fromEntries(E.WAN_YUAN_SERIES.map((r) => ['y' + r.year, deficits[r.year]])) }
           ]
         }),
-        takeaway(`万元 GDP 足迹下降了 ${pct(d.intensityDrop, 1)}，但经济规模增长更快，省下的资源被抵消，人均赤字仍从 ${fmt(d.from.deficit, 3)} 增至 ${fmt(d.to.deficit, 3)} gha。`)
+        takeaway(`万元 GDP 足迹下降了 ${pct(d.intensityDrop, 1)}，但同期人口增长 ${pct(g.population, 1)}、人均足迹增长 ${pct(g.footprint, 1)}，总足迹仍在增加；人均承载力仅增长 ${pct(g.capacity, 1)}，人均赤字从 ${fmt(d.from.deficit, 3)} 增至 ${fmt(d.to.deficit, 3)} gha。`)
       ]);
       const paths = U.card({ title: '平衡发展要同时做两件事', icon: 'target', class: 'econ-card' }, [
         el('div', { class: 'econ-reading' }, [
@@ -423,7 +423,7 @@
       ]);
 
       const pastNowGdpCard = U.card({
-        title: '今昔经济发展对比（人均 GDP 跨越）',
+        title: '今昔经济发展对比（人均 GDP · 当年价）',
         icon: 'sparkle',
         class: 'econ-card'
       }, [
@@ -436,10 +436,10 @@
             { key: 'y2025', label: '2025年（公报）', color: 'var(--series-1)' }
           ],
           groups: [
-            { label: '人均 GDP (万元/人)', values: { y2003: 0.51, y2024: m24.gdp_per_capita_yuan / 10000, y2025: m25.gdp_per_capita_yuan / 10000 } }
+            { label: '人均 GDP (万元/人)', values: { y2003: E.YEARBOOK_2003.gdp_per_capita_yuan / 10000, y2024: m24.gdp_per_capita_yuan / 10000, y2025: m25.gdp_per_capita_yuan / 10000 } }
           ]
         }),
-        el('p', { class: 'econ-chart-takeaway', text: '人均 GDP 从 2003 年约 0.51 万元增至 2025 年的 9.58 万元。' })
+        el('p', { class: 'econ-chart-takeaway', text: `人均 GDP（当年价）从 2003 年的 ${fmt(E.YEARBOOK_2003.gdp_per_capita_yuan / 10000, 2)} 万元增至 2025 年的 ${fmt(m25.gdp_per_capita_yuan / 10000, 2)} 万元；价格与人口口径不同，不代表实际购买力增幅。` })
       ]);
 
       return el('div', { class: 'econ-stack' }, [
@@ -777,7 +777,7 @@
           el('h2', { text: '如何保护生态环境的同时保障经济的发展？' }),
           el('p', { text: '人口、资源、环境与发展的平衡 · 以长汀县为例' })
         ]),
-        chapter('01', '生态承载力有限，生态足迹提高不可避免', [
+        chapter('01', '生态承载力有限，2000—2005 年生态足迹上升', [
           el('div', { class: 'econ-two-col' }, [capacityCard(), timelineCard(detailed)]),
           detailed ? quadrantCard() : null
         ]),

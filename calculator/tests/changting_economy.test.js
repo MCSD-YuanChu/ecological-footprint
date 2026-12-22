@@ -126,14 +126,21 @@ test('2001—2005 年增幅：GDP 按可比价连乘，足迹增长快于承载�
   assert.deepEqual([g.fromYear, g.toYear], [2001, 2005]);
   assert.ok(Math.abs(g.gdp - (1.09 * 1.08988 * 1.10963 * 1.10206 - 1)) < 1e-9);
   assert.deepEqual([g.population, g.capacity, g.footprint, g.gdp].map((v) => (v * 100).toFixed(1)), ['0.7', '0.3', '17.7', '45.3']);
+  assert.deepEqual(Changting.POPULATION, { 2000: 488319, 2001: 490551, 2005: 493742 });
+  for (const table of ['dz01/xls/1706.xls', 'dz02/xls/1706.xls', 'dz06/xls/1706.xls', 'dz03/xls/1703.xls', 'dz04/xls/1703.xls', 'dz05/xls/1603.xls', 'dz06/xls/1703.xls']) {
+    assert.ok(Changting.SOURCES.some((s) => s.url.endsWith(table)), '缺少逐年鉴原表链接：' + table);
+  }
 });
 
 test('水土流失率与水土保持率互补，治理措施、成果和计划齐全', () => {
   const now = Changting.MODERN_STATS.year2025;
   assert.ok(Math.abs(now.soil_erosion_pct + now.soil_conservation_pct - 100) < 1e-9);
   assert.equal(Changting.MEASURES.length, 4);
+  assert.ok(Changting.MEASURES[3].detail.includes('劳动力向二、三产业转移'));
   assert.deepEqual(Changting.RESULTS.map((r) => r.value), ['13.5', '0.7', '41.2', '101.2']);
   assert.equal(Changting.FUTURE_PLANS.length, 3);
+  assert.ok(Changting.FUTURE_PLANS[2].text.includes('林下经济产业链产值'));
+  assert.ok(Changting.SOURCES.some((s) => s.url.endsWith('doc-ikyakumx4853539.shtml')));
 });
 
 test('增长临界点：固定治理措施，GDP 扩张跨过临界点才转为赤字', () => {

@@ -43,8 +43,9 @@
     url: 'https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1702.xls'
   });
 
-  /** 年末户籍人口（人）与 GDP 可比价指数（上年 = 100），《福建统计年鉴》2001—2006 各年县市表 */
+  /** 年末户籍人口（人）：2001、2002、2006 年鉴表 17-6；2005 年原表单位万人，已换算为人 */
   const POPULATION = Object.freeze({ 2000: 488319, 2001: 490551, 2005: 493742 });
+  /** GDP 可比价指数（上年 = 100）：2003、2004、2006 年鉴表 17-3，2005 年鉴表 16-3；修约至三位小数 */
   const GDP_INDEX = Object.freeze({ 2002: 109, 2003: 108.988, 2004: 110.963, 2005: 110.206 });
 
   /** 近年长汀县官方统计公报与生态治理公开数据（缺失的县域统一口径 EF 显式标 null） */
@@ -56,8 +57,8 @@
       secondary_yi: 133.5,
       tertiary_yi: 180.5,
       forest_coverage_pct: 79.6,
-      source: '《2024年长汀县国民经济和社会发展统计公报》（长汀县统计局，2025年3月）',
-      url: 'https://tjgb.hongheiku.com/xjtjgb/xj2020/65034.html'
+      source: '《2024年长汀县国民经济和社会发展统计公报》（长汀县统计局，2025年6月）',
+      url: 'https://www.changting.gov.cn/xxgk/tjxx/tjgb/202506/t20250630_2226041.htm'
     }),
     year2025: Object.freeze({
       gdp_yi: 372.5,
@@ -72,8 +73,8 @@
       soil_conservation_pct: 93.82,
       county_ef_per_capita: null,
       county_wan_yuan_ef: null,
-      source: '《2025年长汀县国民经济和社会发展统计公报》、新华网及福建日报公开报道',
-      url: 'https://tjgb.hongheiku.com/xjtjgb/xj2020/71831.html'
+      source: '《2025年长汀县国民经济和社会发展统计公报》及新华网《福建长汀：“森林水库”何以变为“绿色金库”》',
+      url: 'https://www.changting.gov.cn/xxgk/tjxx/tjgb/202605/t20260518_2292784.htm'
     }),
     erosionHistory: Object.freeze([
       Object.freeze({ year: 1985, erosion_pct: 31.5, area_wan_mu: 146.2, note: '卫星遥感普查，“火焰山”时期' }),
@@ -102,7 +103,7 @@
     return { ecology, efficiency };
   }
 
-  /** 2000—2025 年长汀采取的措施（早期见长汀县政府网 2009、农民日报 2021 与新浪福建专题，近年见《2026 年政府工作报告》） */
+  /** 2000—2025 年措施：早期见县政府网 2009 与光明日报 2021，近年见《2026 年政府工作报告》 */
   const MEASURES = Object.freeze([
     Object.freeze({
       tag: '提高承载力', title: '封山育林，治理水土',
@@ -120,9 +121,9 @@
       detail: '早期种草养猪，猪粪产沼气，沼液给果树施肥，2000—2008 年新增果园和茶园 4.5 万亩。近年发展林下经济，2025 年新建基地 10 个。'
     }),
     Object.freeze({
-      tag: '调整产业', title: '从针纺织业到文旅融合',
-      simple: '早期发展针纺织业吸纳农村劳动力，近年发展古城和生态旅游。',
-      detail: '早期发展劳动密集型针纺织业，让农民进厂就业，减少对山林的依赖。近年发展文旅，2025 年推出主题旅游线路 30 余条。'
+      tag: '调整产业', title: '从劳动力转移到文旅融合',
+      simple: '引导农村劳动力向二、三产业转移，近年发展古城和生态旅游。',
+      detail: '通过招商办厂组织劳动力向二、三产业转移，减轻水土流失区农业人口对生态的承载压力。近年发展文旅，2025 年推出主题旅游线路 30 余条。'
     })
   ]);
 
@@ -138,7 +139,7 @@
   const FUTURE_PLANS = Object.freeze([
     Object.freeze({ title: '继续提高承载力', text: '到 2030 年，水土保持率达到 94% 以上，森林覆盖率稳定在 79.55% 以上。' }),
     Object.freeze({ title: '让保护带来收入', text: '推进碳汇、“水票”和“林票”交易，让护林护水的人有收益。' }),
-    Object.freeze({ title: '发展低消耗产业', text: '到 2030 年，林下经济产值力争达到 45 亿元，带动加工和生态旅游。' })
+    Object.freeze({ title: '发展低消耗产业', text: '到 2030 年，林下经济产业链产值力争达到 45 亿元，带动加工和生态旅游。' })
   ]);
 
   /** 未来发展与平衡经济-生态建议 */
@@ -206,7 +207,11 @@
     '2003 年的足迹与承载力取自马璇等（2007）；跨年比较万元 GDP 足迹时，价格变化也会影响比值。',
     '2025 年产业增加值取自统计公报。今昔表中该年的 1.00 gha/万元取自探究器的现代结构情景。',
     '分产业足迹占比按各产业的增加值占比乘以资源消耗强度后归一化，强度为教学设定。2003 年三次产业增加值取自《福建统计年鉴 2004》表 17-2。',
-    '2001—2005 年 GDP 实际增速由《福建统计年鉴》各年可比价指数连乘得到，人口为年末户籍人口。',
+    '2001—2005 年人口取自《福建统计年鉴》2001、2002、2006 各年表 17-6；2005 年原表单位万人，换算为人。GDP 实际增速取 2003—2006 年鉴可比价指数（2005 年鉴为表 16-3，其余为表 17-3），修约至三位小数后连乘。',
+    '2003 年万元 GDP 足迹的展示计算使用年鉴人均 GDP 5,105 元；论文 2.58 对应的约 5,109 元仅用于说明原刊口径。',
+    '2025 年 GDP 与产业构成采用 2026 年 5 月统计公报（市统计局初步反馈）；2026 年政府工作报告只用于措施与成果，不与“十四五”回顾数字混用。',
+    '2003 与 2025 年人均 GDP 均为当年价，人口口径按各自来源；仅作名义值对照，不推算实际购买力。',
+    '2025 年“林下经济年产值”与 2030 年“林下经济产业链产值”按原文分别表述，不据此计算增幅。',
     '2000—2025 年的措施与 2025 年的成果取自政府公开信息和媒体报道；同期还有其他因素变化，不能全部归因于某一项措施。',
     '论文表 2 的牧草地均衡因子为 1.35，表 1 为 0.47。原文回归用 6 年数据估计 6 个参数，残差自由度为零。'
   ]);
@@ -215,16 +220,22 @@
     Object.freeze({ title: '马璇, 宗跃光, 刘志强《从GDP和生态足迹关联角度研究生态足迹结构——以福建长汀县为例》，《安徽农业科学》2007, 35(24):7540–7542', year: '2007', type: '学术论文（用户提供）', url: '' }),
     Object.freeze({ title: '薛若晗《福建省万元GDP生态赤字动态变化及影响因素研究》，闽江学院地理科学系', year: '2014+', type: '学术论文（用户提供）', url: '' }),
     Object.freeze({ title: '《福建统计年鉴 2004》表 17-2 地区生产总值（2003 年）', year: '2004', type: '官方统计', url: YEARBOOK_2003.url }),
-    Object.freeze({ title: '《福建统计年鉴》2003—2006 各年地区生产总值指数表（2002—2005 年）', year: '2003—2006', type: '官方统计', url: 'https://tjj.fujian.gov.cn/tongjinianjian/dz06/xls/1703.xls' }),
+    Object.freeze({ title: '《福建统计年鉴 2001》表 17-6 年末总人口数（2000 年）', year: '2001', type: '官方统计', url: 'https://tjj.fujian.gov.cn/tongjinianjian/dz01/xls/1706.xls' }),
+    Object.freeze({ title: '《福建统计年鉴 2002》表 17-6 年末总人口数（2001 年）', year: '2002', type: '官方统计', url: 'https://tjj.fujian.gov.cn/tongjinianjian/dz02/xls/1706.xls' }),
+    Object.freeze({ title: '《福建统计年鉴 2006》表 17-6 年末户籍统计人口数（2005 年，原表单位万人）', year: '2006', type: '官方统计', url: 'https://tjj.fujian.gov.cn/tongjinianjian/dz06/xls/1706.xls' }),
+    Object.freeze({ title: '《福建统计年鉴 2003》表 17-3 国内生产总值指数（2002 年）', year: '2003', type: '官方统计', url: 'https://tjj.fujian.gov.cn/tongjinianjian/dz03/xls/1703.xls' }),
+    Object.freeze({ title: '《福建统计年鉴 2004》表 17-3 地区生产总值指数（2003 年）', year: '2004', type: '官方统计', url: 'https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1703.xls' }),
+    Object.freeze({ title: '《福建统计年鉴 2005》表 16-3 地区生产总值指数（2004 年）', year: '2005', type: '官方统计', url: 'https://tjj.fujian.gov.cn/tongjinianjian/dz05/xls/1603.xls' }),
+    Object.freeze({ title: '《福建统计年鉴 2006》表 17-3 地区生产总值指数（2005 年）', year: '2006', type: '官方统计', url: 'https://tjj.fujian.gov.cn/tongjinianjian/dz06/xls/1703.xls' }),
     Object.freeze({ title: '长汀县人民政府《长汀县2000年以来治理水土流失面积99万亩》', year: '2009', type: '政府公开信息', url: 'http://www.changting.gov.cn/xwzx/ctxw/200901/t20090130_828340.htm' }),
     Object.freeze({ title: '中国经济网转农民日报《人呵护山水 山水养育人：福建长汀38年水土流失治理记》', year: '2021', type: '媒体报道', url: 'http://www.ce.cn/cysc/stwm/gd/202112/10/t20211210_37159442.shtml' }),
-    Object.freeze({ title: '新浪福建《长汀水土流失治理》专题（针纺织业与燃料补贴）', year: '年份未注明', type: '媒体报道', url: 'http://fj.sina.com.cn/news/zt/stls/' }),
+    Object.freeze({ title: '光明日报《“红土地”上的“绿色奇迹”：治理的是水土，改善的是民生》（新浪新闻转载）', year: '2021', type: '媒体转载', url: 'https://news.sina.com.cn/c/xl/2021-12-18/doc-ikyakumx4853539.shtml' }),
     Object.freeze({ title: '长汀县《2026 年政府工作报告》（2025 年工作回顾）', year: '2026', type: '政府工作报告', url: 'http://www.changting.gov.cn/xxgk/gzbg/202601/t20260109_2270111.htm' }),
     Object.freeze({ title: '《长汀县国民经济和社会发展第十五个五年规划纲要》（2026—2030 年）', year: '2026', type: '政府规划', url: 'https://www.changting.gov.cn/xxgk/zfxxgk/xrmzf/xzfwj/tzz/202605/t20260507_2290683.htm' }),
     Object.freeze({ title: '福建日报《以“长汀经验”解码水土流失治理的成功之道》（福建省人民政府网）', year: '2025', type: '政府网站转载', url: 'http://fujian.gov.cn/zwgk/ztzl/gjcjgxgg/px/202505/t20250506_6908222.htm' }),
-    Object.freeze({ title: '《2024年长汀县国民经济和社会发展统计公报》（长汀县统计局）', year: '2025', type: '官方统计', url: 'https://tjgb.hongheiku.com/xjtjgb/xj2020/65034.html' }),
-    Object.freeze({ title: '《2025年长汀县国民经济和社会发展统计公报》（长汀县统计局）', year: '2026', type: '官方统计', url: 'https://tjgb.hongheiku.com/xjtjgb/xj2020/71831.html' }),
-    Object.freeze({ title: '新华网《福建长汀：“火焰山”到“花果山”的蜕变之路》与《龙岩长汀：“森林水库”何以变为“绿色金库”》', year: '2024/2026', type: '权威媒体报道', url: 'http://fj.news.cn/20260905/bac767e02d3140ca97fcba5ea12e4e60/c.html' }),
+    Object.freeze({ title: '《2024年长汀县国民经济和社会发展统计公报》（长汀县统计局）', year: '2025', type: '官方统计', url: MODERN_STATS.year2024.url }),
+    Object.freeze({ title: '《2025年长汀县国民经济和社会发展统计公报》（长汀县统计局）', year: '2026', type: '官方统计', url: MODERN_STATS.year2025.url }),
+    Object.freeze({ title: '新华网《福建长汀：“森林水库”何以变为“绿色金库”》', year: '2026', type: '权威媒体报道（AI 辅助生成，原文已标注）', url: 'http://fj.news.cn/20260905/bac767e02d3140ca97fcba5ea12e4e60/c.html' }),
     Object.freeze({ title: '福建省人民政府《长汀水土流失治理向“生态产品开发”升级》', year: '2025', type: '政府公开信息', url: 'https://www.fj.gov.cn/zwgk/ztzl/sxzygwzxsgzx/sdjj/lsjj/202503/t20250319_6785015.htm' }),
     Object.freeze({ title: '《长汀县2025年政府工作报告》（碳汇交易与全省首笔“水票质押贷”）', year: '2025', type: '政府工作报告', url: 'http://www.zgcounty.com/wap/news/66762.html' })
   ]);
@@ -340,8 +351,8 @@
       impact: '植被恢复有助于保持水土'
     }),
     Object.freeze({
-      dimension: '人均 GDP', past: '2003 年为 5,105 元', now: '2025 年为 95,768 元',
-      impact: '产值增长不等于生态赤字缩小'
+      dimension: '人均 GDP', past: '2003 年为 5,105 元（当年价）', now: '2025 年为 95,768 元（当年价）',
+      impact: '名义产值增长不等于生态赤字缩小，也不代表实际购买力增幅'
     }),
     Object.freeze({
       dimension: '万元 GDP 足迹',

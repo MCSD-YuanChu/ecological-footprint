@@ -318,9 +318,11 @@ async function main() {
     await go('economy'); await sleep(300);
     const ec0 = await evaluate(`(() => { const v = document.querySelector('#tab-economy [data-edition-view=detailed]'); return { text: v.innerText, chapters: [...v.querySelectorAll('.econ-chapter-title')].map((n) => n.textContent.trim()), caseCell: v.querySelector('.econ-matrix .is-case').textContent, cells: v.querySelectorAll('.econ-matrix td').length, topCards: [...v.querySelector('.econ-chapter').querySelectorAll('.card-head h3')].map((n) => n.textContent.trim()), ranges: [...v.querySelectorAll('input[type=range]')].filter((x) => x.offsetParent !== null).length, dense: v.querySelectorAll('.econ-bar-val.is-dense').length, svg: v.querySelectorAll('svg').length, highlightFull: (() => { const h = v.querySelector('.econ-highlight-card').getBoundingClientRect(); return h.width >= v.getBoundingClientRect().width - 24; })() }; })()`);
     assert.ok(['万元 GDP 生态足迹主要影响因素探究', '生态盈亏 × 生态效率', '长汀“过去 vs. 现在”方式与效率对比', '平衡经济与生态：提升利用效率的发展建议'].every((s) => ec0.text.includes(s)));
-    assert.deepStrictEqual(ec0.chapters, ['生态承载力有限，生态足迹提高不可避免', '提高生态承载力，同时发展经济', '生态足迹从哪里来？', '哪些因素影响万元 GDP 生态足迹？', '长汀怎么做，2025 年取得了什么成果？', '未来的发展计划（2027—2030 年）'], '承载力 → 平衡 → 构成 → 影响因素 → 措施成果 → 计划');
+    assert.deepStrictEqual(ec0.chapters, ['生态承载力有限，2000—2005 年生态足迹上升', '提高生态承载力，同时发展经济', '生态足迹从哪里来？', '哪些因素影响万元 GDP 生态足迹？', '长汀怎么做，2025 年取得了什么成果？', '未来的发展计划（2027—2030 年）'], '承载力 → 平衡 → 构成 → 影响因素 → 措施成果 → 计划');
     assert.deepStrictEqual(ec0.topCards, ['生态承载力：这片土地能供给多少？', '2000—2005 年 · 长汀足迹与承载力', '生态盈亏 × 生态效率']);
     assert.ok(ec0.cells === 4 && ec0.caseCell.includes('长汀 · 2003') && ec0.text.includes('长汀在 2000—2005 年均为赤字'));
+    assert.ok(!ec0.text.includes('生态足迹提高不可避免') && ec0.text.includes('劳动力向二、三产业转移'));
+    assert.ok(ec0.text.includes('人均 GDP · 当年价') && ec0.text.includes('林下经济产业链产值'));
     assert.ok(ec0.text.includes('推断：') && ec0.text.includes('生态赤字过大')); assert.strictEqual(ec0.ranges, 5); assert.ok(ec0.dense > 0 && ec0.svg > 0);
     const presentations = await evaluate(`Array.from(document.querySelectorAll("#tab-economy .econ-page"), (v) => ({
       edition: v.dataset.editionView,
