@@ -343,11 +343,17 @@ async function main() {
       assert.ok(view.goal.includes('如何保护生态环境的同时保障经济的发展？') && view.goal.includes('人口、资源、环境与发展的平衡'));
       assert.deepStrictEqual(view.chapters, ec0.chapters, '两版使用同一条叙事');
       assert.deepStrictEqual([view.parts.length, view.measures, view.results], [6, 4, 4]);
-      assert.ok(['GDP 增长 45.3%', '37.0%', '57.3%', '推断：', '万元 GDP 生态足迹主要影响因素探究', '13.5万亩', '101.2亿元', '改进措施（2000—2025 年）', '什么是万元 GDP 生态足迹？', '是全国平均的 1.5 倍', '改进成果（2025 年）'].every((s) => view.text.includes(s)));
-      assert.ok(view.text.includes('仅凭足迹表不能判定'));
-      assert.doesNotMatch(view.text, /肉蛋吃得更多|用能增加，人均化石燃料足迹/);
+      assert.ok(['万元 GDP 生态足迹主要影响因素探究', '13.5万亩', '101.2亿元', '改进措施（2000—2025 年）', '什么是万元 GDP 生态足迹？', '是全国平均的 1.5 倍', '改进成果（2025 年）', '这二十多年，长汀一边封山育林', '生态环境明显变好，山上越来越绿', '接下来几年，长汀要继续守住生态底线'].every((s) => view.text.includes(s)));
+      assert.doesNotMatch(view.text, /肉蛋吃得更多|用能增加，人均化石燃料足迹|为民办实事项目/);
       assert.strictEqual(view.rows.length > 0, detailed, '今昔对比表只在详细版出现');
-      if (detailed) assert.ok(view.rows.some((r) => r.includes('人均 GDP2003 年为 5,105 元')) && view.rows.some((r) => r.includes('万元 GDP 足迹2003 年 2.58 gha/万元2025 年 1.00 gha/万元') && !r.includes('（模拟）')));
+      if (detailed) {
+        assert.ok(['GDP 增长 45.3%', '37.0%', '57.3%', '推断：', '仅凭足迹表不能判定'].every((s) => view.text.includes(s)));
+        assert.ok(view.rows.some((r) => r.includes('人均 GDP2003 年为 5,105 元')) && view.rows.some((r) => r.includes('万元 GDP 足迹2003 年 2.58 gha/万元2025 年 1.00 gha/万元') && !r.includes('（模拟）')));
+      } else {
+        for (const removed of ['生态承载力：这片土地能供给多少？', '2001—2005 年增长了多少？', '万元 GDP 足迹下降，赤字为什么还在扩大？', '平衡发展要同时做两件事', '产业结构：三个产业的 GDP 占比', '生态足迹构成：三个产业各占多少', '各因素单独提高 20 个单位的降幅', '基准与模拟结果', '四项一起做，模拟中的 2003 年赤字会转为盈余']) {
+          assert.ok(!view.text.includes(removed), '简略版应移除：' + removed);
+        }
+      }
       for (const phrase of ['0.219 gha/人', '以一片林地为例', '把规模和效率分开看', '跟踪指标：']) {
         assert.strictEqual(view.text.includes(phrase), detailed, phrase);
       }
