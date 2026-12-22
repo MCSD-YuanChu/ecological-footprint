@@ -198,6 +198,23 @@
       ]);
     }
 
+    /** 三次产业：GDP 占比与足迹构成并排（2003 年） */
+    function sectorCards() {
+      const rows = E.getSectorComparison('changting2003');
+      const [primary, secondary, tertiary] = rows;
+      const pie = (metric, label) => svgPieChart(rows.map((s) => ({ label: s.label, value: s[metric] })), label, '2003');
+      return el('div', { class: 'econ-two-col' }, [
+        U.card({ title: '产业结构：三个产业的 GDP 占比', icon: 'compass', class: 'econ-card' }, [
+          pie('share', 'GDP'),
+          takeaway(`三个产业比重接近，第一产业最高，占 ${pct(primary.share, 1)}。`)
+        ]),
+        U.card({ title: '生态足迹构成：三个产业各占多少', icon: 'layers', class: 'econ-card' }, [
+          pie('footprintShare', '生态足迹'),
+          takeaway(`推断：第一产业占足迹的 ${pct(primary.footprintShare, 1)}，第二产业占 ${pct(secondary.footprintShare, 1)}，第三产业只占 ${pct(tertiary.footprintShare, 1)}。`)
+        ])
+      ]);
+    }
+
     /** 详细版：同一组占比的 2003 与 2025 对照 */
     function structurePieSection() {
       const past = E.getSectorComparison('changting2003');
@@ -299,8 +316,8 @@
       ]);
     }
 
-    /** 第二章：简略版保留万元 GDP 足迹概念；详细版保留增幅对照、变化对比与两条路径 */
-    function balanceSection(detailed) {
+    /** 第二章：增幅对照 → 万元 GDP 足迹的含义与变化 → 两件事要同时做 */
+    function balanceSection() {
       const base = E.COMPARE_2003.find((r) => r.id === 'changting');
       const nation = E.COMPARE_2003.find((r) => r.id === 'national');
       const gdpWan = E.YEARBOOK_2003.gdp_per_capita_yuan / 10000;
@@ -312,7 +329,6 @@
         ]),
         takeaway(`2003 年，长汀创造 1 万元 GDP 占用 ${fmt(base.wanYuan, 2)} gha，是全国平均的 ${fmt(base.wanYuan / nation.wanYuan, 1)} 倍。`)
       ]);
-      if (!detailed) return meaning;
       const g = E.getGrowthComparison(), d = E.getHistoryChange();
       const period = `${g.fromYear}—${g.toYear} 年`;
       const growth = U.card({ title: `${period}增长了多少？`, icon: 'compass', class: 'econ-card' }, [
@@ -459,7 +475,7 @@
     /** 第五章：2000—2025 年的措施与 2025 年的成果，只陈述结果，不做前后对照 */
     function measuresCard(detailed) {
       return U.card({ title: '改进措施（2000—2025 年）', icon: 'target', class: 'econ-card econ-highlight-card econ-rec-card' }, [
-        el('p', { class: 'econ-lead', text: '这二十多年，长汀一边封山育林、治理水土，一边发展林下经济与生态文旅，把生态修复和产业发展结合起来' }),
+        el('p', { class: 'econ-lead', text: '这二十多年，长汀一边封山育林、治理水土，一边发展林下经济与生态文旅，把生态修复和产业发展结合起来。' }),
         el('div', { class: 'econ-rec-grid' }, E.MEASURES.map((m) => el('article', { class: 'econ-rec' }, [
           el('div', { class: 'econ-rec-head' }, [el('span', { class: 'econ-tag', text: m.tag }), el('strong', { text: m.title })]),
           el('p', { text: detailed ? m.detail : m.simple })
@@ -468,12 +484,13 @@
     }
 
     function resultsCard() {
+      const now = E.MODERN_STATS.year2025;
       return U.card({ title: '改进成果（2025 年）', icon: 'sparkle', class: 'econ-card econ-highlight-card' }, [
         el('div', { class: 'econ-results' }, E.RESULTS.map((r) => el('div', { class: 'econ-result' }, [
           el('span', { class: 'econ-result-value' }, [el('strong', { text: r.value }), r.unit]),
           el('span', { text: r.label })
         ]))),
-        takeaway('生态环境明显变好，山上越来越绿，当地经济也跟着发展起来了。')
+        takeaway(`2025 年，长汀水土流失率为 ${now.soil_erosion_pct}%，森林覆盖率为 ${now.forest_coverage_pct}%，人均 GDP 为 ${fmt(now.gdp_per_capita_yuan / 10000, 2)} 万元。`)
       ]);
     }
 
@@ -765,14 +782,14 @@
           detailed ? quadrantCard() : null
         ]),
         chapter('02', '提高生态承载力，同时发展经济', [
-          balanceSection(detailed),
+          balanceSection(),
           detailed ? historyExplanation() : null,
           detailed ? regionCard() : null
         ]),
         chapter('03', '生态足迹从哪里来？', [
           compositionCard(),
-          detailed ? sectorIntro(E.getSectorComparison('changting2003')) : null,
-          detailed ? structurePieSection() : null,
+          sectorIntro(E.getSectorComparison('changting2003')),
+          detailed ? structurePieSection() : sectorCards(),
           detailed ? forestExample() : null
         ]),
         chapter('04', '哪些因素影响万元 GDP 生态足迹？', [factorExplorerCard(detailed), detailed ? explorerSummary() : null]),
