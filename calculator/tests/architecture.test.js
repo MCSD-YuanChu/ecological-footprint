@@ -20,19 +20,20 @@ const input = (extra = {}) => ({ householdSize: 3, quick: { electricity: 1, good
 
 test('核心 facade 保持旧接口，课堂不再读取个人私有模型', () => {
   assert.strictEqual(Version.APP_VERSION, require('../package.json').version);
+  assert.strictEqual(Version.VERSION, '1.0.0'); assert.strictEqual(P.VERSION, Version.VERSION);
   assert.strictEqual(C._classroomModel, undefined);
   assert.strictEqual(typeof C.personalInventory, 'function');
   assert.strictEqual(typeof C.personalFootprint, 'function');
   assert.strictEqual(typeof C.regionalFootprint, 'function');
   const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const scripts = ['src/accounts_2026.js', 'src/economic_accounts.js', 'src/core/personal.js', 'src/core/regional.js', 'src/core/contributions.js', 'src/core/national.js', 'src/core/economic_account.js', 'src/core/observation.js', 'src/core/footprint_intensity.js', 'src/core/decoupling.js', 'src/core/scenario.js', 'src/core/scale.js', 'src/core/pressure.js', 'src/core/environmental.js', 'src/core/sector.js', 'src/core/transition.js', 'src/core/simple.js', 'src/pages/regional_extensions.js', 'src/pages/regional_page.js', 'src/print_service.js', 'src/simple_personal_ui.js', 'src/simple_regional_ui.js', 'src/app.js'];
+  const scripts = ['src/accounts_2026.js', 'src/economic_accounts.js', 'src/version.js', 'src/params_registry.js', 'src/params.js', 'src/core/personal.js', 'src/core/regional.js', 'src/core/contributions.js', 'src/core/national.js', 'src/core/economic_account.js', 'src/core/observation.js', 'src/core/footprint_intensity.js', 'src/core/decoupling.js', 'src/core/scenario.js', 'src/core/scale.js', 'src/core/pressure.js', 'src/core/environmental.js', 'src/core/sector.js', 'src/core/transition.js', 'src/local_accounts.js', 'src/core/simple.js', 'src/pages/regional_extensions.js', 'src/pages/regional_page.js', 'src/print_service.js', 'src/simple_personal_ui.js', 'src/simple_regional_ui.js', 'src/app.js'];
   const positions = scripts.map((script) => index.indexOf(`src="${script}"`));
   assert.ok(positions.every((position) => position >= 0)); assert.ok(positions.every((position, i) => i === 0 || position > positions[i - 1]));
   for (const file of ['economic_account.js', 'observation.js', 'footprint_intensity.js', 'decoupling.js', 'scenario.js', 'contributions.js', 'environmental.js', 'sector.js', 'transition.js', 'simple.js']) {
     const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', file), 'utf8');
     assert.ok(!source.includes('document.') && !source.includes('localStorage') && !source.includes('fetch('));
   }
-  const result = K.calculate(K.DEFAULTS), inventory = C.personalInventory(K.toPersonalInput(K.DEFAULTS), { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' });
+  const result = K.calculate(K.DEFAULTS), inventory = C.personalInventory(K.toPersonalInput(K.DEFAULTS), { eqfSet: 'nfa-2026-derived', yieldSet: 'personal-mixed-2024-legacy', oceanMode: 'account' });
   near(result.modules[0].gha, Math.round(inventory.foodGha * 1e4) / 1e4);
   near(result.modules[1].gha, Math.round(inventory.housingPerCapita * 1e4) / 1e4);
   near(result.modules[2].gha, Math.round(inventory.transportFp.gha * 1e4) / 1e4);
@@ -156,7 +157,7 @@ test('压力指标区分零值、平衡与缺项，不用已知小计判断供�
   const cityInput = { population: 1, areas: C.emptyLands(), bio: [{ product: 'sugar', amount: 1 }], bioImports: [{ product: 'sugar', amount: 1 }], energy: { boundary: 'terminal', electricity_kWh: null }, builtUp_ha: 0 };
   const partialConsumption = Pressure.forRegional(C.regionalFootprint(cityInput), 'consumption');
   assert.strictEqual(partialConsumption.status, 'missing-demand'); assert.strictEqual(partialConsumption.deficit_per_capita, null);
-  const completeConsumption = Pressure.forRegional(C.regionalFootprint({ ...cityInput, energy: { boundary: 'terminal', electricity_kWh: 0 } }), 'consumption');
+  const completeConsumption = Pressure.forRegional(C.regionalFootprint(withCompleteTrade({ ...cityInput, bio: [...cityInput.bio, { product: 'timber', amount: 0 }, { product: 'milk', amount: 0 }, { product: 'fish', amount: 0 }] })), 'consumption');
   assert.strictEqual(completeConsumption.status, 'deficit'); near(completeConsumption.deficit_per_capita, 0.0006, 0.0001);
   const personalMissingResult = C.personalFootprint({}), personalMissing = Pressure.forPersonal(personalMissingResult);
   assert.strictEqual(personalMissing.status, 'missing-demand'); assert.strictEqual(personalMissing.pressure_ratio, null); assert.strictEqual(personalMissing.deficit_gha, null);
@@ -193,7 +194,9 @@ const cityInput = () => ({ name: '测试市', year: 2023, population: 200000, po
   bio: [{ product: 'grain', amount: 4e7 }, { product: 'timber', amount: 2e4 }, { product: 'milk', amount: 3e6 }, { product: 'fish', amount: 1e6 }],
   energy: { boundary: 'terminal', electricity_kWh: 5e8, gridFactor: 0.5306, fuels: { rawcoal: 1e5 } },
   builtUp_ha: 3000, areas: { crop: 20000, orchard: 1000, forest: 50000, grazing: 500, fishing: 800, built: 3000 } });
-const cityOpts = { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', requireLandClasses: true };
+const cityOpts = { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', yieldOverrides: { timber: 1.99, milk: 502, fish: 29 }, requireLandClasses: true };
+const withCompleteTrade = (input) => ({ ...input, energy: { ...input.energy, boundary: 'primary', fuels: { ...(input.energy.fuels || {}), rawcoal: input.energy.fuels?.rawcoal ?? 0 } }, tradeCoverage: { bioImports: true, bioExports: true, electricityImports: true, electricityExports: true, fuelUpstreamCarbonImports: true, fuelUpstreamCarbonExports: true, embodiedCarbonImports: true, embodiedCarbonExports: true },
+  electricityImports: { kWh: 0 }, electricityExports: { kWh: 0 }, fuelUpstreamCarbonImports: { co2_t: 0 }, fuelUpstreamCarbonExports: { co2_t: 0 }, embodiedCarbonImports: { co2_t: 0 }, embodiedCarbonExports: { co2_t: 0 } });
 const personalAnswers = (kWh) => input({ householdConfirmed: true, electricityMode: 'actual', housing: { electricity_kWh: kWh, naturalGas_m3: 0, lpg_kg: 0, coal_kg: 0 } });
 function personalSnapshot(answers, sequence, options = {}) {
   const result = C.personalFootprint(answers, options); result.pressure = Pressure.forPersonal(result);
@@ -276,7 +279,7 @@ test('区域缺项：数量留空的生产/调入/调出行与显式 null 燃料
   assert.strictEqual(bio.base.deficit_per_capita_deducted, null); assert.strictEqual(bio.base.deficit_gha, null); assert.ok(bio.rows.every((row) => row.deficit === null));
   assert.strictEqual(Pressure.forRegional(bio.base, 'production').pressure_ratio, null); assert.ok(blocked(bio.base), '留空的生产行阻断经济强度');
   assert.ok(Contributions.regionalSixClasses(blankBio, cityOpts).rows.find((row) => row.land === 'crop').missing.some((item) => item.side === 'production' && item.question === P.product('vegetables').name));
-  const complete = Regional.regionalFootprint({ ...cityInput(), bioImports: [{ product: 'fish', amount: 10 }] }, cityOpts);
+  const complete = Regional.regionalFootprint(withCompleteTrade({ ...cityInput(), bioImports: [{ product: 'fish', amount: 10 }] }), cityOpts);
   assert.notStrictEqual(complete.ef_consumption, null); assert.ok(!blocked(complete, 'consumption'));
   for (const [flow, product] of [['bioImports', 'fish'], ['bioExports', 'grain']]) {
     const value = { ...cityInput(), bioImports: [{ product: 'fish', amount: 10 }], [flow]: [...(flow === 'bioImports' ? [{ product: 'fish', amount: 10 }] : []), { product, amount: null }] };
@@ -300,8 +303,9 @@ test('区域缺项：数量留空的生产/调入/调出行与显式 null 燃料
 });
 
 test('跨尺度对照：同城两份不同个人答案只改变本人列，城市总量、人均与国家列不变', () => {
-  const city = cityResult(), country = National.nationalAccount(), a = personalSnapshot(personalAnswers(1200), 1), b = personalSnapshot(personalAnswers(6000), 2);
-  const compare = (personal) => Regional.crossScaleComparison({ personal, city: { result: city, input: cityInput() }, country });
+  const input = { ...cityInput(), energy: { ...cityInput().energy, boundary: 'primary' } };
+  const city = cityResult(input), country = National.nationalAccount(), a = personalSnapshot(personalAnswers(1200), 1), b = personalSnapshot(personalAnswers(6000), 2);
+  const compare = (personal) => Regional.crossScaleComparison({ personal, city: { result: city, input }, country });
   const first = compare(a), second = compare(b);
   assert.strictEqual(first.columns.person.status, 'complete');
   assert.ok(second.columns.person.per_capita > first.columns.person.per_capita);
@@ -331,7 +335,7 @@ test('跨尺度对照：同城两份不同个人答案只改变本人列，城�
   assert.strictEqual(blocked.differences[0].status, 'blocked'); assert.strictEqual(blocked.differences[0].value, null);
   const payload = Exporter.buildPayload({ kind: 'regional', entry: { result: { ...city, comparison: first }, input: cityInput() } }, 'test');
   assert.deepStrictEqual(payload.result.comparison, first);
-  const personalOptions = { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'anthro', gridFactor: 0.5306, scalableShare: 0.5 };
+  const personalOptions = { eqfSet: 'nfa-2026-derived', yieldSet: 'personal-mixed-2024-legacy', oceanMode: 'anthro', gridFactor: 0.5306, scalableShare: 0.5 };
   const anthro = personalSnapshot(personalAnswers(1200), 3, { ...personalOptions }), cityOptions = { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' };
   const chosen = Regional.crossScaleComparison({ personal: anthro, city: { result: { ...city, options: cityOptions }, input: cityInput() }, country });
   assert.notStrictEqual(chosen.columns.person.per_capita, first.columns.person.per_capita, '海洋吸收口径改变本人结果');

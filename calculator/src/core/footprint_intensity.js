@@ -37,7 +37,8 @@
       if (bcValid) metrics.deficitIntensity.value = (options.efGha - options.bcGha) / gdp10k;
     }
     if (account && account.verificationStatus === 'unverified') warnings.push('GDP 与来源由用户提供，未经本项目独立官方复核。');
-    const deficit = bcValid && efValid && !regionMismatch ? options.efGha - options.bcGha : null;
+    const accountIdentityValid = Boolean(account && account.region && account.region.id && Number.isInteger(account.year) && !yearMismatch && !regionMismatch);
+    const deficit = bcValid && efValid && accountIdentityValid ? options.efGha - options.bcGha : null;
     return {
       regionId: account && account.region ? account.region.id : null,
       year: account && Number.isInteger(account.year) ? account.year : null,

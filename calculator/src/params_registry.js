@@ -1,12 +1,12 @@
 /* 生态足迹计算器 · 参数库（params.js）
  * confidence：high | medium | low | missing（未查到，value 为 null，不以旧值冒充） */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./accounts_2026.js'));
-  else { root.EF = root.EF || {}; root.EF.paramsRegistry = factory(root.EF.accounts); }
-}(typeof self !== 'undefined' ? self : this, function (accounts) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./accounts_2026.js'), require('./version.js'));
+  else { root.EF = root.EF || {}; root.EF.paramsRegistry = factory(root.EF.accounts, root.EF.version); }
+}(typeof self !== 'undefined' ? self : this, function (accounts, Version) {
   'use strict';
 
-  const VERSION = '2026.12.17.1';
+  const VERSION = Version.VERSION;
   const registry = Object.create(null);
   const allList = [];
   const byConf = { high: [], medium: [], low: [], missing: [] };
@@ -74,7 +74,7 @@
 
   const EQF_SETS = {
     'legacy-1999': eqfSet('legacy-1999', '1999 年意大利算例（1993 年数据）', 1993, SRC.wack1999, 'high',
-      '长汀与三明研究沿用这一组；耕地偏高、林地与渔场偏低。', { crop: 2.8, forest: 1.1, grazing: 0.5, fishing: 0.2, built: 2.8, carbon: 1.1 }),
+      '仅三明 2020 沿用这一组；长汀用自身表 1 的 eqfTable1（耕地 2.11、林地 1.35、草地 0.47、水域 0.35、建设 2.11），不套用本组。', { crop: 2.8, forest: 1.1, grazing: 0.5, fishing: 0.2, built: 2.8, carbon: 1.1 }),
     'literature-cn': eqfSet('literature-cn', '杨林香等 2009 洛江区研究转引的“中国取值”', 1993, { name: '杨林香等《泉州市洛江区2000—2005年生态足迹的测度与分析》（《西南林学院学报》2009,29(5):8-11）', url: 'https://xnldxb.ns.swfu.edu.cn/article/doi/10.3969/j.issn.2095-1914.2009.05.002' }, 'low',
       '原文 p.9 明列（称参照 FAO 1993 年世界平均产量资料设定）：耕地2.82、草地0.54、林地1.14、水域0.22、建筑用地2.82、化石能源用地1.14；原文是转引，非一手计算。', { crop: 2.82, forest: 1.14, grazing: 0.54, fishing: 0.22, built: 2.82, carbon: 1.14 }),
     'atlas-2010': eqfSet('atlas-2010', '生态足迹图集 2010（2007 年数据）', 2007, SRC.atlas2010, 'medium',
@@ -91,6 +91,8 @@
       '长汀研究注明“取自 Wackernagel”，数值与意大利算例逐一相同。', { crop: 1.49, forest: 0.80, grazing: 6.50, fishing: 1.00, built: 1.49 }),
     'china-literature': yfSet('china-literature', '杨林香等 2009 洛江区研究转引的中国产量因子', 1993, { name: '杨林香等《泉州市洛江区2000—2005年生态足迹的测度与分析》（《西南林学院学报》2009,29(5):8-11）', url: 'https://xnldxb.ns.swfu.edu.cn/article/doi/10.3969/j.issn.2095-1914.2009.05.002' }, 'low',
       '原文 p.9 明列：耕地1.66、草地0.19、林地0.91、水域1.00、建筑用地1.66；原文称以文献 [13]（Wackernagel 等 1999）中的中国平均值为准，属转引；被引研究以 1993 年数据核算。', { crop: 1.66, forest: 0.91, grazing: 0.19, fishing: 1.00, built: 1.66 }),
+    'sanming-2020-paper': yfSet('sanming-2020-paper', '三明 2020 论文表 4 的本地化产量因子', 2020, { name: '戚晓芳《三明市生态足迹计算与分析》，《科学咨询》2022 年第 23 期，第 10 页表 4', url: 'https://journal.yuanpingjia.com.cn/Journal/ArticleDetails/969689' }, 'medium',
+      '作者按三明统计年鉴估算全市土地生产力约为全国 2.2 倍，再将全国生态足迹产量因子取 2.2 倍；全国因子原出处未追到，属二手研究，不得按一手来源标 high。', { crop: 2.464, forest: 1.32, grazing: 3.619, fishing: 1.1, built: 2.464 }),
     'china-2026-derived': yfSet('china-2026-derived', '2026 版账户隐含的中国产量因子（2023 年）', 2023, SRC.nefba2026, 'medium',
       '= 中国“分地类生物承载力 ÷ 面积”÷ 世界同地类均衡因子。账户地类面积与国土调查口径不同（账户草地 4.05 亿公顷），用于国土调查面积时只能作近似。',
       Object.fromEntries(LAND5.map((l) => [l, c23[l] / w23[l]]))),
@@ -124,8 +126,8 @@
   });
 
   const YIELD_SETS = {
-    'legacy-1990s': { id: 'legacy-1990s', label: '1990 年代世界平均单产（项目历史算例）', dataYear: 1993, source: SRC.wack1999.name + '；数值取自三篇福建论文所列', url: SRC.wack1999.url, confidence: 'medium', note: '长汀文注明采用 FAO 1993 年世界平均产量；三明文列出同组数值。', yields: {} },
-    'fao-2024': { id: 'fao-2024', label: 'FAOSTAT 2024 世界单产与食糖折算值', dataYear: 2024, source: SRC.faoQcl.name, url: SRC.faoQcl.url, confidence: 'medium', note: '食糖按精炼糖当量估算。畜产品、水产品、木材无公开统一单产，回退到旧值并在结果中标注。', yields: {} }
+    'legacy-1990s': { id: 'legacy-1990s', label: '1990 年代世界平均单产（项目历史算例）', dataYear: 1993, source: SRC.wack1999.name + '；三明 2020 论文表 2 所列', url: SRC.wack1999.url, confidence: 'medium', note: '仅三明 2020 沿用这一组（表 2 所列 2744、431、18000、107、400、764、29、4997、18000、502、1.99）；长汀 2003 用其自身 FAOSTAT 1993 年原重世界单产，不套用本组。三明原文未列该组数值年份，1993 为项目沿用 Wackernagel 的标注。', yields: {} },
+    'fao-2024': { id: 'fao-2024', label: 'FAOSTAT 2024 世界单产与食糖折算值', dataYear: 2024, source: SRC.faoQcl.name, url: SRC.faoQcl.url, confidence: 'medium', note: '食糖按精炼糖当量估算。畜产品、水产品、木材在 FAOSTAT QCL 无公开统一单产，结果标缺项，不回退旧值。', yields: {} }
   };
   const FOOD_META = [['national', SRC.nbsFoodNational2024, '6-4', '全国居民'], ['urban', SRC.nbsFoodUrban2024, '6-9', '城镇居民'], ['rural', SRC.nbsFoodRural2024, '6-14', '农村居民']];
   const PRODUCT_MAP = Object.create(null);
@@ -141,6 +143,19 @@
     }
     if (p.co2e !== null) P(`co2e.food.${p.id}`, p.co2e, 'kgCO2e/kg', '2005-2020 汇编', SRC.cflcad.name, SRC.cflcad.url, 'medium', p.co2eNote + '；消费端生命周期，含加工、储存、运输、包装与家庭制备。');
   }
+  const FAO_2024_YIELD_ITEM = {
+    grain: ['Cereals, primary', 'kg/ha', 'A'], oil: ['Oilcrops, Oil Equivalent', 'kg/ha', 'E'],
+    vegetables: ['Vegetables Primary', 'kg/ha', 'E'], fruit: ['Fruit Primary', 'kg/ha', 'E']
+  };
+  for (const [id, [item, unit, flag]] of Object.entries(FAO_2024_YIELD_ITEM)) {
+    const entry = YIELD_SETS['fao-2024'].yields[id]; entry.faoItem = item; entry.faoUnit = unit; entry.flag = flag; entry.faoFlag = flag;
+  }
+  YIELD_SETS['personal-mixed-2024-legacy'] = {
+    id: 'personal-mixed-2024-legacy', label: 'FAO 2024 作物 + 显式旧法动物/水产/木材（教学估算）', dataYear: null,
+    source: SRC.faoQcl.name + '；' + SRC.wack1999.name, url: SRC.faoQcl.url, confidence: 'low',
+    note: '作物采用 FAO 2024；eggs、meat、poultry、milk、fish、timber 缺少现代统一单产，显式采用 1990 年代旧法估算。混合数据年不统一标为 2024，结果不冒充现代官方个人账户。',
+    yields: Object.fromEntries(PRODUCTS.map((p) => [p.id, p.fao === null ? YIELD_SETS['legacy-1990s'].yields[p.id] : YIELD_SETS['fao-2024'].yields[p.id]]))
+  };
   P('yield.wb.cereal.2023', 4229.283, 'kg/hm2', 2023, SRC.wbCereal.name, SRC.wbCereal.url, 'high', '世界银行口径，勿与 FAO 2024 序列混标。');
 
   const CARBON = {
@@ -257,7 +272,6 @@
     const s = YIELD_SETS[setId];
     const e = s && s.yields[productId];
     if (!e) return null;
-    if (e.value === null && setId !== 'legacy-1990s') { const fb = YIELD_SETS['legacy-1990s'].yields[productId]; return { value: fb.value, entry: fb, fallback: true }; }
     return { value: e.value, entry: e, fallback: false };
   };
   const product = (id) => PRODUCT_MAP[id] || null;

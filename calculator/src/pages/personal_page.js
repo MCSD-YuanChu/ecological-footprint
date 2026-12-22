@@ -6,6 +6,14 @@
   'use strict';
   const { el, fmt, pct, icon } = U, clone = ST.clone;
   const { pageHead, EQF_OPTS, YF_OPTS, YIELD_OPTS, GRID_OPTS, OCEAN_OPTS, validOpt, snapshotTable, staleBanner, errSet, oneOf } = H;
+  const AREA_NAMES = { national: '全国居民', urban: '城镇居民', rural: '农村居民' };
+  const GASOLINE_CO2 = C.fuelCO2('gasoline', 1).co2_t;
+  function quickOptionLabels(k, area = 'national') {
+    const q = C.QUICK[k], productIds = C.QUICK_GROUPS[k];
+    if (!productIds || area === 'national') return q.options.map(([text, value]) => [String(value), text]);
+    const total = productIds.reduce((sum, id) => sum + P.product(id).baseline[area], 0);
+    return q.options.map(([text, value]) => [String(value), value === 0 ? text : text.replace(new RegExp('[0-9.]+ 千克/年', 'g'), (total * value).toFixed(1) + ' 千克/年').split('全国居民').join(AREA_NAMES[area])]);
+  }
   const products = P.PRODUCTS.filter(product => product.baseline);
   const foodDefaults = value => Object.fromEntries(products.map(product => [product.id, value]));
   const animalIds = C.QUICK_GROUPS.animal;
@@ -17,7 +25,7 @@
     transport: { car_km: null, car_type: 'gasoline', car_l_per100km: null, ev_kWh: null, bus_pkm: null, rail_pkm: null, hsr_pkm: null, air_pkm: null },
     foodMode: 'quick', amounts: foodDefaults(null), references: foodDefaults(false),
     timber_m3: null, paper_kg: null, builtUp_m2: null, builtUsers: null,
-    opts: { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account', gridFactor: 0.5306, scalableShare: 0.5 }
+    opts: { eqfSet: 'nfa-2026-derived', yieldSet: 'personal-mixed-2024-legacy', oceanMode: 'account', gridFactor: 0.5306, scalableShare: 0.5 }
   };
   function restorePersonal(saved) {
     const p = ST.mergeKnown(PERSONAL_DEF, saved), d = PERSONAL_DEF;
@@ -174,7 +182,9 @@
     observed = observationEditor('personal', pane, deps);
     personalPeriodControl = observed.control(() => refreshPersonal(pane, !pLast));
     const num = (obj, k, o) => U.numberField({ key: k, value: obj[k], optional: true, min: 0, debounceMs: 150, onChange: errSet(pErrors, k + (o.errKey || ''), (res) => { if (res.ok) obj[k] = res.value; changed(); }), ...o }).node;
-    const qSel = (st, k, hint) => { const q = C.QUICK[k]; return U.selectField({ key: k, label: q.label, hint, options: q.options.map((o) => [String(o[1]), o[0]]), value: String(st[k]), onChange: (v) => { st[k] = parseFloat(v); changed(); } }).node; };
+    const areaQuickFields = [];
+    const qSel = (st, k, hint) => { const q = C.QUICK[k]; const field = U.selectField({ key: k, label: q.label, hint, options: quickOptionLabels(k, p.area), value: String(st[k]), onChange: (v) => { st[k] = parseFloat(v); changed(); } }); if (C.QUICK_GROUPS[k]) areaQuickFields.push({ k, field }); return field.node; };
+    const syncAreaQuickLabels = () => { for (const { k, field } of areaQuickFields) { const labels = quickOptionLabels(k, p.area); [...field.select.options].forEach((option, i) => { option.textContent = labels[i][1]; }); } };
     const grp = (kids, vis) => el('div', { class: 'stack-col', hidden: !vis }, kids);
     const animalFields = el('div', { class: 'row2' });
     const drawAnimals = () => {
@@ -217,9 +227,9 @@
       U.button({ text: '空白项采用全国参照', kind: 'ghost', onClick: () => { references.forEach(apply => apply()); changed(); } }),
       el('div', { class: 'table-wrap' }, [el('table', { class: 'table food-table' }, [el('thead', null, [el('tr', null, [el('th', { text: '食物与地类' }), el('th', { text: '实填 kg' }), el('th', { class: 'num', text: '全国参照' })])]), foodBody])])], p.foodMode === 'detailed');
     const eQuick = grp([qSel(p.quick, 'electricity')], p.electricityMode === 'quick'), eAct = grp([num(p.housing, 'electricity_kWh', { label: '家庭年用电量', unit: 'kWh/年', hint: '全国人均生活用电 997 kWh/年（2023，《中国统计年鉴2025》表 9-13）' })], p.electricityMode === 'actual');
-    const fCar = grp([num(p.transport, 'car_l_per100km', { label: '百公里油耗', unit: 'L', hint: '未填时仅在研究估计中按 7.5 L/100km；汽油 0.775 kg/L × 2.92 kgCO₂/kg，约 173.7 gCO₂/公里' })], p.transport.car_type !== 'ev'), evCar = grp([num(p.transport, 'ev_kWh', { label: '电动车年耗电', unit: 'kWh', hint: '留空按 0.16 kWh/公里 × 0.5306 kgCO₂/kWh，约 84.9 gCO₂/公里估算' })], p.transport.car_type === 'ev');
+    const fCar = grp([num(p.transport, 'car_l_per100km', { label: '百公里油耗', unit: 'L', hint: '未填时仅在研究估计中按 7.5 L/100km；汽油 0.775 kg/L × ' + GASOLINE_CO2.toFixed(4) + ' kgCO₂/kg，约 ' + (7.5 * 0.775 * GASOLINE_CO2 / 100 * 1000).toFixed(1) + ' gCO₂/公里' })], p.transport.car_type !== 'ev'), evCar = grp([num(p.transport, 'ev_kWh', { label: '电动车年耗电', unit: 'kWh', hint: '留空按 0.16 kWh/公里 × 0.5306 kgCO₂/kWh，约 84.9 gCO₂/公里估算' })], p.transport.car_type === 'ev');
     const form = el('div', { class: 'split-form', id: 'personal-form' }, [
-      U.section({ id: 'basic', title: '基本信息', sub: '地区与家庭人数', icon: 'home', open: true }, [U.segmented({ field: '常住地区与城乡', hint: '决定食品消费基线', value: p.area, options: [['national', '全国居民 2024'], ['urban', '城镇居民 2024'], ['rural', '农村居民 2024']], onChange: (v) => { p.area = v; drawAnimals(); changed(); } }).node, U.numberField({ key: 'householdSize', label: '共同居住人数', unit: '人', value: p.householdSize, minExclusive: 0, max: 30, hint: '家庭能源按人数分摊。默认 2.52 人仅作估算，请填写实际人数', debounceMs: 150, onChange: errSet(pErrors, 'householdSize', (res) => { if (res.ok) { p.householdSize = res.value; p.householdConfirmed = true; } changed(); }) }).node]),
+      U.section({ id: 'basic', title: '基本信息', sub: '地区与家庭人数', icon: 'home', open: true }, [U.segmented({ field: '常住地区与城乡', hint: '决定食品消费基线', value: p.area, options: [['national', '全国居民 2024'], ['urban', '城镇居民 2024'], ['rural', '农村居民 2024']], onChange: (v) => { p.area = v; drawAnimals(); syncAreaQuickLabels(); changed(); } }).node, U.numberField({ key: 'householdSize', label: '共同居住人数', unit: '人', value: p.householdSize, minExclusive: 0, max: 30, hint: '家庭能源按人数分摊。默认 2.52 人仅作估算，请填写实际人数', debounceMs: 150, onChange: errSet(pErrors, 'householdSize', (res) => { if (res.ok) { p.householdSize = res.value; p.householdConfirmed = true; } changed(); }) }).node]),
       U.section({ id: 'food', title: '饮食', sub: '快速问卷或逐项清单', icon: 'food', open: true }, [U.segmented({ field: '食物数据来源', value: p.foodMode, options: [['quick', '快速问卷倍数'], ['detailed', '逐项实际数量']], onChange: (v) => { p.foodMode = v; qFood.hidden = v !== 'quick'; dFood.hidden = v !== 'detailed'; changed(); } }).node, qFood, dFood]),
       U.section({ id: 'materials', title: '木材与纸品', sub: '林地 · 每人每年', icon: 'layers', open: true }, [
         el('div', { class: 'row2' }, [num(p, 'timber_m3', { label: '木材原木当量', unit: 'm³/年' }), num(p, 'paper_kg', { label: '纸品用量', unit: 'kg/年' })]),
@@ -303,7 +313,7 @@
       U.card({ title: '分模块', sub: '清单法直接部分与校准分摊分开显示', icon: 'layers' }, [T === null ? U.notice('info', null, '完整合计待补。请查看缺项提示，核对活动量、共享人数和折算系数。') : U.stackedBar(parts, '个人足迹分模块构成'), U.dataTable([{ label: '模块' }, { label: periodUnit, num: true }, { label: '占总量', num: true }, { label: '说明' }], [...parts.map((x) => [x.label, fmt(periodValue(x.value), period === 'day' ? 6 : 3), T > 0 ? pct(x.value / T) : '—', x.note]), { cls: 'is-total', cells: ['合计', period === 'day' ? fmt(display.total_gha, 6) : fmt(T, 2), T > 0 ? '100%' : '—', `账户人均 ${res.baseline.national_per_capita_efc} gha；清单法覆盖的国家人均值 ${res.baseline.national_direct_gha} gha；缺口 ${res.baseline.gap} gha`] }], { label: '分模块' })]),
       U.card({ title: '六类生态足迹（教材分类）', sub: '研究估计；校准差额按中国 2023 年消费账户六类构成显式分摊', icon: 'map' }, [U.dataTable([{ label: '地类' }, { label: '清单/固定基线', num: true }, { label: '估算分摊', num: true }, { label: '合计（' + periodUnit + '）', num: true }, { label: '占总量', num: true }], C.LANDS.map((land) => { const item = display.by_land[land]; return [EF.core.land.LAND_META[land].name, fmt(item.direct_gha, period === 'day' ? 8 : 5), fmt(item.allocation_gha, period === 'day' ? 8 : 5), fmt(item.total_gha, period === 'day' ? 8 : 5), pct(item.share)]; }), { class: 'six-land-table', label: '个人完整六类生态足迹' }), U.notice('info', '六类口径与估算边界', '耕地、草地、渔场、林产品、建设用地、森林碳吸收对应国家账户六类。校准差额的地类归属是本项目估算，不是官方个人分解；直接/固定基线与估算分摊分列，不用 0 或旧值补缺。'), T === null ? null : U.bars(C.LANDS.map((land) => { const item = display.by_land[land]; return { label: C.LAND_DISPLAY_NAMES[land], value: item.total_gha || 0, share: item.share || 0, cls: 'c-' + land, valueText: fmt(item.total_gha, period === 'day' ? 8 : 5) + ' ' + periodUnit }; }))]),
       U.card({ title: '环境压力（可追溯指标）', sub: res.pressure.reference + '；不合成主观评分', icon: 'globe' }, [U.kpiGrid([{ k: '压力倍数（EF/BC）', v: fmt(res.pressure.pressure_ratio, 2), u: '需求 ÷ 承载力' }, { k: period === 'day' ? '生态赤字/盈余（年平均日）' : '生态赤字/盈余', v: fmt(periodValue(res.pressure.deficit_per_capita), period === 'day' ? 8 : 4), u: periodUnit }, { k: '碳足迹占比', v: pct(res.pressure.carbon_share), u: '碳吸收需求 ÷ 总需求', tone: 'blue' }]), el('p', { class: 'compare-note', text: res.pressure.note + ' 个人参照为世界人均承载力，不等同于本地生态赤字。' })]),
-      U.card({ title: '碳排放清单', sub: '与足迹账户并行，不折算成 gha', icon: 'flame' }, [U.dataTable([{ label: '项目' }, { label: '吨 CO₂ 或 CO₂e/' + (period === 'day' ? '日' : '年'), num: true }, { label: '口径' }], [['食物', fmt(periodValue(res.co2.food_tCO2e), period === 'day' ? 8 : 3), '消费端生命周期 CO₂e（CFLCAD）'], ['居住能源', fmt(periodValue(res.co2.energy_tCO2), period === 'day' ? 8 : 3), '直接 CO₂'], ['交通', fmt(periodValue(res.co2.transport_tCO2), period === 'day' ? 8 : 3), '直接 CO₂'], { cls: 'is-total', cells: ['合计（混合口径，仅供参考）', fmt(periodValue(res.co2.mixed_total), period === 'day' ? 8 : 3), '两种口径相加，仅作量级参考'] }], { label: '碳排放清单' }), el('p', { class: 'compare-note', style: 'margin-top:.75rem', text: `对照：按 2026 版账户，中国 2023 年人均消费碳足迹 ${fmt(ch['2023'].efc_components_percapita.carbon, 3)} gha，折合 ${fmt(ch['2023'].efc_components_percapita.carbon / C.carbonK({ eqfSet: 'nfa-2026-derived' }).K, 2)} tCO₂/人（生产 + 进口 − 出口口径，含政府消费与固定资本形成）。` })])
+      U.card({ title: '碳排放清单', sub: '与足迹账户并行，不折算成 gha', icon: 'flame' }, [U.dataTable([{ label: '项目' }, { label: '吨 CO₂ 或 CO₂e/' + (period === 'day' ? '日' : '年'), num: true }, { label: '口径' }], [['食物', fmt(periodValue(res.co2.food_tCO2e), period === 'day' ? 8 : 3), '消费端生命周期 CO₂e（CFLCAD）'], ['食物已知系数小计', fmt(periodValue(res.co2.food_known_tCO2e), period === 'day' ? 8 : 3), '仅列已知系数项；缺系数不按 0 计入'], ['居住能源', fmt(periodValue(res.co2.energy_tCO2), period === 'day' ? 8 : 3), '直接 CO₂'], ['交通', fmt(periodValue(res.co2.transport_tCO2), period === 'day' ? 8 : 3), '直接 CO₂'], { cls: 'is-total', cells: ['合计（混合口径，仅供参考）', fmt(periodValue(res.co2.mixed_total), period === 'day' ? 8 : 3), '两种口径相加，仅作量级参考'] }], { label: '碳排放清单' }), el('p', { class: 'compare-note', style: 'margin-top:.75rem', text: `对照：按 2026 版账户，中国 2023 年人均消费碳足迹 ${fmt(ch['2023'].efc_components_percapita.carbon, 3)} gha，折合 ${fmt(ch['2023'].efc_components_percapita.carbon / C.carbonK({ eqfSet: 'nfa-2026-derived' }).K, 2)} tCO₂/人（生产 + 进口 − 出口口径，含政府消费与固定资本形成）。` })])
     );
     if (res.warnings.length) pane.appendChild(U.notice('warn', '提示', res.warnings));
     if (res.missing.length) pane.appendChild(U.notice('bad', '缺项（未计入，未用零填充）', res.missing));
@@ -317,5 +327,5 @@
 
     return { mount: renderPersonal, refresh: () => { const pane = document.getElementById('personal-result'); if (pane) refreshPersonal(pane, false); } };
   }
-  return { create, restorePersonal, personalInput, observationEditor, observationReport };
+  return { create, restorePersonal, personalInput, observationEditor, observationReport, quickOptionLabels };
 }));

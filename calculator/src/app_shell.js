@@ -66,7 +66,7 @@
     }
     const go = (tab) => { if (tabFromHash() !== tab) window.location.hash = '#/' + tab; else activate(tab); };
     function init() {
-      document.getElementById('brand-mark').appendChild(icon('leaf')); document.getElementById('app-version').textContent = appVersion; document.getElementById('version2').textContent = P.VERSION;
+      document.getElementById('brand-mark').appendChild(icon('leaf')); document.getElementById('app-version').textContent = appVersion;
       const nav = document.getElementById('app-nav'), bar = document.getElementById('toolbar');
       TABS.forEach((tab) => { tabButtons[tab.id] = nav.appendChild(el('button', { type: 'button', class: 'nav-tab', role: 'tab', id: 'tab-btn-' + tab.id, 'aria-controls': 'tab-' + tab.id, 'aria-selected': 'false', tabindex: '-1', 'data-tab': tab.id, onclick: () => go(tab.id), onkeydown: (event) => { const list = visibleTabs(), index = list.findIndex((item) => item.id === tab.id), next = event.key === 'ArrowRight' ? (index + 1) % list.length : event.key === 'ArrowLeft' ? (index - 1 + list.length) % list.length : event.key === 'Home' ? 0 : event.key === 'End' ? list.length - 1 : null; if (next !== null) { event.preventDefault(); go(list[next].id); tabButtons[list[next].id].focus(); } } }, [icon(tab.icon), el('span', { text: tab.label })])); });
       const FONT_PRESETS = [50, 75, 100, 150, 200], FONT_DEF = 150;
@@ -86,7 +86,7 @@
         fontSelect
       ]);
       tb.theme = U.button({ icon: 'auto', text: '跟随系统', kind: 'ghost', class: 'theme-toggle', attrs: { id: 'btn-theme', 'data-role': 'theme' }, onClick: cycleTheme });
-      tb.edition = U.segmented({ label: '界面版本', value: prefs.edition, options: EDITIONS, onChange: setEdition });
+      tb.edition = U.segmented({ label: '界面模式', value: prefs.edition, options: EDITIONS, onChange: setEdition });
       tb.edition.node.classList.add('edition-switch'); tb.edition.node.setAttribute('data-role', 'edition');
       bar.append(fontCtrl, tb.theme, tb.edition.node); applyTheme(); applyEdition(); applyFontScale(prefs.fontScale, false);
       const skip = document.querySelector('.skip-link'); if (skip) skip.addEventListener('click', (event) => { event.preventDefault(); document.getElementById('main').focus(); });

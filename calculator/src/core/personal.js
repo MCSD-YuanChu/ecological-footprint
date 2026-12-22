@@ -23,8 +23,9 @@
   function quickMultipliers(answers = {}) {
     const multipliers = {};
     for (const [product, group] of Object.entries(PROD_GROUP)) {
-      const key = L.isNum(answers?.[product]) ? product : group;
-      multipliers[product] = L.isNum(answers?.[key]) ? L.reqNN(answers[key], key) : 1;
+      const key = Object.prototype.hasOwnProperty.call(answers || {}, product) ? product : group;
+      if (!Object.prototype.hasOwnProperty.call(answers || {}, key)) { multipliers[product] = 1; continue; }
+      multipliers[product] = L.isNum(answers[key]) ? L.reqNN(answers[key], key) : null;
     }
     return multipliers;
   }
@@ -35,7 +36,7 @@
       const baseline = levels[area] ?? levels.national;
       if (!detailed) {
         const multiplier = multipliers[id];
-        output[id] = { amount: baseline * multiplier, source: 'quick', baseline, multiplier };
+        output[id] = multiplier === null ? { amount: null, source: 'missing', baseline, multiplier: null } : { amount: baseline * multiplier, source: 'quick', baseline, multiplier };
       } else if (L.isNum(food.amounts?.[id])) {
         output[id] = { amount: L.reqNN(food.amounts[id], id), source: 'detailed', baseline };
       } else if (food.references?.[id] === true) {
@@ -51,7 +52,7 @@
       const yieldInfo = P.yieldOf(yieldSet, product.id), eqf = P.eqf(eqfSet, product.land) * scale;
       if (yieldInfo.fallback) warnings.push(`${product.name}：2024 年无公开统一单产，沿用 1990 年代旧值 ${yieldInfo.value} ${product.unit}/hm2。`);
       if (yieldInfo.entry && yieldInfo.entry.id === 'yield.fao-2024.sugar') warnings.push(yieldInfo.entry.note);
-      rows.push({ id: product.id, name: product.name, unit: product.unit, land: product.land, group: PROD_GROUP[product.id], baseline: product.baseline, yield: yieldInfo.value, yieldFallback: !!yieldInfo.fallback, eqf, invY: 1 / yieldInfo.value, ghaPerUnit: eqf / yieldInfo.value, co2ePerUnit: product.co2e === null ? 0 : product.co2e / 1000 });
+      rows.push({ id: product.id, name: product.name, unit: product.unit, land: product.land, group: PROD_GROUP[product.id], baseline: product.baseline, yield: yieldInfo.value, yieldFallback: !!yieldInfo.fallback, eqf, invY: 1 / yieldInfo.value, ghaPerUnit: eqf / yieldInfo.value, co2ePerUnit: product.co2e === null ? null : product.co2e / 1000 });
     }
     return (foodPlanCache[key] = Object.freeze({ rows, warnings }));
   }
@@ -118,7 +119,7 @@
     return records;
   }
   function personalInventory(input = {}, opts = {}) {
-    input = input || {}; opts = opts || {}; const eqfSet = opts.eqfSet || 'nfa-2026-derived', yieldSet = opts.yieldSet || 'fao-2024', scale = F.scaleOf(opts);
+    input = input || {}; opts = opts || {}; const eqfSet = opts.eqfSet || 'nfa-2026-derived', yieldSet = opts.yieldSet || 'personal-mixed-2024-legacy', scale = F.scaleOf(opts);
     const area = input.area === 'urban' || input.area === 'rural' ? input.area : 'national';
     const householdSize = L.isNum(input.householdSize) && input.householdSize > 0 ? input.householdSize : P.value('base.household_size');
     const gridFactor = L.isNum(opts.gridFactor) ? L.reqNN(opts.gridFactor, 'gridFactor') : P.ELECTRICITY.national.value;
@@ -127,12 +128,12 @@
     const goodsLevel = L.reqNN(L.isNum(input.goodsLevel) ? input.goodsLevel : (L.isNum(input.quick && input.quick.goods) ? input.quick.goods : 1), 'goodsLevel');
     const amounts = foodAmounts(input, area), missingFood = [];
     const plan = L.clone(getFoodPlan(eqfSet, yieldSet, scale)), foodGhaLand = L.emptyLands(), foodItems = new Array(plan.rows.length);
-    let foodCO2 = 0, foodGha = 0;
+    let foodCO2 = 0, foodCO2Known = 0, foodCO2KnownCount = 0, foodCO2Complete = true, foodGha = 0;
     for (let i = 0; i < plan.rows.length; i++) {
       const row = plan.rows[i], { amount, source } = amounts[row.id];
       const hectares = amount === null ? null : amount * row.invY, globalHectares = amount === null ? null : amount * row.ghaPerUnit;
       if (amount === null) missingFood.push('food.' + row.id);
-      else { foodGhaLand[row.land] += globalHectares; foodGha += globalHectares; foodCO2 += amount * row.co2ePerUnit; }
+      else { foodGhaLand[row.land] += globalHectares; foodGha += globalHectares; if (row.co2ePerUnit === null) foodCO2Complete = false; else { const co2 = amount * row.co2ePerUnit; foodCO2 += co2; foodCO2Known += co2; foodCO2KnownCount += 1; } }
       foodItems[i] = { product: row.id, name: row.name, amount, source, unit: row.unit, yield: row.yield, yieldFallback: row.yieldFallback, land: row.land, eqf: row.eqf, ha: hectares, gha: globalHectares };
     }
     const housing = input.housing || {};
@@ -168,8 +169,8 @@
     const transportFp = Carbon.carbonFootprint(transportCO2, opts);
     for (const item of foodItems) if (item.gha === null) foodGhaLand[item.land] = null;
     const completeFood = !missingFood.length;
-    const missingElectricity = input.electricityMode === 'actual' && electricityKWh === null;
-    const completeCarbon = !missingElectricity && !missingTransport.length;
+    const missingElectricity = electricityKWh === null;
+    const completeCarbon = !missingElectricity && !missingTransport.length && housingEnergy.missing.length === 0;
     const variableUser = completeFood && completeCarbon ? foodGha + housingPerCapita + transportFp.gha : null;
     const measuredFood = foodItems.reduce((sum, item) => item.source === 'detailed' ? sum + item.gha : sum, 0);
     const measuredEnergy = input.householdConfirmed === false || !L.isNum(input.householdSize) || input.householdSize <= 0 ? 0 :
@@ -185,12 +186,12 @@
     const missing = FOOD_CO2E_MISSING.length ? ['食物碳系数：' + FOOD_CO2E_MISSING.join('、')] : [];
     for (const item of housingEnergy.missing) if (!missing.includes(item)) missing.push(item);
     missing.push(...missingFood, ...missingTransport);
-    return { area, householdSize, gridFactor, scalableShare, goodsLevel, foodGhaLand, foodItems, measured, knownFoodGha: missingFood.length === foodItems.length ? null : foodGha, foodGha: completeFood ? foodGha : null, foodCO2: completeFood ? foodCO2 : null, housingEnergy, housingPerCapita, housingCO2, electricityKWh, assumedFuels, missingTransport, missingPassengers: missingTransport.filter(id => id !== 'transport.car_km'), missingElectricity, completeCarbon, transportItems, transportCO2, transportFp, variableUser, plan, warnings, missing, eqfSet, yieldSet, opts };
+    return { area, householdSize, gridFactor, scalableShare, goodsLevel, foodGhaLand, foodItems, measured, knownFoodGha: missingFood.length === foodItems.length ? null : foodGha, foodGha: completeFood ? foodGha : null, foodCO2: completeFood && foodCO2Complete ? foodCO2 : null, foodCO2Known: foodCO2KnownCount ? foodCO2Known : null, housingEnergy, housingPerCapita, housingCO2, electricityKWh, assumedFuels, missingTransport, missingPassengers: missingTransport.filter(id => id !== 'transport.car_km'), missingElectricity, completeCarbon, transportItems, transportCO2, transportFp, variableUser, plan, warnings, missing, eqfSet, yieldSet, opts };
   }
   function personalFootprint(input = {}, opts = {}) {
     const inventory = personalInventory(input, opts);
-    const { area, householdSize, gridFactor, scalableShare, goodsLevel, foodGhaLand, foodItems, foodGha, foodCO2, housingEnergy, housingPerCapita, housingCO2, electricityKWh, assumedFuels, transportItems, transportCO2, transportFp, variableUser, plan, eqfSet, yieldSet, warnings, missing } = inventory;
-    const materials = materialInputs(input || {}, inventory.opts), replaced = Object.keys(materials);
+    const { area, householdSize, gridFactor, scalableShare, goodsLevel, foodGhaLand, foodItems, foodGha, foodCO2, foodCO2Known, housingEnergy, housingPerCapita, housingCO2, electricityKWh, assumedFuels, transportItems, transportCO2, transportFp, variableUser, plan, eqfSet, yieldSet, warnings, missing } = inventory;
+    const materials = materialInputs(input || {}, { ...inventory.opts, yieldSet }), replaced = Object.keys(materials);
     const unsupported = unsupportedInputs(input || {});
     const national = getNatBaseline(eqfSet, yieldSet, inventory.opts);
     const model = variableUser === null ? null : calibrate(variableUser, national, scalableShare, goodsLevel, replaced);
@@ -231,7 +232,7 @@
     const byLand = {};
     for (const land of L.LANDS) {
       const value = directLand[land], allocation = materials[land] ? 0 : model?.byLand[land] ?? null;
-      const sum = value === null || allocation === null ? null : value + allocation;
+      const sum = value === null || (allocation === null && !materials[land]) ? null : value + (allocation || 0);
       byLand[land] = { direct_gha: L.round(value, 8), allocation_gha: L.round(allocation, 8), total_gha: L.round(sum, 8),
         share: total > 0 ? L.round(sum / total, 8) : null, method: value === null ? 'missing' : materials[land] ? modules[land].method : allocation > 0 ? 'inventory+fixed-baseline+modeled-allocation' : 'inventory+fixed-baseline',
         source: materials[land] ? modules[land].note : '中国 2023 年国家消费账户六类构成。分摊为本项目模型，非官方个人分解。' };
@@ -247,7 +248,7 @@
       area, householdSize, eqfSet, yieldSet, options,
       direct: { known_gha: L.round(knownDirect), gha_by_land: L.roundLands(directLand), gha: L.round(direct), variable_gha: L.round(variableUser), fixed_gha: L.round(fixed), physical_gha: L.round(physical, 8) },
       by_module: modules,
-      co2: { food_tCO2e: L.round(foodCO2), energy_tCO2: modules.housing.co2_t, transport_tCO2: modules.transport.co2_t, mixed_total: variableUser === null ? null : L.round(foodCO2 + housingCO2 + transportCO2), note: '食物为消费端生命周期 CO2e，能源与交通为直接 CO2；口径不同，分列展示，不折算成 gha。' },
+      co2: { food_tCO2e: L.round(foodCO2), food_known_tCO2e: L.round(foodCO2Known), energy_tCO2: modules.housing.co2_t, transport_tCO2: modules.transport.co2_t, mixed_total: variableUser === null || foodCO2 === null ? null : L.round(foodCO2 + housingCO2 + transportCO2), known_total: L.round((foodCO2Known ?? 0) + (L.isNum(housingCO2) ? housingCO2 : 0) + (L.isNum(transportCO2) ? transportCO2 : 0)), note: '食物为消费端生命周期 CO2e，能源与交通为直接 CO2；口径不同，分列展示，不折算成 gha。缺系数项不计入，另列已知小计。' },
       baseline: { national_direct_gha: L.round(national.variableNat + BUILT_FIXED + FOREST_FIXED), national_per_capita_efc: NAT_EFC, variable_national: L.round(national.variableNat), gap: L.round(national.gap) },
       allocation: { scalable_share: scalableShare, goods_level: goodsLevel, ratio: L.round(ratio), scaled_gha: L.round(scaled), fixed_gha: L.round(fixedAllocation), raw_gap_gha: L.round(national.gap), applied_gha: L.round(allocationTotal), excluded_lands: replaced, status: !model ? 'missing-inventory' : national.gap < 0 ? 'negative-gap-clamped-with-warning' : 'ok', method: '按中国 2023 年消费账户六类构成分摊；本项目模型，不是官方个人分解。', note: '社会分摊与未覆盖项：账户人均消费足迹减去清单法覆盖的国家人均值；其中一部分按个人消费比例缩放，其余按国家人均固定。GFN 未公开政府与军队的分摊公式，此处为可调假设。' },
       by_land: byLand,

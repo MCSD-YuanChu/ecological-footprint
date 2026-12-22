@@ -7,15 +7,23 @@
 
   const CHANGTING_HISTORY = Object.freeze(Cases.CHANGTING);
 
-  /** 2003 年长汀县生态足迹六类构成（马璇等 2007 表 3 与正文第 7541 页） */
-  const COMPOSITION_2003 = Object.freeze([
-    Object.freeze({ land: 'grazing', label: '牧草地（畜禽肉蛋）', value: 0.559, share: 0.559 / 1.318 }),
-    Object.freeze({ land: 'crop', label: '耕地（粮食蔬果）', value: 0.403, share: 0.403 / 1.318 }),
-    Object.freeze({ land: 'fishing', label: '水域（水产品）', value: 0.170, share: 0.170 / 1.318 }),
-    Object.freeze({ land: 'forest', label: '林地（果茶木菌）', value: 0.141, share: 0.141 / 1.318 }),
-    Object.freeze({ land: 'carbon', label: '化石燃料用地', value: 0.044, share: 0.044 / 1.318 }),
-    Object.freeze({ land: 'built', label: '建设用地（电力等）', value: 0.003, share: 0.003 / 1.318 })
+  /** 2003 年长汀县生态足迹六类构成（马璇等 2007 表 3 与正文第 7541 页；六项和 1.320 与刊载总量 1.318 差 0.002，为原表舍入） */
+  const COMPOSITION_2003_SOURCE = Object.freeze([
+    Object.freeze({ land: 'grazing', label: '牧草地（畜禽肉蛋）', value: 0.559 }),
+    Object.freeze({ land: 'crop', label: '耕地（粮食蔬果）', value: 0.403 }),
+    Object.freeze({ land: 'fishing', label: '水域（水产品）', value: 0.170 }),
+    Object.freeze({ land: 'forest', label: '林地（果茶木菌）', value: 0.141 }),
+    Object.freeze({ land: 'carbon', label: '化石燃料用地', value: 0.044 }),
+    Object.freeze({ land: 'built', label: '建设用地（电力等）', value: 0.003 })
   ]);
+  const COMPOSITION_2003_SUM = COMPOSITION_2003_SOURCE.reduce((sum, item) => sum + item.value, 0);
+  const COMPOSITION_2003_PUBLISHED_TOTAL = 1.318;
+  /** share 按六项和归一化；publishedShare 按论文刊载总量计算，保留原刊载占比。 */
+  const COMPOSITION_2003 = Object.freeze(COMPOSITION_2003_SOURCE.map((item) => Object.freeze({
+    ...item,
+    share: item.value / COMPOSITION_2003_SUM,
+    publishedShare: item.value / COMPOSITION_2003_PUBLISHED_TOTAL
+  })));
 
   /** 2001 / 2003 / 2005 万元 GDP 生态足迹（gha/万元，马璇等 2007） */
   const WAN_YUAN_SERIES = Object.freeze([
@@ -56,6 +64,8 @@
       primary_yi: 43.9,
       secondary_yi: 133.5,
       tertiary_yi: 180.5,
+      sectorSumTolerance: 0.1,
+      roundingNote: '三次产业增加值 43.9 + 133.5 + 180.5 = 357.9 亿元，与地区生产总值 357.8 亿元相差 0.1 亿元，属公报分项独立四舍五入；保留原值，不将分项改平。',
       forest_coverage_pct: 79.6,
       source: '《2024年长汀县国民经济和社会发展统计公报》（长汀县统计局，2025年6月）',
       url: 'https://www.changting.gov.cn/xxgk/tjxx/tjgb/202506/t20250630_2226041.htm'
@@ -64,6 +74,8 @@
       gdp_yi: 372.5,
       gdp_per_capita_yuan: 95768,
       population_wan: 38.6,
+      gdp_per_capita_denominator: '年平均常住人口',
+      gdp_per_capita_note: '人均 GDP 95,768 元通常以年平均常住人口为分母，不是年末人口 38.6 万；不能用 38.6 万反推该值（372.5 亿元 ÷ 95,768 元 ≈ 38.90 万人）。',
       urbanization_pct: 57.75,
       primary_yi: 43.7,
       secondary_yi: 146.7,
@@ -211,6 +223,9 @@
     '2003 年万元 GDP 足迹的展示计算使用年鉴人均 GDP 5,105 元；论文 2.58 对应的约 5,109 元仅用于说明原刊口径。',
     '2025 年 GDP、产业构成与人均 GDP 统一采用 2026 年 5 月 18 日统计公报（市统计局初步反馈），不与“十五五”规划纲要中的 2025 年回顾值拼接；规划只用于未来目标，2026 年政府工作报告只用于措施与成果。',
     '2003 与 2025 年人均 GDP 均为当年价，人口口径按各自来源；仅作名义值对照，不推算实际购买力。',
+    '2024 年统计公报三次产业增加值 43.9 + 133.5 + 180.5 = 357.9 亿元，与地区生产总值 357.8 亿元相差 0.1 亿元，属公报分项独立四舍五入；保留原值，不将分项改平，产业占比按三项合计计算。',
+    '2025 年人均 GDP 95,768 元通常以年平均常住人口为分母，不是年末人口 38.6 万；不能用 38.6 万反推该值（372.5 亿元 ÷ 95,768 元 ≈ 38.90 万人）。',
+    '2003 年六类足迹原值之和为 1.320 gha/人，刊载总量为 1.318 gha/人（差 0.002 为原表舍入）；share 按六项和归一化，publishedShare 仍以刊载总量为分母并保留原刊载占比。',
     '2025 年“林下经济年产值”与 2030 年“林下经济产业链产值”按原文分别表述，不据此计算增幅。',
     '2000—2025 年的措施与 2025 年的成果取自政府公开信息和媒体报道；同期还有其他因素变化，不能全部归因于某一项措施。',
     '论文表 2 的牧草地均衡因子为 1.35，表 1 为 0.47。原文回归用 6 年数据估计 6 个参数，残差自由度为零。'
@@ -304,6 +319,8 @@
 
   const getModernSectorShares = (which = 'year2025') => sectorShares(MODERN_STATS[which] || MODERN_STATS.year2025);
   const SECTORS_2003 = Object.freeze(Object.fromEntries(sectorShares(YEARBOOK_2003).map((s) => [s.id, s.share])));
+  const CHANGTING_2003_ENERGY_SHARE = COMPOSITION_2003.find(({ land }) => land === 'carbon').share;
+  const CHANGTING_2003_BIO_SHARE = 1 - CHANGTING_2003_ENERGY_SHARE;
 
 
   /** 万元 GDP 生态足迹影响因素探究基准与模型（纯函数，无 DOM） */
@@ -311,13 +328,13 @@
     changting2003: Object.freeze({
       id: 'changting2003',
       label: '2003 年长汀基准（论文报告 2.58 gha/万元）',
-      note: '2003 年生物资源足迹占 96.5%、化石能源仅占 3.3%，属传统农林牧主导阶段。',
+      note: `2003 年生物资源足迹占 ${(CHANGTING_2003_BIO_SHARE * 100).toFixed(1)}%、化石能源仅占 ${(CHANGTING_2003_ENERGY_SHARE * 100).toFixed(1)}%，属传统农林牧主导阶段。`,
       wanYuanEf: 2.58,
       efPerCapita: 1.318,
       bcPerCapita: 0.688,
       deficitThreshold: 0.50,
-      bioShare: 0.965,
-      energyShare: 0.035,
+      bioShare: CHANGTING_2003_BIO_SHARE,
+      energyShare: CHANGTING_2003_ENERGY_SHARE,
       sectors: SECTORS_2003,
       sectorIntensity: Object.freeze({ primary: 1.55, secondary: 1.15, tertiary: 0.32 })
     }),
@@ -498,6 +515,8 @@
     simulateWanYuanFactors,
     CHANGTING_HISTORY,
     COMPOSITION_2003,
+    COMPOSITION_2003_SUM,
+    COMPOSITION_2003_PUBLISHED_TOTAL,
     WAN_YUAN_SERIES,
     COMPARE_2003,
     YEARBOOK_2003,

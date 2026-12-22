@@ -79,16 +79,15 @@ test('能源足迹：两种口径互斥与重复计算警告', () => {
   assert.ok(noElec.missing.indexOf('electricity') >= 0);
 });
 
-test('生物资源足迹：旧单产复现与新单产回退标注', () => {
+test('生物资源足迹：显式旧单产复现与现代缺项不回退', () => {
   const b = C.bioFootprint([{ product: 'grain', amount: 477934000 }], { eqfSet: 'legacy-1999', yieldSet: 'legacy-1990s' });
   near(b.items[0].ha, 477934000 / 2744, 1e-6, '三明粮食面积（原文表 2 记为 174,174.183，差 0.015 hm2）');
   near(b.gha_by_land.crop, 174174.183 * 2.8, 1);
   const m = C.bioFootprint([{ product: 'meat', amount: 1000 }], { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024' });
-  assert.strictEqual(m.items[0].yieldFallback, true);
-  assert.ok(m.warnings.length > 0);
+  assert.strictEqual(m.gha, null); assert.strictEqual(m.items.length, 0); assert.ok(m.missing[0].includes('缺世界平均单产'));
   const miss = C.bioFootprint([{ product: 'grain', amount: null }], {});
   assert.ok(miss.missing.indexOf('grain') >= 0);
-  assert.strictEqual(miss.gha, 0);
+  assert.strictEqual(miss.gha, null); assert.strictEqual(miss.known_gha, 0);
 });
 
 test('生物承载力：账户系数不再乘均衡因子', () => {
@@ -133,8 +132,8 @@ test('区域足迹：合成算例与缺项处理', () => {
   const emptyTrade = C.regionalFootprint({ population: 1000, bio: [], bioImports: [], bioExports: [], energy: {}, areas: {}, builtUp_ha: 10 }, {});
   assert.strictEqual(emptyTrade.ef_consumption, null, '空调入调出数组不能触发消费口径');
   const zeroTrade = C.regionalFootprint({ population: 1000, bio: [], bioImports: [{ product: 'grain', amount: 0 }], bioExports: [], energy: {}, areas: {}, builtUp_ha: 10 }, {});
-  assert.ok(zeroTrade.ef_consumption, '显式零贸易应生成消费口径');
-  assert.strictEqual(zeroTrade.ef_consumption.per_capita, zeroTrade.ef_production.per_capita, '显式零贸易不改变总量');
+  assert.ok(zeroTrade.trade_adjusted, '显式零贸易保留生物贸易调整结果');
+  assert.strictEqual(zeroTrade.ef_consumption, null, '未确认能源与隐含碳覆盖时不生成完整消费');
   assert.ok(res.carbon_share > 0 && res.carbon_share < 1);
   assert.throws(() => C.regionalFootprint({ population: 0 }, {}), /必须大于 0/);
   const noBuilt = C.regionalFootprint({ population: 1000, bio: [], energy: {}, areas: {} }, {});
@@ -239,15 +238,15 @@ test('长汀 2003 官方生产代理只输出可追溯分项，不用论文补�
   assert.strictEqual(primary.ef_per_capita, null);
   assert.strictEqual(primary.population, 492370);
   assert.deepStrictEqual(primary.comparisons.map(row => [row.land, row.recalculated, row.paper, row.delta]), [
-    ['crop', 0.313919, 0.403, -0.089081],
+    ['crop', 0.253457, 0.403, -0.149543],
     ['grazing', 0.417734, 0.559, -0.141266],
     ['fishing', 0.165235, 0.170, -0.004765]
   ]);
-  assert.strictEqual(primary.known_subtotal, 0.896889);
+  assert.strictEqual(primary.known_subtotal, 0.836427);
   assert.strictEqual(primary.paper_known_subtotal, 1.132);
-  assert.strictEqual(primary.known_delta, -0.235111);
+  assert.strictEqual(primary.known_delta, -0.295573);
   assert.ok(primary.coverage.missing.includes('carbon') && primary.coverage.missing.includes('forest'));
-  assert.strictEqual(K.reproduce('changting2000_2005', { year: 2003 }).primary2003.known_subtotal, 0.896889);
+  assert.strictEqual(K.reproduce('changting2000_2005', { year: 2003 }).primary2003.known_subtotal, 0.836427);
   assert.strictEqual(K.reproduce('changting2000_2005', { year: 2005 }).primary2003, undefined);
   const defaultRepro = K.reproduce('changting2000_2005');
   assert.deepStrictEqual(defaultRepro, K.reproduce('changting2000_2005', { year: 2003 }));

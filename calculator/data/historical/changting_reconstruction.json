@@ -3,18 +3,107 @@
   "datasetId": "changting-production-proxy-1993-yields",
   "status": "partial-production-proxy",
   "method": {
-    "boundary": "官方农产品产量代理，不等于消费；不输出完整总 EF 或生态赤字",
-    "crop": "Σ(官方产量kg / FAOSTAT 1993世界单产kg·ha⁻¹) / 当年人口 × 耕地EQF 2.11",
-    "grazing": "肉类kg / 107 kg·hm²⁻¹ / 当年人口 × 草地EQF 0.47",
-    "fishing": "水产品kg / 29 kg·hm²⁻¹ / 当年人口 × 水域EQF 0.35",
+    "boundary": "官方农产品产量代理，不等于消费；不输出完整总 EF 或生态赤字；与论文消费口径分列，不作误差解释",
+    "crop": "Σ(有匹配原重单产的官方产量kg / FAOSTAT 1993世界单产kg/ha) / 当年人口 × 耕地EQF 2.11（grain、sugar、tea、fruit）",
+    "oil": "油料原重无匹配 FAOSTAT 世界单产（Oilcrops, Oil Equivalent 为油当量，flag E），oil gha=null 并进入 missing，不编造",
+    "grazing": "肉类kg / 107 kg/hm² / 当年人口 × 草地EQF 0.47；蛋类、奶类、禽类无官方产量，grazing.eggs/milk/poultry 列入 missing",
+    "fishing": "水产品kg / 29 kg/hm² / 当年人口 × 水域EQF 0.35",
     "population": "优先年末户籍人口；早期仅有时使用年末总人口；不混用常住人口",
     "faoWorldYield1993_kg_ha": {
       "grain": 2737.7,
-      "oil": 422,
       "sugar": 59196.4,
       "tea": 4827.2,
       "fruit": 9400.1
-    }
+    },
+    "fao_yields_1993": {
+      "grain": {
+        "item": "Cereals, primary",
+        "unit": "kg/ha",
+        "value": 2737.7,
+        "flag": "A",
+        "year": 1993,
+        "element": "Yield",
+        "area": "World"
+      },
+      "sugar": {
+        "item": "Sugar cane",
+        "unit": "kg/ha",
+        "value": 59196.4,
+        "flag": "A",
+        "year": 1993,
+        "element": "Yield",
+        "area": "World"
+      },
+      "tea": {
+        "item": "Tea leaves",
+        "unit": "kg/ha",
+        "value": 4827.2,
+        "flag": "E",
+        "year": 1993,
+        "element": "Yield",
+        "area": "World"
+      },
+      "fruit": {
+        "item": "Fruit Primary",
+        "unit": "kg/ha",
+        "value": 9400.1,
+        "flag": "A",
+        "year": 1993,
+        "element": "Yield",
+        "area": "World"
+      }
+    },
+    "fao_yield_check": {
+      "status": "missing",
+      "matched": false,
+      "checked": {
+        "dataset": "faostat_qcl",
+        "area": "World",
+        "element": "Yield",
+        "year": 1993
+      },
+      "aggregate_candidates": [
+        {
+          "item": "Oilcrops, Oil Equivalent",
+          "unit": "kg/ha",
+          "value": 422,
+          "flag": "E",
+          "usable": false
+        },
+        {
+          "item": "Oilcrops, Cake Equivalent",
+          "unit": "kg/ha",
+          "value": 835.6,
+          "flag": "E",
+          "usable": false
+        }
+      ],
+      "individual_items": [
+        "Canary seed",
+        "Oil palm fruit",
+        "Castor oil seeds",
+        "Sunflower seed",
+        "Rape or colza seed",
+        "Jojoba seeds",
+        "Safflower seed",
+        "Sesame seed",
+        "Mustard seed",
+        "Poppy seed",
+        "Melonseed",
+        "Tallowtree seeds",
+        "Seed cotton, unginned",
+        "Linseed",
+        "Hempseed",
+        "Other oil seeds, n.e.c."
+      ],
+      "reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产：Oilcrops, Oil Equivalent 是油当量、Oilcrops, Cake Equivalent 是饼粕当量；另有 16 个油籽单品单产，但长汀无分品种产量，不能加权。"
+    },
+    "coverage_notes": [
+      "长汀“粮食产量”按中国统计口径含谷物、薯类、豆类；FAOSTAT Cereals, primary 只覆盖谷物，薯类、豆类覆盖差异未消除（crop.grain.tubers-pulses）。",
+      "长汀 2003 官方农产品产量表只有肉类，无蛋类、奶类、禽类产量；grazing.eggs、grazing.milk、grazing.poultry 已列入 missing，不用其他年份或全国均值补。",
+      "油料原重没有匹配的 FAOSTAT 世界单产：Oilcrops, Oil Equivalent 是油当量（flag E），不能除以油料原重；oil gha=null 并入 missing。",
+      "FAO 单产逐项透出 item、unit、flag；A=官方统计、E=估计，flag 原样列示，不当作可信度。"
+    ]
   },
   "archive": {
     "verifiedFiles": 250,
@@ -48,11 +137,32 @@
       2005
     ],
     "missing": [
-      "food-consumption-and-trade",
+      "crop.oil",
+      "crop.grain.tubers-pulses",
+      "crop.vegetables-and-other-products",
+      "grazing.eggs",
+      "grazing.milk",
+      "grazing.poultry",
       "forest",
       "built",
       "carbon",
+      "food-consumption-and-trade",
       "same-classification-land-original"
+    ],
+    "notes": [
+      "长汀“粮食产量”按中国统计口径含谷物、薯类、豆类；FAOSTAT Cereals, primary 只覆盖谷物，薯类、豆类覆盖差异未消除（crop.grain.tubers-pulses）。",
+      "长汀 2003 官方农产品产量表只有肉类，无蛋类、奶类、禽类产量；grazing.eggs、grazing.milk、grazing.poultry 已列入 missing，不用其他年份或全国均值补。",
+      "油料原重没有匹配的 FAOSTAT 世界单产：Oilcrops, Oil Equivalent 是油当量（flag E），不能除以油料原重；oil gha=null 并入 missing。",
+      "FAO 单产逐项透出 item、unit、flag；A=官方统计、E=估计，flag 原样列示，不当作可信度。"
+    ],
+    "coveredCropItems": [
+      "grain",
+      "sugar",
+      "tea",
+      "fruit"
+    ],
+    "availableGrazingItems": [
+      "meat"
     ]
   },
   "years": [
@@ -61,7 +171,7 @@
       "population": 482400,
       "populationType": "年末总人口数",
       "byLand": {
-        "crop": 0.36714,
+        "crop": 0.31203,
         "grazing": 0.349981,
         "fishing": 0.14841,
         "forest": null,
@@ -69,15 +179,240 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.296639,
-        "oil": 0.05511,
-        "sugar": 0.000283,
-        "tea": 0.000686,
-        "fruit": 0.014422
+        "grain": {
+          "production_t": 185669,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 67819.3374,
+          "gha_per_capita": 0.296639,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 3824,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 64.598523,
+          "gha_per_capita": 0.000283,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 757,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 156.819688,
+          "gha_per_capita": 0.000686,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 30995,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 3297.305348,
+          "gha_per_capita": 0.014422,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 5317,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 0.865532,
+      "knownSubtotal": 0.810422,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.31203,
+          "grazing": 0.349981,
+          "fishing": 0.14841,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.810422,
+        "crop_items": {
+          "grain": {
+            "production_t": 185669,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 67819.3374,
+            "gha_per_capita": 0.296639,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 3824,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 64.598523,
+            "gha_per_capita": 0.000283,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 757,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 156.819688,
+            "gha_per_capita": 0.000686,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 30995,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 3297.305348,
+            "gha_per_capita": 0.014422,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 5317,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": null,
       "paper": null,
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "17-6  各地市县年末总人口数",
@@ -90,6 +425,12 @@
           "locator": "HTML长汀县行",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz00/nj2000/1720.htm",
           "sha256": "7a1690a64fcf378546988ed7c59925cc5bb8df792db8a0c597e5a5b9e049628c"
+        },
+        "oil_production": {
+          "table": "17-20  各地市县主要农产品产量",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz00/nj2000/1720.htm",
+          "sha256": "7a1690a64fcf378546988ed7c59925cc5bb8df792db8a0c597e5a5b9e049628c"
         }
       }
     },
@@ -98,7 +439,7 @@
       "population": 488319,
       "populationType": "年末总人口数",
       "byLand": {
-        "crop": 0.326882,
+        "crop": 0.262088,
         "grazing": 0.342807,
         "fishing": 0.162602,
         "forest": null,
@@ -106,14 +447,246 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.249605,
-        "oil": 0.064794,
-        "sugar": 0.000364,
-        "tea": 0.000744,
-        "fruit": 0.011375
+        "grain": {
+          "production_t": 158146.6,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 57766.227125,
+          "gha_per_capita": 0.249605,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 4990,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 84.295667,
+          "gha_per_capita": 0.000364,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 831,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 172.149486,
+          "gha_per_capita": 0.000744,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 24746,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 2632.525186,
+          "gha_per_capita": 0.011375,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 6328,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 0.83229,
+      "knownSubtotal": 0.767497,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.262088,
+          "grazing": 0.342807,
+          "fishing": 0.162602,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.767497,
+        "crop_items": {
+          "grain": {
+            "production_t": 158146.6,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 57766.227125,
+            "gha_per_capita": 0.249605,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 4990,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 84.295667,
+            "gha_per_capita": 0.000364,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 831,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 172.149486,
+            "gha_per_capita": 0.000744,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 24746,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 2632.525186,
+            "gha_per_capita": 0.011375,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 6328,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": {
+        "by_land": {
+          "crop": 0.411,
+          "grazing": 0.399,
+          "fishing": 0.126
+        },
+        "known_subtotal": 0.936,
+        "source": "马璇等（2007）第 7541 页表 3；论文消费口径，与生产代理独立，不可按同口径比较。"
+      },
       "paper": {
         "byLand": {
           "crop": 0.411,
@@ -123,12 +696,14 @@
         "knownSubtotal": 0.936,
         "publishedTotal": 1.085,
         "deltaByLand": {
-          "crop": -0.084118,
+          "crop": -0.148912,
           "grazing": -0.056193,
           "fishing": 0.036602
         },
-        "knownDelta": -0.10371
+        "knownDelta": -0.168503,
+        "comparison_status": "non-comparable"
       },
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "17-6  年末总人口数",
@@ -141,6 +716,12 @@
           "locator": "0836!行65",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz01/xls/1720.xls",
           "sha256": "1e8f4f3333bb17cc7b660dc4153158f45e0ae0dd1511fccb9b8de7e7f69f9b89"
+        },
+        "oil_production": {
+          "table": "17-20  主要农产品产量",
+          "locator": "0836!行65",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz01/xls/1720.xls",
+          "sha256": "1e8f4f3333bb17cc7b660dc4153158f45e0ae0dd1511fccb9b8de7e7f69f9b89"
         }
       }
     },
@@ -149,7 +730,7 @@
       "population": 490551,
       "populationType": "年末总人口数",
       "byLand": {
-        "crop": 0.324754,
+        "crop": 0.258512,
         "grazing": 0.347658,
         "fishing": 0.167349,
         "forest": null,
@@ -157,14 +738,246 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.242239,
-        "oil": 0.066242,
-        "sugar": 0.000377,
-        "tea": 0.000822,
-        "fruit": 0.015074
+        "grain": {
+          "production_t": 154181,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 56317.711948,
+          "gha_per_capita": 0.242239,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 5184,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 87.572893,
+          "gha_per_capita": 0.000377,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 923,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 191.208154,
+          "gha_per_capita": 0.000822,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 32943,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 3504.537186,
+          "gha_per_capita": 0.015074,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 6499,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 0.839761,
+      "knownSubtotal": 0.773519,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.258512,
+          "grazing": 0.347658,
+          "fishing": 0.167349,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.773519,
+        "crop_items": {
+          "grain": {
+            "production_t": 154181,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 56317.711948,
+            "gha_per_capita": 0.242239,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 5184,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 87.572893,
+            "gha_per_capita": 0.000377,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 923,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 191.208154,
+            "gha_per_capita": 0.000822,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 32943,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 3504.537186,
+            "gha_per_capita": 0.015074,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 6499,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": {
+        "by_land": {
+          "crop": 0.397,
+          "grazing": 0.545,
+          "fishing": 0.131
+        },
+        "known_subtotal": 1.073,
+        "source": "马璇等（2007）第 7541 页表 3；论文消费口径，与生产代理独立，不可按同口径比较。"
+      },
       "paper": {
         "byLand": {
           "crop": 0.397,
@@ -174,12 +987,14 @@
         "knownSubtotal": 1.073,
         "publishedTotal": 1.246,
         "deltaByLand": {
-          "crop": -0.072246,
+          "crop": -0.138488,
           "grazing": -0.197342,
           "fishing": 0.036349
         },
-        "knownDelta": -0.233239
+        "knownDelta": -0.299481,
+        "comparison_status": "non-comparable"
       },
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "17-6  年末总人口数(2001年)",
@@ -192,6 +1007,12 @@
           "locator": "1720!行65",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz02/xls/1720.xls",
           "sha256": "905c6f346f1f8c7dc2296c437c08bd4169a36330ad76cf574e94abe57b33bd32"
+        },
+        "oil_production": {
+          "table": "17-20  主要农产品产量(2001年)",
+          "locator": "1720!行65",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz02/xls/1720.xls",
+          "sha256": "905c6f346f1f8c7dc2296c437c08bd4169a36330ad76cf574e94abe57b33bd32"
         }
       }
     },
@@ -200,7 +1021,7 @@
       "population": 491976,
       "populationType": "年末户籍统计人口数",
       "byLand": {
-        "crop": 0.313962,
+        "crop": 0.251256,
         "grazing": 0.380052,
         "fishing": 0.180209,
         "forest": null,
@@ -208,14 +1029,246 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.233567,
-        "oil": 0.062706,
-        "sugar": 0.000472,
-        "tea": 0.00087,
-        "fruit": 0.016347
+        "grain": {
+          "production_t": 149093.8,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 54459.509808,
+          "gha_per_capita": 0.233567,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 6515,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 110.057368,
+          "gha_per_capita": 0.000472,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 979,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 202.809082,
+          "gha_per_capita": 0.00087,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 35828,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 3811.448814,
+          "gha_per_capita": 0.016347,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 6170,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 0.874224,
+      "knownSubtotal": 0.811517,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.251256,
+          "grazing": 0.380052,
+          "fishing": 0.180209,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.811517,
+        "crop_items": {
+          "grain": {
+            "production_t": 149093.8,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 54459.509808,
+            "gha_per_capita": 0.233567,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 6515,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 110.057368,
+            "gha_per_capita": 0.000472,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 979,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 202.809082,
+            "gha_per_capita": 0.00087,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 35828,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 3811.448814,
+            "gha_per_capita": 0.016347,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 6170,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": {
+        "by_land": {
+          "crop": 0.394,
+          "grazing": 0.514,
+          "fishing": 0.18
+        },
+        "known_subtotal": 1.088,
+        "source": "马璇等（2007）第 7541 页表 3；论文消费口径，与生产代理独立，不可按同口径比较。"
+      },
       "paper": {
         "byLand": {
           "crop": 0.394,
@@ -225,12 +1278,14 @@
         "knownSubtotal": 1.088,
         "publishedTotal": 1.256,
         "deltaByLand": {
-          "crop": -0.080038,
+          "crop": -0.142744,
           "grazing": -0.133948,
           "fishing": 0.000209
         },
-        "knownDelta": -0.213776
+        "knownDelta": -0.276483,
+        "comparison_status": "non-comparable"
       },
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "17-6  年末户籍统计人口数（2002年）",
@@ -243,6 +1298,12 @@
           "locator": "1720-1!行68",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz03/xls/1720.xls",
           "sha256": "6d25c16fad43efc7cb3b599a5021299fa2156d829094113a6cd2fde2910d36e6"
+        },
+        "oil_production": {
+          "table": "17-20  主要农产品产量(2002年)",
+          "locator": "1720-1!行68",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz03/xls/1720.xls",
+          "sha256": "6d25c16fad43efc7cb3b599a5021299fa2156d829094113a6cd2fde2910d36e6"
         }
       }
     },
@@ -251,7 +1312,7 @@
       "population": 492370,
       "populationType": "年末户籍统计人口数",
       "byLand": {
-        "crop": 0.313919,
+        "crop": 0.253457,
         "grazing": 0.417734,
         "fishing": 0.165235,
         "forest": null,
@@ -259,14 +1320,246 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.234603,
-        "oil": 0.060463,
-        "sugar": 0.000486,
-        "tea": 0.00092,
-        "fruit": 0.017448
+        "grain": {
+          "production_t": 149875,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 54744.858823,
+          "gha_per_capita": 0.234603,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 6707,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 113.300809,
+          "gha_per_capita": 0.000486,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 1036,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 214.617169,
+          "gha_per_capita": 0.00092,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 38273,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 4071.55243,
+          "gha_per_capita": 0.017448,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 5954,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 0.896889,
+      "knownSubtotal": 0.836427,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.253457,
+          "grazing": 0.417734,
+          "fishing": 0.165235,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.836427,
+        "crop_items": {
+          "grain": {
+            "production_t": 149875,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 54744.858823,
+            "gha_per_capita": 0.234603,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 6707,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 113.300809,
+            "gha_per_capita": 0.000486,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 1036,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 214.617169,
+            "gha_per_capita": 0.00092,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 38273,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 4071.55243,
+            "gha_per_capita": 0.017448,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 5954,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": {
+        "by_land": {
+          "crop": 0.403,
+          "grazing": 0.559,
+          "fishing": 0.17
+        },
+        "known_subtotal": 1.132,
+        "source": "马璇等（2007）第 7541 页表 3；论文消费口径，与生产代理独立，不可按同口径比较。"
+      },
       "paper": {
         "byLand": {
           "crop": 0.403,
@@ -276,12 +1569,14 @@
         "knownSubtotal": 1.132,
         "publishedTotal": 1.318,
         "deltaByLand": {
-          "crop": -0.089081,
+          "crop": -0.149543,
           "grazing": -0.141266,
           "fishing": -0.004765
         },
-        "knownDelta": -0.235111
+        "knownDelta": -0.295573,
+        "comparison_status": "non-comparable"
       },
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "17-6  年末户籍统计人口数（2003年）",
@@ -294,6 +1589,12 @@
           "locator": "1720!行68",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1720.xls",
           "sha256": "bc8eb7dc77f50ffccf1c1cd5f1e2e9e1291c29b5dbf04786f84ecdfb92a3b004"
+        },
+        "oil_production": {
+          "table": "17-20  主要农产品产量(2003年)",
+          "locator": "1720!行68",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1720.xls",
+          "sha256": "bc8eb7dc77f50ffccf1c1cd5f1e2e9e1291c29b5dbf04786f84ecdfb92a3b004"
         }
       }
     },
@@ -302,7 +1603,7 @@
       "population": 494129,
       "populationType": "年末户籍统计人口数",
       "byLand": {
-        "crop": 0.328703,
+        "crop": 0.267009,
         "grazing": 0.45153,
         "fishing": 0.191783,
         "forest": null,
@@ -310,14 +1611,246 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.247619,
-        "oil": 0.061694,
-        "sugar": 0.000502,
-        "tea": 0.000943,
-        "fruit": 0.017944
+        "grain": {
+          "production_t": 158755.06,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 57988.479381,
+          "gha_per_capita": 0.247619,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 6966,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 117.676075,
+          "gha_per_capita": 0.000502,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 1066,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 220.831952,
+          "gha_per_capita": 0.000943,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 39502,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 4202.29572,
+          "gha_per_capita": 0.017944,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 6097,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 0.972016,
+      "knownSubtotal": 0.910321,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.267009,
+          "grazing": 0.45153,
+          "fishing": 0.191783,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.910321,
+        "crop_items": {
+          "grain": {
+            "production_t": 158755.06,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 57988.479381,
+            "gha_per_capita": 0.247619,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 6966,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 117.676075,
+            "gha_per_capita": 0.000502,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 1066,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 220.831952,
+            "gha_per_capita": 0.000943,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 39502,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 4202.29572,
+            "gha_per_capita": 0.017944,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 6097,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": {
+        "by_land": {
+          "crop": 0.44,
+          "grazing": 0.614,
+          "fishing": 0.192
+        },
+        "known_subtotal": 1.246,
+        "source": "马璇等（2007）第 7541 页表 3；论文消费口径，与生产代理独立，不可按同口径比较。"
+      },
       "paper": {
         "byLand": {
           "crop": 0.44,
@@ -327,12 +1860,14 @@
         "knownSubtotal": 1.246,
         "publishedTotal": 1.419,
         "deltaByLand": {
-          "crop": -0.111297,
+          "crop": -0.172991,
           "grazing": -0.16247,
           "fishing": -0.000217
         },
-        "knownDelta": -0.273984
+        "knownDelta": -0.335679,
+        "comparison_status": "non-comparable"
       },
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "16-6  年末户籍统计人口数（2004年）",
@@ -345,6 +1880,12 @@
           "locator": "1620-1!行65",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz05/xls/1620.xls",
           "sha256": "bd238a5be4b0b2597bb5eac8f1d088580280db55ac0f9803edeccc48fadfddf7"
+        },
+        "oil_production": {
+          "table": "16-20  主要农产品产量(2004年)",
+          "locator": "1620-1!行65",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz05/xls/1620.xls",
+          "sha256": "bd238a5be4b0b2597bb5eac8f1d088580280db55ac0f9803edeccc48fadfddf7"
         }
       }
     },
@@ -353,7 +1894,7 @@
       "population": 493742,
       "populationType": "年末户籍统计人口数",
       "byLand": {
-        "crop": 0.341514,
+        "crop": 0.274616,
         "grazing": 0.486731,
         "fishing": 0.195942,
         "forest": null,
@@ -361,14 +1902,246 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.254222,
-        "oil": 0.066897,
-        "sugar": 0.000535,
-        "tea": 0.000976,
-        "fruit": 0.018883
+        "grain": {
+          "production_t": 162860.98,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 59488.24926,
+          "gha_per_capita": 0.254222,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 7415,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 125.260996,
+          "gha_per_capita": 0.000535,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 1102,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 228.289692,
+          "gha_per_capita": 0.000976,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 41536,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 4418.676397,
+          "gha_per_capita": 0.018883,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 6606,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 1.024186,
+      "knownSubtotal": 0.957289,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.274616,
+          "grazing": 0.486731,
+          "fishing": 0.195942,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.957289,
+        "crop_items": {
+          "grain": {
+            "production_t": 162860.98,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 59488.24926,
+            "gha_per_capita": 0.254222,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 7415,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 125.260996,
+            "gha_per_capita": 0.000535,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 1102,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 228.289692,
+            "gha_per_capita": 0.000976,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 41536,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 4418.676397,
+            "gha_per_capita": 0.018883,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 6606,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": {
+        "by_land": {
+          "crop": 0.459,
+          "grazing": 0.66,
+          "fishing": 0.19
+        },
+        "known_subtotal": 1.309,
+        "source": "马璇等（2007）第 7541 页表 3；论文消费口径，与生产代理独立，不可按同口径比较。"
+      },
       "paper": {
         "byLand": {
           "crop": 0.459,
@@ -378,12 +2151,14 @@
         "knownSubtotal": 1.309,
         "publishedTotal": 1.467,
         "deltaByLand": {
-          "crop": -0.117486,
+          "crop": -0.184384,
           "grazing": -0.173269,
           "fishing": 0.005942
         },
-        "knownDelta": -0.284814
+        "knownDelta": -0.351711,
+        "comparison_status": "non-comparable"
       },
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "17-6  年末户籍统计人口数（2005年）",
@@ -396,6 +2171,12 @@
           "locator": "1719-1!行67",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz06/xls/1719.xls",
           "sha256": "6c359ab26bd46a3038a7a0540cdb5ccc2c5c77ee92ff21be368d8c4462d03295"
+        },
+        "oil_production": {
+          "table": "17-19  主要农产品产量(2005年)",
+          "locator": "1719-1!行67",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz06/xls/1719.xls",
+          "sha256": "6c359ab26bd46a3038a7a0540cdb5ccc2c5c77ee92ff21be368d8c4462d03295"
         }
       }
     },
@@ -404,7 +2185,7 @@
       "population": 494799.99999999994,
       "populationType": "年末户籍统计人口数",
       "byLand": {
-        "crop": 0.339222,
+        "crop": 0.273701,
         "grazing": 0.515935,
         "fishing": 0.200304,
         "forest": null,
@@ -412,15 +2193,240 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.253557,
-        "oil": 0.065521,
-        "sugar": 0.000424,
-        "tea": 0.001045,
-        "fruit": 0.018674
+        "grain": {
+          "production_t": 162783,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 59459.765497,
+          "gha_per_capita": 0.253557,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 5889,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 99.482401,
+          "gha_per_capita": 0.000424,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 1183,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 245.069606,
+          "gha_per_capita": 0.001045,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 41164,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 4379.10235,
+          "gha_per_capita": 0.018674,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 6484,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 1.055461,
+      "knownSubtotal": 0.989939,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.273701,
+          "grazing": 0.515935,
+          "fishing": 0.200304,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.989939,
+        "crop_items": {
+          "grain": {
+            "production_t": 162783,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 59459.765497,
+            "gha_per_capita": 0.253557,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 5889,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 99.482401,
+            "gha_per_capita": 0.000424,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 1183,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 245.069606,
+            "gha_per_capita": 0.001045,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 41164,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 4379.10235,
+            "gha_per_capita": 0.018674,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 6484,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": null,
       "paper": null,
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "17-6　年末户籍统计人口数(2006年)",
@@ -433,6 +2439,12 @@
           "locator": "HTML长汀县行",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz07/html/1718.htm",
           "sha256": "90e2118191e3dd48f974f24cf1df314038c0ab557080b7fda159cfdec44f8aab"
+        },
+        "oil_production": {
+          "table": "17-18　主要农产品产量(2006年)",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz07/html/1718.htm",
+          "sha256": "90e2118191e3dd48f974f24cf1df314038c0ab557080b7fda159cfdec44f8aab"
         }
       }
     },
@@ -441,7 +2453,7 @@
       "population": 497400,
       "populationType": "年末户籍统计人口数",
       "byLand": {
-        "crop": 0.327661,
+        "crop": 0.287884,
         "grazing": 0.394903,
         "fishing": 0.172785,
         "forest": null,
@@ -449,15 +2461,240 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.266407,
-        "oil": 0.039777,
-        "sugar": 0.00051,
-        "tea": 0.001046,
-        "fruit": 0.019922
+        "grain": {
+          "production_t": 171931,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 62801.256529,
+          "gha_per_capita": 0.266407,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 7114,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 120.176227,
+          "gha_per_capita": 0.00051,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 1190,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 246.519722,
+          "gha_per_capita": 0.001046,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 44146,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 4696.333018,
+          "gha_per_capita": 0.019922,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 3957,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 0.895349,
+      "knownSubtotal": 0.855572,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.287884,
+          "grazing": 0.394903,
+          "fishing": 0.172785,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.855572,
+        "crop_items": {
+          "grain": {
+            "production_t": 171931,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 62801.256529,
+            "gha_per_capita": 0.266407,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 7114,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 120.176227,
+            "gha_per_capita": 0.00051,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 1190,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 246.519722,
+            "gha_per_capita": 0.001046,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 44146,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 4696.333018,
+            "gha_per_capita": 0.019922,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 3957,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": null,
       "paper": null,
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "17-6  年末户籍统计人口数(2007年)",
@@ -470,6 +2707,12 @@
           "locator": "HTML长汀县行",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz08/html/1716.htm",
           "sha256": "bc8e84069048b096cd055dd44bcd206b3fa84dfc577537f40abf5ee7a9dfdf3b"
+        },
+        "oil_production": {
+          "table": "17-16  主要农产品产量(2007年)",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz08/html/1716.htm",
+          "sha256": "bc8e84069048b096cd055dd44bcd206b3fa84dfc577537f40abf5ee7a9dfdf3b"
         }
       }
     },
@@ -478,7 +2721,7 @@
       "population": 501200,
       "populationType": "年末户籍统计人口数",
       "byLand": {
-        "crop": 0.335745,
+        "crop": 0.292289,
         "grazing": 0.458954,
         "fishing": 0.199528,
         "forest": null,
@@ -486,15 +2729,240 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.272048,
-        "oil": 0.043456,
-        "sugar": 0.000579,
-        "tea": 0.001156,
-        "fruit": 0.018505
+        "grain": {
+          "production_t": 176913,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 64621.032253,
+          "gha_per_capita": 0.272048,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 8148,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 137.643505,
+          "gha_per_capita": 0.000579,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 1326,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 274.693404,
+          "gha_per_capita": 0.001156,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 41320,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 4395.697918,
+          "gha_per_capita": 0.018505,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 4356,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 0.994227,
+      "knownSubtotal": 0.950771,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.292289,
+          "grazing": 0.458954,
+          "fishing": 0.199528,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.950771,
+        "crop_items": {
+          "grain": {
+            "production_t": 176913,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 64621.032253,
+            "gha_per_capita": 0.272048,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 8148,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 137.643505,
+            "gha_per_capita": 0.000579,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 1326,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 274.693404,
+            "gha_per_capita": 0.001156,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 41320,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 4395.697918,
+            "gha_per_capita": 0.018505,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 4356,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": null,
       "paper": null,
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "20-3 年末户籍统计人口数（2008年）",
@@ -507,6 +2975,12 @@
           "locator": "HTML长汀县行",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz09/cn/html/2013.htm",
           "sha256": "ed94fb6727ca594fb0a956f15fe565cd6926ab8bd1a02a21833a18efda7e0075"
+        },
+        "oil_production": {
+          "table": "20-13 主要农产品产量（2008年）",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz09/cn/html/2013.htm",
+          "sha256": "ed94fb6727ca594fb0a956f15fe565cd6926ab8bd1a02a21833a18efda7e0075"
         }
       }
     },
@@ -515,7 +2989,7 @@
       "population": 503956,
       "populationType": "年末户籍统计人口数",
       "byLand": {
-        "crop": 0.330219,
+        "crop": 0.278826,
         "grazing": 0.436972,
         "fishing": 0.227343,
         "forest": null,
@@ -523,15 +2997,240 @@
         "carbon": null
       },
       "cropItems": {
-        "grain": 0.258653,
-        "oil": 0.051393,
-        "sugar": 0.000436,
-        "tea": 0.001171,
-        "fruit": 0.018566
+        "grain": {
+          "production_t": 169127,
+          "world_yield_kg_ha": 2737.7,
+          "hectares": 61777.03912,
+          "gha_per_capita": 0.258653,
+          "status": "available",
+          "fao_item": "Cereals, primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Cereals, primary",
+            "unit": "kg/ha",
+            "value": 2737.7,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "sugar": {
+          "production_t": 6169,
+          "world_yield_kg_ha": 59196.4,
+          "hectares": 104.212418,
+          "gha_per_capita": 0.000436,
+          "status": "available",
+          "fao_item": "Sugar cane",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Sugar cane",
+            "unit": "kg/ha",
+            "value": 59196.4,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "tea": {
+          "production_t": 1350,
+          "world_yield_kg_ha": 4827.2,
+          "hectares": 279.66523,
+          "gha_per_capita": 0.001171,
+          "status": "available",
+          "fao_item": "Tea leaves",
+          "fao_unit": "kg/ha",
+          "fao_flag": "E",
+          "fao": {
+            "item": "Tea leaves",
+            "unit": "kg/ha",
+            "value": 4827.2,
+            "flag": "E",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "fruit": {
+          "production_t": 41683,
+          "world_yield_kg_ha": 9400.1,
+          "hectares": 4434.314529,
+          "gha_per_capita": 0.018566,
+          "status": "available",
+          "fao_item": "Fruit Primary",
+          "fao_unit": "kg/ha",
+          "fao_flag": "A",
+          "fao": {
+            "item": "Fruit Primary",
+            "unit": "kg/ha",
+            "value": 9400.1,
+            "flag": "A",
+            "year": 1993,
+            "element": "Yield",
+            "area": "World"
+          }
+        },
+        "oil": {
+          "production_t": 5180,
+          "world_yield_kg_ha": null,
+          "hectares": null,
+          "gha_per_capita": null,
+          "status": "missing",
+          "fao_item": null,
+          "fao_unit": null,
+          "fao_flag": null,
+          "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+          "fao_candidate": {
+            "item": "Oilcrops, Oil Equivalent",
+            "unit": "kg/ha",
+            "value": 422,
+            "flag": "E",
+            "usable": false
+          }
+        }
       },
-      "knownSubtotal": 0.994534,
+      "knownSubtotal": 0.943141,
       "ef_per_capita": null,
+      "missing": [
+        "crop.oil",
+        "crop.grain.tubers-pulses",
+        "crop.vegetables-and-other-products",
+        "grazing.eggs",
+        "grazing.milk",
+        "grazing.poultry",
+        "forest",
+        "built",
+        "carbon",
+        "food-consumption-and-trade",
+        "same-classification-land-original"
+      ],
+      "production_proxy": {
+        "status": "partial-production-proxy",
+        "by_land": {
+          "crop": 0.278826,
+          "grazing": 0.436972,
+          "fishing": 0.227343,
+          "forest": null,
+          "built": null,
+          "carbon": null
+        },
+        "known_subtotal": 0.943141,
+        "crop_items": {
+          "grain": {
+            "production_t": 169127,
+            "world_yield_kg_ha": 2737.7,
+            "hectares": 61777.03912,
+            "gha_per_capita": 0.258653,
+            "status": "available",
+            "fao_item": "Cereals, primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Cereals, primary",
+              "unit": "kg/ha",
+              "value": 2737.7,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "sugar": {
+            "production_t": 6169,
+            "world_yield_kg_ha": 59196.4,
+            "hectares": 104.212418,
+            "gha_per_capita": 0.000436,
+            "status": "available",
+            "fao_item": "Sugar cane",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Sugar cane",
+              "unit": "kg/ha",
+              "value": 59196.4,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "tea": {
+            "production_t": 1350,
+            "world_yield_kg_ha": 4827.2,
+            "hectares": 279.66523,
+            "gha_per_capita": 0.001171,
+            "status": "available",
+            "fao_item": "Tea leaves",
+            "fao_unit": "kg/ha",
+            "fao_flag": "E",
+            "fao": {
+              "item": "Tea leaves",
+              "unit": "kg/ha",
+              "value": 4827.2,
+              "flag": "E",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "fruit": {
+            "production_t": 41683,
+            "world_yield_kg_ha": 9400.1,
+            "hectares": 4434.314529,
+            "gha_per_capita": 0.018566,
+            "status": "available",
+            "fao_item": "Fruit Primary",
+            "fao_unit": "kg/ha",
+            "fao_flag": "A",
+            "fao": {
+              "item": "Fruit Primary",
+              "unit": "kg/ha",
+              "value": 9400.1,
+              "flag": "A",
+              "year": 1993,
+              "element": "Yield",
+              "area": "World"
+            }
+          },
+          "oil": {
+            "production_t": 5180,
+            "world_yield_kg_ha": null,
+            "hectares": null,
+            "gha_per_capita": null,
+            "status": "missing",
+            "fao_item": null,
+            "fao_unit": null,
+            "fao_flag": null,
+            "missing_reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量，不能除以原重。",
+            "fao_candidate": {
+              "item": "Oilcrops, Oil Equivalent",
+              "unit": "kg/ha",
+              "value": 422,
+              "flag": "E",
+              "usable": false
+            }
+          }
+        },
+        "missing": [
+          "crop.oil",
+          "crop.grain.tubers-pulses",
+          "crop.vegetables-and-other-products",
+          "grazing.eggs",
+          "grazing.milk",
+          "grazing.poultry",
+          "forest",
+          "built",
+          "carbon",
+          "food-consumption-and-trade",
+          "same-classification-land-original"
+        ]
+      },
+      "paper_consumption": null,
       "paper": null,
+      "comparison_status": "non-comparable",
       "sources": {
         "population": {
           "table": "20-3 年末户籍统计人口数（2009年）",
@@ -544,8 +3243,59 @@
           "locator": "HTML长汀县行",
           "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz10/cn/html/2013.htm",
           "sha256": "db69c8f6c1203b490ba416823758ddda7081c411c64947ee084f7fd21900da05"
+        },
+        "oil_production": {
+          "table": "20-13 主要农产品产量（2009年）",
+          "locator": "HTML长汀县行",
+          "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz10/cn/html/2013.htm",
+          "sha256": "db69c8f6c1203b490ba416823758ddda7081c411c64947ee084f7fd21900da05"
         }
       }
     }
-  ]
+  ],
+  "fao_yield_check": {
+    "status": "missing",
+    "matched": false,
+    "checked": {
+      "dataset": "faostat_qcl",
+      "area": "World",
+      "element": "Yield",
+      "year": 1993
+    },
+    "aggregate_candidates": [
+      {
+        "item": "Oilcrops, Oil Equivalent",
+        "unit": "kg/ha",
+        "value": 422,
+        "flag": "E",
+        "usable": false
+      },
+      {
+        "item": "Oilcrops, Cake Equivalent",
+        "unit": "kg/ha",
+        "value": 835.6,
+        "flag": "E",
+        "usable": false
+      }
+    ],
+    "individual_items": [
+      "Canary seed",
+      "Oil palm fruit",
+      "Castor oil seeds",
+      "Sunflower seed",
+      "Rape or colza seed",
+      "Jojoba seeds",
+      "Safflower seed",
+      "Sesame seed",
+      "Mustard seed",
+      "Poppy seed",
+      "Melonseed",
+      "Tallowtree seeds",
+      "Seed cotton, unginned",
+      "Linseed",
+      "Hempseed",
+      "Other oil seeds, n.e.c."
+    ],
+    "reason": "FAOSTAT QCL 无与长汀“油料产量”原重匹配的汇总单产：Oilcrops, Oil Equivalent 是油当量、Oilcrops, Cake Equivalent 是饼粕当量；另有 16 个油籽单品单产，但长汀无分品种产量，不能加权。"
+  }
 }

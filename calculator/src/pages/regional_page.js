@@ -15,13 +15,24 @@
     const publishRegional = (result, input) => { extensions.attach(result, input); publish('regional', result, input); };
 
   // ================= 区域 =================
-  const ROW_TPL = { product: 'grain', amount: null }, REGIONAL_DEF = { name: '', year: 2024, population: 100000, popType: '年末常住人口', bio: [{ product: 'grain', amount: null }, { product: 'vegetables', amount: null }, { product: 'meat', amount: null }], imports: [], exports: [], fuels: {}, electricity_kWh: null, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: null, areas: { crop: null, orchard: null, forest: null, grazing: null, fishing: null, built: null }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }, economic: { gdpValue_亿元: null, priceMode: 'current', baseYear: null, releaseStage: '', releaseId: '', publishedAt: '', sourceTitle: '', sourceUrl: '', sourceRegionName: '', sourceYear: null, sourceConfirmed: false } };
+  const ROW_TPL = { product: 'grain', amount: null };
+  const COMPONENT_FLOW_KEYS = ['electricityImports', 'electricityExports', 'fuelUpstreamCarbonImports', 'fuelUpstreamCarbonExports', 'embodiedCarbonImports', 'embodiedCarbonExports'], EEIO_FLOW_KEYS = ['eeioCarbonImports', 'eeioCarbonExports'], FLOW_KEYS = [...COMPONENT_FLOW_KEYS, ...EEIO_FLOW_KEYS];
+  const FLOW_DEFAULTS = Object.fromEntries(FLOW_KEYS.map((key) => [key, key.startsWith('electricity') ? { kWh: null, gridFactor: null, source: '', dataYear: null, url: '' } : { co2_t: null, source: '', dataYear: null, url: '' }]));
+  const REGIONAL_DEF = { ...FLOW_DEFAULTS, tradeCoverage: {}, carbonTradeMode: 'components', name: '', year: 2024, population: 100000, popType: '年末常住人口', bio: [{ product: 'grain', amount: null }, { product: 'vegetables', amount: null }, { product: 'meat', amount: null }], imports: [], exports: [], fuels: {}, electricity_kWh: null, gridFactor: 0.5306, boundary: 'terminal', builtUp_ha: null, areas: { crop: null, orchard: null, forest: null, grazing: null, fishing: null, built: null }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }, economic: { gdpValue_亿元: null, priceMode: 'current', baseYear: null, releaseStage: '', releaseId: '', publishedAt: '', sourceTitle: '', sourceUrl: '', sourceRegionName: '', sourceYear: null, sourceConfirmed: false } };
   const isHttpsUrl = EA.isHttpsUrl;
   let regional = (() => {
     const g = ST.mergeKnown(REGIONAL_DEF, saved.regional, { bio: ROW_TPL, imports: ROW_TPL, exports: ROW_TPL }), d = REGIONAL_DEF, pIds = new Set(P.PRODUCTS.map((x) => x.id)), fIds = new Set(P.FUELS.map((f) => f.id));
     for (const k of ['bio', 'imports', 'exports']) g[k] = g[k].filter((r) => pIds.has(r.product) && (r.amount === null || r.amount >= 0));
     for (const k in g.fuels) if (!fIds.has(k) || g.fuels[k] < 0) delete g.fuels[k];
     g.boundary = oneOf(g.boundary, ['primary', 'terminal'], d.boundary); g.opts.eqfSet = validOpt(g.opts.eqfSet, EQF_OPTS, d.opts.eqfSet); g.opts.yfSet = validOpt(g.opts.yfSet, YF_OPTS, d.opts.yfSet); g.opts.yieldSet = validOpt(g.opts.yieldSet, YIELD_OPTS, d.opts.yieldSet); g.opts.oceanMode = oneOf(g.opts.oceanMode, ['account', 'anthro'], d.opts.oceanMode);
+    g.carbonTradeMode = oneOf(g.carbonTradeMode, ['components', 'eeio'], d.carbonTradeMode);
+    for (const key of Object.keys(g.tradeCoverage)) if (g.tradeCoverage[key] !== true && g.tradeCoverage[key] !== 'not-applicable') delete g.tradeCoverage[key];
+    for (const key of FLOW_KEYS) {
+      const raw = g[key];
+      for (const field of ['kWh', 'gridFactor', 'co2_t']) if (Object.hasOwn(raw, field) && raw[field] !== null && (!(raw[field] >= 0) || typeof raw[field] !== 'number')) raw[field] = null;
+      if (!Number.isInteger(raw.dataYear)) raw.dataYear = null;
+      raw.source = String(raw.source || '').trim(); raw.url = String(raw.url || '').trim();
+    }
     if (!(g.population > 0)) g.population = d.population;
     const e = g.economic;
     e.priceMode = oneOf(e.priceMode, ['current', 'constant'], d.economic.priceMode); e.releaseStage = oneOf(e.releaseStage, ['', 'initial', 'revised', 'final'], '');
@@ -35,10 +46,10 @@
     return g;
   })(), rErrors = {}, rLast = null, rCityValid = null, regionalScaleControl = null, regionalPeriodControl = null, observed;
   const PRESETS = [
-    ['载入三明 2020 转录数据', () => { const d = K.SANMING, f = { ...d.energy, otherkerosene: d.energy.kerosene }; delete f.kerosene; return { ...clone(REGIONAL_DEF), name: '三明市', year: 2020, population: d.population.census2020, popType: '年末常住人口（七普）', bio: d.bio.map((b) => ({ ...b })), fuels: f, electricity_kWh: d.electricity_kWh, gridFactor: P.value('elec.co2.福建'), boundary: 'primary', builtUp_ha: d.land.built, areas: { crop: d.land.crop, orchard: d.land.orchard, forest: d.land.forest, grazing: d.land.grazing, fishing: d.land.waterDerived, built: d.land.built }, opts: { eqfSet: 'legacy-1999', yfSet: 'italy-1999', yieldSet: 'legacy-1990s', oceanMode: 'account' } }; }],
+    ['载入三明 2020 转录数据', () => { const d = K.SANMING, f = { ...d.energy, otherkerosene: d.energy.kerosene }; delete f.kerosene; return { ...clone(REGIONAL_DEF), name: '三明市', year: 2020, population: 2490000, popType: '2020 年末常住人口（三明统计年鉴 2024 表 3-2）', bio: d.bio.map((b) => ({ ...b })), fuels: f, electricity_kWh: null, gridFactor: P.value('elec.co2.福建'), boundary: 'primary', builtUp_ha: d.land.built, areas: { crop: d.land.crop, orchard: d.land.orchard, forest: d.land.forest, grazing: d.land.grazing, fishing: d.land.waterDerived, built: d.land.built }, opts: { eqfSet: 'legacy-1999', yfSet: 'sanming-2020-paper', yieldSet: 'legacy-1990s', oceanMode: 'account' } }; }],
     ['载入三明 2023 土地底表', () => { const d = K.SANMING2023; return { ...clone(REGIONAL_DEF), name: '三明市', year: 2023, population: d.population, popType: '2023 年末常住人口（同年统计公报）', bio: [], builtUp_ha: d.areas.built, areas: { crop: d.areas.crop, orchard: d.areas.orchard, forest: d.areas.forest, grazing: d.areas.grazing, fishing: d.areas.fishing, built: d.areas.built } }; }],
-    ['载入福建 2010 重建输入（估算）', () => ({ ...clone(REGIONAL_DEF), name: '福建省', year: 2010, population: 36930000, popType: '2010 年末常住人口', bio: [{ product: 'grain', amount: 13465147975 }, { product: 'timber', amount: 12936496 }, { product: 'meat', amount: 5383499438 }, { product: 'fish', amount: 3627446547 }], fuels: { rawcoal: 31631900, washedcoal: 111000, othercoal: 8700, coke: 6845400, cokeovengas: 524000, othergas: 63000, petcoke: 142400, lpg: 850000, refinerygas: 677200, otheroil: 2037200, naturalgas: 1001000 }, electricity_kWh: 123309000000, gridFactor: P.value('elec.co2.福建'), boundary: 'terminal', builtUp_ha: 408470, areas: { crop: 2024941.25, orchard: 0, forest: 6256412.90, grazing: 1026.12, fishing: 107560.09, built: 415724.55 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'legacy-1990s', oceanMode: 'account' } })],
-    ['载入长汀 2003 重建输入（估算）', () => ({ ...clone(REGIONAL_DEF), name: '长汀县', year: 2003, population: 493000, popType: '2003 年末人口（论文表 2 推算）', bio: [{ product: 'grain', amount: 217670949 }, { product: 'timber', amount: 107840 }, { product: 'meat', amount: 66579233 }, { product: 'fish', amount: 6822103 }], electricity_kWh: 160456430, gridFactor: P.value('elec.co2.福建'), boundary: 'terminal', builtUp_ha: 446.96, areas: { crop: 28846.78, orchard: 0, forest: 254536.65, grazing: 99.69, fishing: 5143.85, built: 5536.71 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'legacy-1990s', oceanMode: 'account' } })],
+    ['载入福建 2010 重建输入（估算）', () => ({ ...clone(REGIONAL_DEF), name: '福建省', year: 2010, population: 36930000, popType: '2010 年末常住人口', bio: [{ product: 'grain', amount: 13465147975 }, { product: 'timber', amount: 12936496 }, { product: 'meat', amount: 5383499438 }, { product: 'fish', amount: 3627446547 }], fuels: { rawcoal: 31631900, washedcoal: 111000, othercoal: 8700, coke: 6845400, cokeovengas: 524000, othergas: 63000, petcoke: 142400, lpg: 850000, refinerygas: 677200, otheroil: 2037200, naturalgas: 1001000 }, electricity_kWh: 123309000000, gridFactor: P.value('elec.co2.福建'), boundary: 'terminal', builtUp_ha: 408470, areas: { crop: 2024941.25, orchard: null, forest: 6256412.90, grazing: 1026.12, fishing: 107560.09, built: 415724.55 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'legacy-1990s', oceanMode: 'account' } })],
+    ['载入长汀 2003 重建输入（估算）', () => ({ ...clone(REGIONAL_DEF), name: '长汀县', year: 2003, population: 492370, popType: '2003 年末户籍统计人口（福建统计年鉴 2004 表 17-6）', bio: [{ product: 'grain', amount: 217670949 }, { product: 'timber', amount: 107840 }, { product: 'meat', amount: 66579233 }, { product: 'fish', amount: 6822103 }], electricity_kWh: 160456430, gridFactor: P.value('elec.co2.福建'), boundary: 'terminal', builtUp_ha: 446.96, areas: { crop: 28846.78, orchard: null, forest: 254536.65, grazing: 99.69, fishing: 5143.85, built: 5536.71 }, opts: { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'legacy-1990s', oceanMode: 'account' } })],
     ['清空', () => ({ ...clone(REGIONAL_DEF), bio: [{ product: 'grain', amount: null }] })]
   ];
 
@@ -93,6 +104,30 @@
       };
       draw(); return box;
     }
+    function coverageEditor(key, label) {
+      const check = el('input', { type: 'checkbox' }); check.checked = g.tradeCoverage[key] === true;
+      check.addEventListener('change', () => { if (check.checked) g.tradeCoverage[key] = true; else delete g.tradeCoverage[key]; changed(); });
+      return el('label', { class: 'check' }, [check, el('span', { text: `${label}已完整覆盖；没有流量也已明确确认为 0` })]);
+    }
+    function carbonFlowEditor(key, label) {
+      const raw = g[key], electricity = key.startsWith('electricity'), valueKey = electricity ? 'kWh' : 'co2_t';
+      return el('fieldset', { class: 'stack-col', 'data-flow': key }, [el('legend', { text: label }),
+        U.numberField({ key: `${key}.${valueKey}`, label: electricity ? '电量（kWh）' : '隐含 CO₂（tCO₂）', value: raw[valueKey], optional: true, min: 0, debounceMs: 200, onChange: errSet(rErrors, `${key}.${valueKey}`, (res) => { if (res.ok) raw[valueKey] = res.value; changed(); }) }).node,
+        electricity ? U.numberField({ key: `${key}.gridFactor`, label: '来源侧电网因子（kgCO₂/kWh）', value: raw.gridFactor, optional: true, min: 0, debounceMs: 200, onChange: errSet(rErrors, `${key}.gridFactor`, (res) => { if (res.ok) raw.gridFactor = res.value; changed(); }) }).node : null,
+        U.textField({ label: '来源（活动量与因子）', value: raw.source, optional: true, onChange: (value) => { raw.source = value; changed(); } }).node,
+        U.numberField({ key: `${key}.dataYear`, label: '数据年', value: raw.dataYear, optional: true, integer: true, min: 1900, max: 2100, debounceMs: 200, onChange: errSet(rErrors, `${key}.dataYear`, (res) => { if (res.ok) raw.dataYear = res.value; changed(); }) }).node,
+        U.textField({ label: '来源 URL（可选）', value: raw.url, optional: true, onChange: (value) => { raw.url = value; changed(); } }).node,
+        coverageEditor(key, label)
+      ]);
+    }
+    const componentFlows = el('div', { class: 'stack-col' }, [['electricityImports', '电力调入'], ['electricityExports', '电力调出'], ['fuelUpstreamCarbonImports', '燃料上游隐含碳调入'], ['fuelUpstreamCarbonExports', '燃料上游隐含碳调出'], ['embodiedCarbonImports', '其他商品服务隐含碳调入'], ['embodiedCarbonExports', '其他商品服务隐含碳调出']].map(([key, label]) => carbonFlowEditor(key, label)));
+    const eeioFlows = el('div', { class: 'stack-col' }, [['eeioCarbonImports', 'EEIO 全覆盖隐含碳调入'], ['eeioCarbonExports', 'EEIO 全覆盖隐含碳调出']].map(([key, label]) => carbonFlowEditor(key, label)));
+    componentFlows.hidden = g.carbonTradeMode !== 'components'; eeioFlows.hidden = g.carbonTradeMode !== 'eeio';
+    const carbonTradeSection = U.section({ id: 'carbon-trade', title: '完整消费 · 能源与隐含碳贸易', sub: '仅一次能源属地账户可直接生成完整消费；进口燃料当地燃烧不重复添加', icon: 'layers', open: FLOW_KEYS.some((key) => (key.startsWith('electricity') ? g[key].kWh !== null : g[key].co2_t !== null) || g[key].source) || Object.keys(g.tradeCoverage).length > 0 }, [
+      U.notice('info', null, '每侧均需来源、数据年和完整覆盖确认；无流量请填 0。燃料上游只计非燃烧阶段，其他商品服务不得与燃料或电力重复。EEIO 全账户与分项输入互斥。'),
+      U.segmented({ field: '碳贸易账户', value: g.carbonTradeMode, options: [['components', '分项贸易'], ['eeio', '全覆盖 EEIO']], onChange: (value) => { g.carbonTradeMode = value; componentFlows.hidden = value !== 'components'; eeioFlows.hidden = value !== 'eeio'; changed(); } }).node,
+      componentFlows, eeioFlows
+    ]);
     const fuelRows = P.FUELS.map((f) => { const inp = U.numberField({ label: f.name, value: g.fuels[f.id], optional: true, min: 0, debounceMs: 200, onChange: errSet(rErrors, 'fuel.' + f.id, (res) => { if (res.ok) { if (res.value === null) delete g.fuels[f.id]; else g.fuels[f.id] = res.value; } changed(); }) }); inp.node.querySelector('.field-label').classList.add('sr-only'); return [el('div', null, [el('span', { class: 'cell-title', text: f.name }), el('small', { class: 'cell-sub', text: '单位：' + f.unit })]), inp.node, el('small', { class: 'cell-sub', text: `${f.ncvEntry.value === null ? '低位发热量未查到' : fmt(f.ncvEntry.value, 3) + ' GJ/' + f.unit} · ${fmt(f.ccEntry.value, 1)} tC/TJ · 氧化率 ${fmt(f.oxEntry.value, 2)}` })]; });
     const econ = g.economic, econKey = (k) => 'economic.' + k;
     const savedEconomic = saved.regional && saved.regional.economic;
@@ -140,7 +175,8 @@
       ]),
       U.section({ id: 'guide', title: '六类录入指引', sub: '需求六类、供给五类分别在哪里填', icon: 'layers' }, [sixClassGuide()]),
       U.section({ id: 'bio', title: '生物资源产量（需求 · 生产）', sub: '每行标出产品地类；数量留空的行列为缺项，确无产量填 0，不需要的行请删除', icon: 'leaf', open: true }, [rowList(g.bio, 'bio', '添加一行')]),
-      U.section({ id: 'trade', title: '调入 / 调出（需求 · 消费）', sub: '只调整生物资源；各行数量齐全后才给消费口径', icon: 'layers', open: g.imports.length > 0 || g.exports.length > 0 }, [el('h4', { class: 'subhead', text: '调入' }), rowList(g.imports, 'imports', '添加调入行'), el('h4', { class: 'subhead', text: '调出' }), rowList(g.exports, 'exports', '添加调出行')]),
+      U.section({ id: 'trade', title: '调入 / 调出（需求 · 生物资源）', sub: '只给生物贸易调整混合结果；完整消费还需下方能源与隐含碳覆盖', icon: 'layers', open: g.imports.length > 0 || g.exports.length > 0 }, [el('h4', { class: 'subhead', text: '调入' }), rowList(g.imports, 'imports', '添加调入行'), coverageEditor('bioImports', '生物资源调入'), el('h4', { class: 'subhead', text: '调出' }), rowList(g.exports, 'exports', '添加调出行'), coverageEditor('bioExports', '生物资源调出')]),
+      carbonTradeSection,
       U.section({ id: 'energy', title: '能源（需求 · 碳足迹）', sub: '口径、电力与分品种燃料；碳吸收地没有供给', icon: 'bolt', open: true }, [U.segmented({ field: '能源口径', value: g.boundary, options: [['primary', '一次能源口径'], ['terminal', '终端口径']], hint: '一次能源口径含发电用燃料，电力不再单计；终端口径只计终端化石燃料，电力按排放因子计。两者同时给会重复计算。', onChange: (v) => { g.boundary = v; changed(); } }).node, U.selectField({ label: '电网因子（kgCO₂/kWh）', options: GRID_OPTS, value: String(g.gridFactor), onChange: (v) => { g.gridFactor = parseFloat(v); changed(); } }).node, num(g, 'electricity_kWh', { label: '用电量', unit: 'kWh', hint: '终端口径必填；一次能源口径下会被忽略并提示' }), U.disclosure(`分品种燃料（${P.FUELS.length} 种，含未查到热值的品种）`, 'flame', [U.dataTable([{ label: '燃料' }, { label: '数量' }, { label: '热值 · 含碳量 · 氧化率' }], fuelRows, { class: 'fuel-table', label: '分品种燃料' })], Object.keys(g.fuels).length > 0)]),
       U.section({ id: 'land', title: '土地面积（供给五类，hm²）', sub: '无该地类填 0，未知留空。耕地和园地分开填写。', icon: 'globe', open: true }, [el('div', { class: 'row3' }, [num(g.areas, 'crop', { label: '耕地', prefix: 'area.' }), num(g.areas, 'orchard', { label: '园地（并入耕地）', prefix: 'area.' }), num(g.areas, 'forest', { label: '林地', prefix: 'area.' })]), el('div', { class: 'row3' }, [num(g.areas, 'grazing', { label: '草地', prefix: 'area.' }), num(g.areas, 'fishing', { label: '水域（渔场/内陆水域）', prefix: 'area.' }), num(g.areas, 'built', { label: '建设用地（承载力）', prefix: 'area.' })]), num(g, 'builtUp_ha', { label: '建设用地（需求侧压占面积）', hint: '缺省时列为缺项，不填零' })]),
       economicSection,
@@ -179,13 +215,15 @@
     const keys = res.ef_production.missing, classGap = keys.some((key) => key.startsWith('bio.')), blankRow = keys.some((key) => !!P.product(key)), trade = tradeGaps(res);
     if (keys.length) node.appendChild(U.notice('warn', '生产足迹仅为已知项小计', `缺少${keys.map(productionMissingLabel).join('、')}，暂不判断赤字或盈余，也不计算压力倍数和经济强度。${classGap ? '某类确无产量请添加该类产品行并填 0。' : ''}${blankRow ? '数量留空的行列为缺项：确无产量填 0，不需要的行请删除。' : ''}`));
     if (trade.length) node.appendChild(U.notice('warn', '消费口径暂不可用', `${trade.map(tradeGapLabel).join('、')}数量未填，暂不给消费口径足迹和消费口径强度；确无调入调出请填 0，不需要的行请删除。`));
+    if (!res.ef_consumption && res.ef_consumption_missing && res.ef_consumption_missing[0] !== 'trade.not-provided') node.appendChild(U.notice('warn', '完整消费账户未形成', `缺项或覆盖确认：${res.ef_consumption_missing.join('、')}。生物贸易调整混合结果不作完整消费，也不回退生产口径。`));
   }
   const regionalRows = (rows) => rows.map((row) => ({ ...row }));
   const cityOpts = (opts) => ({ ...opts, requireLandClasses: true });
   const regionalInput = (g) => ({ name: g.name, year: g.year, population: g.population, popType: g.popType,
     bio: regionalRows(g.bio), bioImports: regionalRows(g.imports), bioExports: regionalRows(g.exports),
     energy: { fuels: { ...g.fuels }, electricity_kWh: g.electricity_kWh, gridFactor: g.gridFactor, boundary: g.boundary },
-    builtUp_ha: g.builtUp_ha, areas: { ...g.areas }, economic: { ...g.economic } });
+    builtUp_ha: g.builtUp_ha, areas: { ...g.areas }, economic: { ...g.economic }, tradeCoverage: { ...g.tradeCoverage }, carbonTradeMode: g.carbonTradeMode,
+    ...Object.fromEntries(FLOW_KEYS.map((key) => [key, { ...g[key] }])) });
   const ECON_MISSING_LABELS = { 'economic.gdpValue_亿元': 'GDP 数值', 'economic.priceMode': '价格口径', 'economic.baseYear': '不变价基期', 'economic.releaseStage': '发布阶段', 'economic.releaseId': '发布版本号', 'economic.publishedAt': '发布日期', 'economic.sourceTitle': '来源标题', 'economic.sourceUrl': '来源 URL（HTTPS）', 'economic.sourceConfirmation': 'GDP 来源地区与数据年确认', 'economic.sourceRegionName': 'GDP 来源地区', 'economic.sourceYear': 'GDP 来源数据年', 'economic.sourceContext': 'GDP 来源与当前地区/年份不一致', economic: '经济账户', gdp: '可用 GDP（数值、价格口径、基期与来源上下文一致）', ef: '生态足迹总量', bc: '承载力总量（面积待补时不计算差额强度）', ef_production: '生产口径足迹', ef_consumption: '消费口径足迹（未提供调入调出）', yearMismatch: 'GDP 年份与足迹年份不一致', regionMismatch: 'GDP 地域与足迹地域不一致', regionId: '区域标识', year: '核算年份', efBasis: '足迹口径' };
   const ECON_STAGES = { initial: '初步核算', revised: '修订', final: '最终核实' };
   const econMissingLabels = (keys) => [...new Set(keys.map((key) => ECON_MISSING_LABELS[key] || key))];
@@ -460,7 +498,7 @@
     attachComparison(result, input);
     result.presentation = { period }; rLast = { res: result, sens: scale === 'city' ? evaluation : null, input, error: null }; publishRegional(result, input);
   }
-  const SIDE_LABELS = { production: '生产', bioImports: '调入', bioExports: '调出', supply: '供给' };
+  const SIDE_LABELS = { production: '生产', bioImports: '调入', bioExports: '调出', electricityImports: '电力调入', electricityExports: '电力调出', fuelUpstreamCarbonImports: '燃料上游调入', fuelUpstreamCarbonExports: '燃料上游调出', embodiedCarbonImports: '隐含碳调入', embodiedCarbonExports: '隐含碳调出', eeioCarbonImports: 'EEIO 调入', eeioCarbonExports: 'EEIO 调出', supply: '供给' };
   const periodTools = (period) => ({ value: (x) => EF.core.scale.valueForPeriod(x, period), digits: period === 'day' ? 8 : 4, unit: period === 'day' ? 'gha/人·日' : 'gha/人·年', flow: period === 'day' ? 'gha/日' : 'gha/年' });
   const totalText = (value) => !U.isNum(value) ? '—' : Math.abs(value) >= 1000 ? Math.round(value).toLocaleString('zh-CN') : fmt(value, 2);
   const deficitNote = (value, res) => value === null || value === undefined ? (res.bc.missing.length ? '面积待补' : '需求待补') : value > 0 ? '生态赤字' : value < 0 ? '盈余' : '平衡';
@@ -469,34 +507,36 @@
     return el('dl', { class: 'econ-meta scope-meta', 'data-scope': 'city' }, [
       ['核算年份', res.year ? res.year + ' 年' : '未填'],
       ['人口分母', `${res.population.toLocaleString('zh-CN')} 人（${popType}）；城市人均 = 全市总量 ÷ 人口，只换算一次`],
-      ['核算范围', (res.ef_consumption ? '生产口径；消费口径只调整生物资源调入调出' : '生产口径') + (energy ? `；能源按${energy === 'primary' ? '一次能源' : '终端'}口径` : '')],
+      ['核算范围', (res.ef_consumption ? '属地生产与完整消费账户分列' : res.ef_production.scope === 'terminal-demand-mixed' ? (res.trade_adjusted ? '终端能源需求与生物贸易调整混合口径' : '终端能源需求混合口径') : res.trade_adjusted ? '属地生产；另有生物贸易调整混合结果（非完整消费）' : '生产口径') + (energy ? `；能源按${energy === 'primary' ? '一次能源' : '终端'}口径` : '')],
       ['12% 扣除', '承载力扣 12% 与不扣分列，赤字两种都报'],
       ['展示周期', period === 'day' ? '年平均日（年值 ÷ 365）' : '年度']
     ].flatMap(([term, text]) => [el('dt', { text: term }), el('dd', { text })]));
   }
   function cityMainCard(res, input, period, scale) {
-    const { value, digits, unit, flow } = periodTools(period), ef = res.ef_production, efc = res.ef_consumption, bc = res.bc, def = res.deficit_per_capita_deducted, partial = ef.missing.length > 0;
-    const bcNote = bc.missing.length ? '面积待补' : null;
+    const { value, digits, unit, flow } = periodTools(period), ef = res.ef_production, efc = res.ef_consumption, mixed = res.trade_adjusted, bc = res.bc, def = res.deficit_per_capita_deducted, partial = ef.missing.length > 0;
+    const bcNote = bc.missing.length ? '面积待补' : null, productionLabel = ef.scope === 'terminal-demand-mixed' ? '终端能源需求' : '生产口径';
     const rows = [
-      ['生态足迹（生产口径）', ef.gha, ef.per_capita, partial ? '已知项小计，缺项见下方提示' : '六类需求合计'],
-      efc ? ['消费口径（只调整生物资源）', efc.gha, efc.per_capita, partial ? '已知项小计' : '能源与隐含碳未调整'] : null,
+      [partial ? `生态足迹（${productionLabel}已知项小计）` : `生态足迹（${productionLabel}）`, partial ? ef.known_gha : ef.gha, partial ? ef.known_per_capita : ef.per_capita, partial ? '完整总量暂停，缺项见下方提示' : '六类需求合计'],
+      efc ? ['生态足迹（完整消费）', efc.gha, efc.per_capita, '生产 + 各类调入 − 调出'] : null,
+      mixed ? [mixed.missing.length ? '生物贸易调整已知项（非完整合计）' : '生物贸易调整后合计（混合口径）', mixed.missing.length ? mixed.known_gha : mixed.gha, mixed.missing.length ? mixed.known_per_capita : mixed.per_capita, mixed.missing.length ? '负地类或缺项，完整混合合计暂停' : '仅调整生物资源；不是完整消费'] : null,
       ['承载力（不扣 12%）', bc.gha, bc.per_capita, bcNote || '五类供给；碳吸收地不适用'],
       ['承载力（扣 12%）', bc.gha_deducted, bc.per_capita_deducted, bcNote || '扣除 12% 生物多样性保护'],
       ['赤字/盈余（扣 12%）', res.deficit_gha_deducted, res.deficit_per_capita_deducted, deficitNote(res.deficit_per_capita_deducted, res)],
-      ['赤字/盈余（不扣 12%）', res.deficit_gha, res.deficit_per_capita, deficitNote(res.deficit_per_capita, res)]
+      ['赤字/盈余（不扣 12%）', res.deficit_gha, res.deficit_per_capita, deficitNote(res.deficit_per_capita, res)],
+      efc ? ['消费口径赤字/盈余（扣 12%）', res.consumption_deficit_gha_deducted, res.consumption_deficit_per_capita_deducted, '仅完整消费账户'] : null
     ].filter(Boolean).map(([label, total, perCapita, note]) => ({ cells: [label, totalText(value(total)), fmt(value(perCapita), digits), note] }));
     const title = scale === 'person' ? `城市人均${res.name ? '：' + res.name : ''}${res.year ? `（${res.year} 年）` : ''}` : `区域结果${res.name ? '：' + res.name : ''}${res.year ? `（${res.year} 年）` : ''}`;
     return U.card({ title, sub: '全市总量与城市人均同屏；人口只换算一次', icon: 'map', class: 'city-main-card' }, [
       U.kpiGrid([
-        { k: partial ? '全市生产足迹（已知项小计）' : '全市生产足迹', v: totalText(value(ef.gha)), u: flow },
-        { k: partial ? '城市人均生产足迹（已知项小计）' : '城市人均生产足迹', v: fmt(value(ef.per_capita), period === 'day' ? 8 : 3), u: unit },
+        { k: partial ? `全市${productionLabel}（已知项小计）` : `全市${productionLabel}`, v: totalText(value(partial ? ef.known_gha : ef.gha)), u: flow },
+        { k: partial ? `城市人均${productionLabel}（已知项小计）` : `城市人均${productionLabel}`, v: fmt(value(partial ? ef.known_per_capita : ef.per_capita), period === 'day' ? 8 : 3), u: unit },
         { k: '人均赤字（扣 12%）', v: fmt(value(def), period === 'day' ? 8 : 3), u: def === null ? deficitNote(def, res) : unit + ' · ' + deficitNote(def, res), tone: def === null ? '' : def > 0 ? 'bad' : 'ok' },
-        { k: partial ? '碳吸收地占已知小计' : '碳吸收地占足迹', v: pct(res.carbon_share), u: partial ? '分母为已知项小计' : '碳 vs 非碳', tone: 'blue' }
+        { k: partial ? '碳吸收地占比（缺项暂停）' : '碳吸收地占足迹', v: pct(res.carbon_share), u: partial ? '完整生产分项缺失' : '碳 vs 非碳', tone: 'blue' }
       ]),
       U.dataTable([{ label: '指标' }, { label: `全市总量（${flow}）`, num: true }, { label: `城市人均（${unit}）`, num: true }, { label: '说明' }], rows, { class: 'scale-table', label: '全市总量与城市人均' }),
       scopeMeta(res, input, period),
       scale === 'person' ? U.notice('info', '城市人均边界', res.scale_note) : null,
-      efc ? null : el('p', { class: 'compare-note', text: tradeGaps(res).length ? '调入调出有未填数量的行，暂不给消费口径。' : '未提供调入调出数据，仅给生产口径。' }),
+      efc ? null : el('p', { class: 'compare-note', text: res.ef_consumption_missing && res.ef_consumption_missing[0] !== 'trade.not-provided' ? '完整消费缺项或覆盖确认未完成；混合结果不冒充完整消费。' : '未提供贸易数据，仅给生产口径。' }),
       el('p', { class: 'compare-note', text: (period === 'day' ? '年平均日（年值 ÷ 365）' : '年度') + '只改变展示单位，不改变年度结果。' })
     ]);
   }
@@ -520,7 +560,7 @@
       ['压力倍数 EF/BC', missingPerson ? '未填写' : fmt(person.pressure_ratio, 2), `${fmt(city.pressure_ratio, 2)}（扣 12%：${fmt(city.pressure_ratio_deducted, 2)}）`, fmt(country.pressure_ratio, 2)]
     ];
     const scope = [
-      ['核算口径', '消费口径研究估计', '生产口径', '消费口径'],
+      ['核算口径', '消费口径研究估计', city.basis === 'terminal-demand-mixed' ? '终端能源需求混合口径' : '生产口径', '消费口径'],
       ['年份', person.year_note, city.year ? city.year + ' 年' : '未填', country.year + ' 年'],
       ['人口分母', person.denominator, city.denominator, country.denominator],
       ['核算范围', person.boundary, city.boundary, country.boundary],
@@ -553,8 +593,8 @@
   function sixClassCard(res, period) {
     const six = res.six_classes;
     if (!six) return el('span', { hidden: true });
-    const { value, flow } = periodTools(period), totals = six.totals, trade = !!totals.consumption;
-    const head = [{ label: '地类' }, { label: '生产需求', num: true }, ...(trade ? [{ label: '消费需求', num: true }] : []), { label: '供给', num: true }, { label: '缺项' }, { label: '系数来源（数据年）' }];
+    const { value, flow } = periodTools(period), totals = six.totals, trade = !!totals.consumption, completeConsumption = !!(totals.consumption && totals.consumption.completeConsumption), demandLabel = completeConsumption ? '完整消费需求' : '贸易调整混合结果（非完整消费）', productionLabel = totals.production.scope === 'terminal-demand-mixed' ? '终端需求' : '生产需求';
+    const head = [{ label: '地类' }, { label: productionLabel, num: true }, ...(trade ? [{ label: demandLabel, num: true }] : []), { label: '供给', num: true }, { label: '缺项' }, { label: '系数来源（数据年）' }];
     const rows = six.rows.map((row) => [C.LAND_DISPLAY_NAMES[row.land], sixClassCell(row.production, value), ...(trade ? [sixClassCell(row.consumption, value)] : []), row.supply_applicable ? sixClassCell(row.supply, value) : '不适用',
       row.missing.length ? row.missing.map((item) => `${SIDE_LABELS[item.side]}：${item.question}`).join('；') : '无',
       row.sources.map((item) => item.label + (item.years.length ? `（${item.years.join('、')}）` : '')).join('；') || '—']);
@@ -565,7 +605,7 @@
     return U.card({ title: `六类需求与五类供给（全市总量 ${flow}）`, sub: '需求六类、供给五类分列；逐类列缺项与系数来源', icon: 'layers', class: 'six-class-card' }, [
       gaps.length ? U.notice('warn', '六类需求有缺项', `${gaps.join('、')}只有已知小计或待补，暂不计算完整压力、赤字和经济强度。某类确无产出请录入 0。`) : null,
       U.dataTable(head, rows, { class: 'six-class-table', label: '六类需求与五类供给' }),
-      el('p', { class: 'compare-note', text: '碳足迹只有需求，没有碳吸收地供给；林地承载力只计一次。' + (trade ? '消费需求 = 生产 + 调入 − 调出，只调整生物资源，能源与隐含碳未调整。' : '未提供调入调出时只给生产需求。') }),
+      el('p', { class: 'compare-note', text: '碳足迹只有需求，没有碳吸收地供给；林地承载力只计一次。' + (trade ? completeConsumption ? '完整消费需求 = 生产 + 各类调入 − 调出。' : '当前列只调整生物资源，属于混合口径，不是完整消费。' : '未提供调入调出时只给生产需求。') }),
       U.disclosure(`逐项换算与来源（${six.records.length} 项）`, 'book', [U.dataTable([{ label: '地类' }, { label: '口径' }, { label: '项目' }, { label: '年度量' }, { label: flow, num: true }, { label: '系数（数据年；来源）' }], detail, { class: 'six-class-detail', label: '逐项换算与来源' })])
     ]);
   }

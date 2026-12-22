@@ -85,7 +85,7 @@ test('跨尺度读取个人快照可按已解析选项 JSON 往返复算', () =>
     const snapshot = JSON.parse(JSON.stringify({ input, result }));
     const options = snapshot.result.options;
     assert.equal(options.eqfSet, overrides.eqfSet ?? 'nfa-2026-derived');
-    assert.equal(options.yieldSet, overrides.yieldSet ?? 'fao-2024');
+    assert.equal(options.yieldSet, overrides.yieldSet ?? 'personal-mixed-2024-legacy');
     assert.equal(options.oceanMode, overrides.oceanMode ?? 'account');
     assert.equal(options.gridFactor, overrides.gridFactor ?? P.ELECTRICITY.national.value);
     assert.equal(options.scalableShare, input.scalableShare ?? P.SERVICE.scalableShare.value);
@@ -208,8 +208,8 @@ function city() {
     bioImports: [{ product: 'fish', amount: 20 }], bioExports: [{ product: 'fish', amount: 10 }] };
 }
 test('区域生产六类、消费调入调出和供给五类可分别反算，覆盖零、缺失和手动参数', () => {
-  const input = city(), opts = { yieldOverrides: { grain: 3000 }, eqfScale: 1.02 };
-  const result = regionalContributions(input, opts), { production, consumption, supply } = result;
+  const input = city(), opts = { yieldOverrides: { grain: 3000, timber: 1.99, milk: 502, fish: 29 }, eqfScale: 1.02 };
+  const result = regionalContributions(input, opts), { production, supply } = result, consumption = result.trade_adjusted;
   assert.deepEqual(JSON.parse(JSON.stringify(result)), result);
   conserved(production); conserved(consumption); conserved(supply);
   near(production.total_gha, Regional.regionalFootprint(input, opts)._raw.efTotal);
@@ -225,10 +225,10 @@ test('区域生产六类、消费调入调出和供给五类可分别反算，�
   assert.equal(partial.production.by_land.carbon.total_gha, null);
   assert.ok(partial.production.by_land.carbon.known_gha > 0);
   assert.equal(partial.supply.total_gha, null);
-  assert.equal(partial.consumption.total_gha, null);
+  assert.equal(partial.consumption, null);
   input.bio.push({ product: 'fish', amount: 0 }); input.areas.built = 0; input.energy.electricity_kWh = 0;
-  conserved(regionalContributions(input).production);
-  assert.equal(regionalContributions(input).supply.by_land.built.total_gha, 0);
+  conserved(regionalContributions(input, opts).production);
+  assert.equal(regionalContributions(input, opts).supply.by_land.built.total_gha, 0);
 });
 
 test('详细清单全国参照、家庭人数默认值与本人实测覆盖分列', () => {

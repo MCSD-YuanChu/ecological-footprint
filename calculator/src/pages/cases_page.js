@@ -18,10 +18,18 @@
     ]);
   }
   function casePrimary2003(data) {
-    return U.card({ title: '长汀 2003 · 官方生产代理分项复算（非完整消费足迹）', icon: 'layers' }, [
-      U.notice('warn', '只列有官方活动量的分项', data.notes.join(' ')),
-      U.dataTable([{ label: '地类' }, { label: '官方生产代理复算', num: true }, { label: '论文表 3', num: true }, { label: '差值', num: true }], data.comparisons.map(row => [row.label, fmt(row.recalculated, 4), fmt(row.paper, 4), fmt(row.delta, 4)]), { label: '长汀 2003 官方生产代理与论文分项比较' }),
-      el('p', { text: `三类已知项小计 ${fmt(data.known_subtotal, 4)} gha/人；论文对应三类小计 ${fmt(data.paper_known_subtotal, 4)}，差 ${fmt(data.known_delta, 4)}。该小计不包含完整总 EF。` })
+    const proxy = data.production_proxy, paper = data.paper_consumption, lands = ['crop', 'grazing', 'fishing'];
+    return el('div', { class: 'stack-col' }, [
+      U.card({ title: '长汀 2003 · 官方生产量分项复算（生产口径）', icon: 'layers' }, [
+        U.notice('warn', '生产量不是消费量', data.notes.join(' ')),
+        U.dataTable([{ label: '地类' }, { label: '生产侧已知值（gha/人）', num: true }], lands.map((land) => [C.LAND_NAMES[land], fmt(proxy.by_land[land], 4)]), { label: '长汀 2003 官方生产量分项复算' }),
+        el('p', { text: `生产侧三类已知项小计 ${fmt(proxy.known_subtotal, 4)} gha/人；油料等缺项不补零，不输出完整生产或消费总 EF。` }),
+        el('p', { class: 'mini', text: `缺项：${proxy.missing.join('、')}。${proxy.crop_items.oil.missing_reason}` })
+      ]),
+      U.card({ title: '论文表 3 · 消费口径刊载值（独立资料）', icon: 'document' }, [
+        U.dataTable([{ label: '地类' }, { label: '论文刊载（gha/人）', num: true }], lands.map((land) => [C.LAND_NAMES[land], fmt(paper.by_land[land], 4)]), { label: '长汀 2003 论文消费口径刊载值' }),
+        el('p', { text: `论文对应三类小计 ${fmt(paper.known_subtotal, 4)} gha/人。${paper.source} 两类账户不计算差值，也不据此判断论文误差。` })
+      ])
     ]);
   }
   const CASE_YEARS = { fujian2006_2010: K.FUJIAN.years, changting2000_2005: K.CHANGTING.years };

@@ -25,7 +25,7 @@ test('转型现金流：浮点累计不把恰好回本误判为未回本', () =>
 });
 
 const city = () => ({ name: '测试市', year: 2023, population: 200000, bio: [{ product: 'grain', amount: 1000 }], energy: { boundary: 'terminal', electricity_kWh: 5e8, gridFactor: 0.5306, fuels: { rawcoal: 1e5 } }, builtUp_ha: 3000, areas: { crop: 20000, orchard: 1000, forest: 50000, grazing: 500, fishing: 800, built: 3000 } });
-const cityOpts = { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', requireLandClasses: true };
+const cityOpts = { eqfSet: 'nfa-2026-derived', yfSet: 'china-2026-derived', yieldSet: 'fao-2024', yieldOverrides: { timber: 1.99, milk: 502, fish: 29 }, requireLandClasses: true };
 
 test('区域核算：严格缺地类在人均和地类总量中保持 null，显式零仍为 0', () => {
   const partial = Regional.regionalSensitivity(city(), cityOpts).base;
@@ -117,5 +117,5 @@ test('参数库：交通原文只升级五条直接系数，文献转引不得�
     assert.equal(entry.dataYear, 1993, id + ' 应记被引资料年份而非论文发表年 2009');
   }
   const counts = Object.fromEntries(['high', 'medium', 'low', 'missing'].map((level) => [level, Params.listByConfidence(level).length]));
-  assert.deepEqual(counts, { high: 160, medium: 53, low: 31, missing: 17 });
+  assert.deepEqual(counts, { high: 160, medium: 58, low: 31, missing: 17 });
 });

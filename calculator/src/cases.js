@@ -161,6 +161,15 @@
     population: 492370,
     production_t: { grain: 149875, oil: 5954, sugar: 6707, tea: 1036, fruit: 38273, meat: 46825, fish: 6741 },
     faoWorldYield1993_kg_ha: { grain: 2737.7, oil: 422, sugar: 59196.4, tea: 4827.2, fruit: 9400.1 },
+    faoYield1993: {
+      grain: { item: 'Cereals, primary', unit: 'kg/ha', value: 2737.7, flag: 'A' },
+      sugar: { item: 'Sugar cane', unit: 'kg/ha', value: 59196.4, flag: 'A' },
+      tea: { item: 'Tea leaves', unit: 'kg/ha', value: 4827.2, flag: 'E' },
+      fruit: { item: 'Fruit Primary', unit: 'kg/ha', value: 9400.1, flag: 'A' }
+    },
+    faoYield1993Rejected: {
+      oil: { item: 'Oilcrops, Oil Equivalent', unit: 'kg/ha', value: 422, flag: 'E', reason: '该字段是油料折油当量，不是油籽原重；不能拿 422 直接除长汀油料产量原重。' }
+    },
     paperYield_kg_ha: { meat: 107, fish: 29 }, eqf: { crop: 2.11, grazing: 0.47, fishing: 0.35 },
     sources: {
       population: 'https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1706.xls',
@@ -171,28 +180,68 @@
   function changtingPrimary2003() {
     const d = CHANGTING_PRIMARY_2003, cropItems = {};
     let crop = 0;
-    for (const item of ['grain', 'oil', 'sugar', 'tea', 'fruit']) {
-      const productionKg = d.production_t[item] * 1000, worldYield = d.faoWorldYield1993_kg_ha[item];
-      const hectares = productionKg / worldYield, ghaPerCapita = hectares / d.population * d.eqf.crop;
-      cropItems[item] = { production_t: d.production_t[item], world_yield_kg_ha: worldYield, hectares: r(hectares, 6), gha_per_capita: r(ghaPerCapita, 6) };
+    for (const item of ['grain', 'sugar', 'tea', 'fruit']) {
+      const productionKg = d.production_t[item] * 1000, info = d.faoYield1993[item];
+      const hectares = productionKg / info.value, ghaPerCapita = hectares / d.population * d.eqf.crop;
+      cropItems[item] = {
+        production_t: d.production_t[item], world_yield_kg_ha: info.value, hectares: r(hectares, 6), gha_per_capita: r(ghaPerCapita, 6),
+        status: 'available', fao_item: info.item, fao_unit: info.unit, fao_flag: info.flag,
+        fao: { item: info.item, unit: info.unit, flag: info.flag, value: info.value, year: 1993, element: 'Yield', area: 'World' }
+      };
       crop += ghaPerCapita;
     }
+    cropItems.oil = {
+      production_t: d.production_t.oil, world_yield_kg_ha: null, hectares: null, gha_per_capita: null, status: 'missing',
+      fao_item: null, fao_unit: null, fao_flag: null,
+      missing_reason: 'FAOSTAT QCL 没有与“油料产量”原重匹配的汇总单产；Oilcrops, Oil Equivalent 是油当量（unit kg/ha，flag E），不得直接除以油料原重。',
+      fao_candidate: { item: 'Oilcrops, Oil Equivalent', unit: 'kg/ha', flag: 'E', value: 422, year: 1993, element: 'Yield', area: 'World', usable: false }
+    };
     const grazing = d.production_t.meat * 1000 / d.paperYield_kg_ha.meat / d.population * d.eqf.grazing;
     const fishing = d.production_t.fish * 1000 / d.paperYield_kg_ha.fish / d.population * d.eqf.fishing;
-    const recalculated = { crop, grazing, fishing }, paper = { crop: 0.403, grazing: 0.559, fishing: 0.170 };
-    const comparisons = ['crop', 'grazing', 'fishing'].map(land => ({ land, label: C.LAND_NAMES[land], recalculated: r(recalculated[land], 6), paper: paper[land], delta: r(recalculated[land] - paper[land], 6) }));
-    const knownSubtotal = crop + grazing + fishing, paperKnownSubtotal = Object.values(paper).reduce((sum, value) => sum + value, 0);
+    const productionTotal = crop + grazing + fishing;
+    const missing = ['crop.oil', 'crop.grain.tubers-pulses', 'crop.vegetables-and-other-products', 'grazing.eggs', 'grazing.milk', 'grazing.poultry', 'forest', 'built', 'carbon', 'consumption-and-trade-adjustment'];
+    const production_proxy = {
+      status: 'partial-production-proxy',
+      by_land: { crop: r(crop, 6), grazing: r(grazing, 6), fishing: r(fishing, 6), forest: null, built: null, carbon: null },
+      known_subtotal: r(productionTotal, 6), crop_items: cropItems, missing,
+      source_details: {
+        population: { table: '17-6 年末户籍统计人口数（2003年）', locator: '1706!行70', url: d.sources.population },
+        production: { table: '17-20 主要农产品产量(2003年)', locator: '1720!行68', url: d.sources.production },
+        fao_yields_1993: d.faoYield1993,
+        fao_yield_rejected: d.faoYield1993Rejected,
+        fao_dataset: d.sources.yields,
+        coverage_notes: [
+          '长汀“粮食产量”按中国统计口径含谷物、薯类、豆类；FAOSTAT Cereals, primary 只覆盖谷物，薯类、豆类覆盖差异未消除（crop.grain.tubers-pulses）。',
+          '长汀 2003 官方农产品产量表只有肉类，无蛋类、奶类、禽类产量；grazing.eggs、grazing.milk、grazing.poultry 已列入 missing，不用其他年份或全国均值补。',
+          'FAO 单产逐项透出 item、unit、flag；A=官方统计、E=估计。flag 原样列示，不当作可信度。'
+        ]
+      }
+    };
+    const paper_consumption = {
+      by_land: { crop: 0.403, grazing: 0.559, fishing: 0.170 },
+      known_subtotal: 1.132,
+      source: '马璇等（2007）第 7541 页表 3；论文消费口径，与生产代理独立，不可按同口径比较。'
+    };
+    const comparisons = ['crop', 'grazing', 'fishing'].map(land => {
+      const recalculated = production_proxy.by_land[land], paper = paper_consumption.by_land[land];
+      return { land, label: C.LAND_NAMES[land], recalculated: r(recalculated, 6), paper, delta: r(recalculated - paper, 6), comparable: false, comparison_status: 'non-comparable' };
+    });
     return {
       status: 'partial-production-proxy', year: 2003, population: d.population, ef_per_capita: null,
-      crop_items: cropItems, comparisons, known_subtotal: r(knownSubtotal, 6),
-      paper_known_subtotal: r(paperKnownSubtotal, 6), known_delta: r(knownSubtotal - paperKnownSubtotal, 6),
-      coverage: { knownLands: ['crop', 'grazing', 'fishing'], missing: ['crop.vegetables-and-other-products', 'forest', 'built', 'carbon', 'consumption-and-trade-adjustment'] },
+      crop_items: cropItems, comparisons,
+      known_subtotal: r(productionTotal, 6), paper_known_subtotal: 1.132, known_delta: r(productionTotal - 1.132, 6),
+      comparison_status: 'non-comparable',
+      comparison_note: 'comparisons 为 production_proxy 与 paper_consumption 的数值差，仅作两套独立口径并列，非误差，不具同口径可比性。',
+      coverage: { knownLands: ['crop', 'grazing', 'fishing'], missing },
       sources: { ...d.sources },
       notes: [
-        '官方农产品产量不是消费量；本结果只作论文旧方法下的生产代理分项复算，不是完整消费足迹。',
-        '耕地五项使用 FAOSTAT 1993 年世界单产；肉类 107 kg/hm²、水产 29 kg/hm²及各地类 EQF 沿用论文旧口径。',
-        '蔬菜及其他耕地产品、林地、建设用地、能源碳项和贸易调整缺失，不用论文值回填，也不输出完整总 EF 或生态赤字。'
-      ]
+        '官方农产品产量不是消费量；production_proxy 只作论文旧方法下的生产代理分项复算，不是完整消费足迹。',
+        '耕地只计算有匹配 FAOSTAT 1993 年原重单产的 grain、sugar、tea、fruit；oil 缺原重单产，gha=null 并进入 missing，不用油当量 422 代替。',
+        '粮食产量含谷物、薯类、豆类，FAOSTAT Cereals, primary 仅覆盖谷物；薯类、豆类覆盖差异已披露（crop.grain.tubers-pulses）。',
+        '肉类 107 kg/hm²、水产 29 kg/hm² 及地类 EQF 2.11/0.47/0.35 沿用论文旧口径；蛋类、奶类、禽类无长汀 2003 官方产量，grazing.eggs/milk/poultry 已列 missing。',
+        'FAO item、unit、flag 已逐项进入结果；flag 原样透出，不改变一手来源定义。'
+      ],
+      production_proxy, paper_consumption
     };
   }
 

@@ -50,7 +50,7 @@ test('当日实物直接复用课堂、个人的同量换算，原始单位和�
 });
 
 test('两天活动各自计算，原年度问卷和年平均日保持不变，跨周期比较阻断', () => {
-  const annual = C.personalFootprint({}), first = observed({ 'transport.bus_pkm': 8 }), second = observed({ 'transport.bus_pkm': 16 }, '2024-03-01');
+  const annual = C.personalFootprint({ householdSize: 3, quick: { electricity: 1, goods: 1 } }), first = observed({ 'transport.bus_pkm': 8 }), second = observed({ 'transport.bus_pkm': 16 }, '2024-03-01');
   close(second.result.known_gha, 2 * first.result.known_gha);
   for (const period of ['year', 'day', 'observed']) assert.deepEqual(Scale.present(first.result, period), first.result);
   assert.throws(() => Scale.present(annual, 'observed'), /独立/);

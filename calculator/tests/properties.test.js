@@ -331,12 +331,13 @@ test('隐式不变量 [构造性反例]：证伪 6 条表面成立但实际不�
   assert.ok(C.personalFootprint(CR.toPersonalInput(gas5.input)).by_module.transport.co2_t < C.personalFootprint(CR.toPersonalInput(bus.input)).by_module.transport.co2_t, '燃油车 5 人同乘碳排低于柴油公交');
   assert.strictEqual(CR.actionList({ ...CR.DEFAULTS, commute: 'ev', occupants: 2, distanceKm: 3 }).find((a) => a.id === 'commute'), undefined);
 
-  // 反例 CE-4：区域消费足迹在出口大于“生产+进口”时可以为负（非负性不成立）
+  // 反例 CE-4：出口大于“生产+进口”时，负地类消费被识别为异常而不是有效结果
   const negCons = C.regionalFootprint({
     population: 1000, bio: [{ product: 'grain', amount: 1000 }],
     bioExports: [{ product: 'grain', amount: 5000 }], energy: {}, areas: {}, builtUp_ha: 0
   }, {});
-  assert.ok(negCons.ef_consumption.gha < 0, '净出口大于生产时消费足迹可为负');
+  assert.strictEqual(negCons.ef_consumption, null);
+  assert.ok(negCons.trade_adjusted.missing.includes('trade.negative.crop'));
 
   // 反例 CE-5：当自定义固碳率 S 超出 Mancini [0.36, 1.10] 区间时，K_low <= K <= K_high 不成立
   const kOut = C.carbonK({ S: 2.0 });

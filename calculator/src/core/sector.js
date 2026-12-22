@@ -92,6 +92,7 @@
     const error = valid ? checkEvidence(account, footprint, evidence) : 'account';
     const allocation = error ? { error } : allocate(footprint, evidence);
     const gdpValue = gdpIn10kCny(account);
+    const gdpMissing = valid && gdpValue === null;
     const sectors = rows.map(row => {
       const sectorId = row?.sectorId ?? null;
       const va = valid && row.status !== 'missing' && amount(row.valueAdded_亿元) ? row.valueAdded_亿元 * 10000 : null;
@@ -102,13 +103,14 @@
       if (va === null) missing.push('valueAdded_亿元');
       if (capacityUtilization === null) missing.push('capacity');
       if (allocation.error) missing.push('footprint');
-      return { sectorId, valueAddedShare: ratio(va, gdpValue), direct_gha, upstream_gha, footprint_gha,
+      if (gdpMissing) missing.push('gdp');
+      return { sectorId, valueAddedShare: gdpValue === null ? null : ratio(va, gdpValue), direct_gha, upstream_gha, footprint_gha,
         intensity_ghaPer10kCny: ratio(footprint_gha, va), productivity_10kCnyPerGha: va > 0 ? ratio(va, footprint_gha) : null,
         capacityUtilization, missing };
     });
     return { sectors, method: allocation.error ? null : evidence.method, source: allocation.error ? null : evidence.source,
       coverage: allocation.coverage ?? null, unallocated_gha: allocation.unallocated_gha ?? null,
-      byLand: allocation.byLand ?? null, missing: allocation.error ? [allocation.error] : [],
+      byLand: allocation.byLand ?? null, missing: [...(gdpMissing ? ['gdp'] : []), ...(allocation.error ? [allocation.error] : [])],
       conflicts: Array.isArray(evidence?.conflicts) ? evidence.conflicts.slice() : null,
       assumptions: evidence?.method === 'input-output' ? ['部门同质', '线性生产函数', '货币量与实物量等价换算'] : [] };
   }

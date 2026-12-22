@@ -10,10 +10,13 @@
     { title: 'FoDaFo：National Ecological Footprint and Biocapacity Accounts', url: 'https://fodafo.org/data/' }
   ];
   const nullLands = () => Object.fromEntries(L.LANDS.map((land) => [land, null]));
-  const complete = (value, lands) => value && lands.every((land) => L.isNum(value[land]));
+  const complete = (value, lands) => value && lands.every((land) => L.isNum(value[land]) && value[land] >= 0);
   function side(account, prefix, population, requiredLands = L.LANDS) {
     const components = account[prefix + '_components_percapita'], published = account[prefix + '_percapita'];
-    if (!complete(components, requiredLands)) return { missing: [prefix + '.components'], gha_by_land: nullLands(), percapita_by_land: nullLands(), gha: null, per_capita: null, total_gha: null, published_per_capita: L.isNum(published) ? published : null };
+    if (!complete(components, requiredLands)) {
+      const negative = components ? requiredLands.filter((land) => L.isNum(components[land]) && components[land] < 0).map((land) => `${prefix}.negative.${land}`) : [];
+      return { missing: [prefix + '.components', ...negative], gha_by_land: nullLands(), percapita_by_land: nullLands(), gha: null, per_capita: null, total_gha: null, published_per_capita: L.isNum(published) ? published : null };
+    }
     const total = L.sumLands(components);
     const totalByLand = Object.fromEntries(L.LANDS.map((land) => [land, L.isNum(components[land]) ? components[land] * population : null]));
     const perCapitaByLand = Object.fromEntries(L.LANDS.map((land) => [land, L.isNum(components[land]) ? components[land] : null]));

@@ -57,7 +57,7 @@ node tools/browser_check.cjs       # 需本地服务与 Chromium，见 README
 
 ## 参数与数据
 
-- 参数库版本在 `calculator/src/params.js` 的 `VERSION`；修改参数后同步更新 README、算法说明和 `tools/browser_check.cjs` 中的版本常量。
+- 应用版本只在 `calculator/src/version.js` 修改；`package.json` 同步，`src/params_registry.js` 的 `VERSION` 和旧导出字段只保留同值兼容别名。修改参数后同步 README、算法说明和参数计数，不再维护独立参数版本。
 - 2026 版账户基线来自 NEFBA 工作簿；更新时先改 `data/baselines_2026.json`，再运行 `node tools/build_accounts.js` 生成 `src/accounts_2026.js`，不要手改生成文件。
 - NEFBA 数据及其派生数据按 CC BY-SA 4.0 使用；保留署名和相同方式共享要求，具体见 [calculator/data/README.md](calculator/data/README.md)。
 - 不要在公开仓库中加入生态环境部原始 PDF 或整本提取文本、`*.tar.gz` 备份、原稿备份目录、`screenshots/before/`、`screenshots/browser-report*.json`。相关路径已写入 `.gitignore`。
@@ -73,7 +73,7 @@ node tools/browser_check.cjs       # 需本地服务与 Chromium，见 README
 
 ## 版本更新
 
-界面版本同时出现在 `calculator/package.json`、`calculator/src/app.js`、`calculator/tools/browser_check.cjs` 以及 README/算法说明中；参数版本同时出现在 `calculator/src/params.js`、`calculator/tools/browser_check.cjs` 以及 README/算法说明中。升级时一并修改，并运行测试。
+界面与参数不再使用两个版本号。升级时修改 `calculator/src/version.js` 和 `calculator/package.json`，确认页脚、打印、导出和浏览器检查都使用同一版本，并运行测试。
 
 ## 提交前检查
 

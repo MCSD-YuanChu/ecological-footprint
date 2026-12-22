@@ -16,11 +16,11 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 
 - **Calculator**: decoupled pure calculation services behind six pages: high-school classroom, personal, regional, case reproduction, parameter library, and method notes.
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
-- **Data and verification**: 261 parameters (including 17 explicitly marked missing), 212 unit, property, style & architecture contract tests (including 7 diagram contract tests), and 31 Chromium interaction paths.
+- **Data and verification**: 266 parameters (including 17 explicitly marked missing), 294 unit, property, style & architecture contract tests, and 31 Chromium interaction paths.
 
-Current versions: interface `2026.12.17.15`, parameters `2026.12.17.1`.
+Current application version: `1.0.0`. Interface, parameters, printing and exports share one version; NEFBA and other source editions remain independent.
 
-The simple and detailed editions keep separate Personal and Regional inputs. The simple Personal page adjusts five food groups, travel mode and electricity, with all unasked items explicitly estimated from urban references and account calibration. Simple Regional is fixed to an annual city view, separates city-wide baseline from adjustable personal activity, and reports deficit or surplus. The detailed edition retains the full PR #24 classroom, research inventory, cross-scale regional accounting, observed days, economic extensions, cases, parameters and method pages. Detailed missing values remain explicit; carbon biocapacity is not applicable rather than zero.
+The simple and detailed editions keep separate Personal and Regional inputs. The simple Personal page adjusts five food groups, travel mode and electricity, with all unasked items explicitly estimated from urban references and account calibration. Simple Regional separates local production, direct household consumption and verified energy evidence from the national whole-account fallback used when the local consumption account is incomplete; local subtotals are never added to that fallback. The detailed edition adds full-consumption trade accounting while retaining the full PR #24 classroom, research inventory, cross-scale regional accounting, observed days, economic extensions, cases, parameters and method pages. Detailed missing values remain explicit; carbon biocapacity is not applicable rather than zero.
 
 ## Pages
 
@@ -28,10 +28,10 @@ The simple and detailed editions keep separate Personal and Regional inputs. The
 |---|---|
 | Personal (high-school classroom) | Simple: five canteen sliders, travel and electricity, complete labeled estimates and a compact diagram. Detailed: the original nine foods, distance, defaults, activity/six-category views, actions, scenarios, diagram and sources. |
 | Personal | Quick questionnaire or detailed inventory; six-category footprint, Earths, overshoot day, pressure indicators, annual/average-day views, and carbon inventory |
-| Regional | Simple: annual city baseline plus population-scaled personal adjustments, deficit/surplus and three vertical bar charts. Detailed: person/city/China, production/consumption, six-category supply and demand, observed days, economic and independent extensions. |
+| Regional | Simple: local evidence and coverage gaps plus a national whole-account fallback and scenario balance. Detailed: person/city/China, production/mixed/full-consumption accounts, six-category supply and demand, observed days, economic and independent extensions. |
 | Case reproduction | Original data and step-by-step corrections for Sanming 2020, Fujian 2006–2010, and Changting 2000–2005 |
-| Parameter library | 261 parameters with value, unit, data year, source, link, confidence, and notes; searchable and filterable |
-| About | Method, parameter versions, carbon conversion, personal allocation, regional boundaries, scope, and sources |
+| Parameter library | 266 parameters with value, unit, data year, source, link, confidence, and notes; searchable and filterable |
+| About | Method, application version, carbon conversion, personal allocation, regional boundaries, scope, and sources |
 
 See the [calculator manual](calculator/README.md) for interaction details, calculation conventions, and known limitations (Chinese).
 

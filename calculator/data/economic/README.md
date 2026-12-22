@@ -25,6 +25,8 @@ node --test tests/economic_data.test.js
 
 统一使用 `revisionPolicy=latest-official-at-cutoff` 和 `dataCutoffAt=2026-12-16`。同一地区、年份、总量口径、价格口径和产业分类只选择整条最新官方记录；截止日包含当天，同日存在两个版本时停止，不按输入顺序选取。
 
+`dataCutoffAt` 只约束 canonical GDP 发布记录的 `publishedAt` 筛选（不晚于截止日，含当天），不约束 `sources.json` 的来源访问日期 `accessedAt`，也不代表这些资料的数据年截至该日。`sources.json` 中 NEFBA 2026 工作簿与派生基线的 `accessedAt=2026-12-18` 晚于该截止日，是实际访问日期；两者只作 NEFBA 对照与派生基线，不参与 canonical 发布记录选择，不得为对齐截止日而改写为更早日期。
+
 | 数据年 | canonical 发布 | GDP（亿元） | 三次产业（亿元） | 实际增速 |
 |---|---|---:|---|---|
 | 2018 | 2019-11-22 修订 | 919281 | 64745 / 364835 / 489701 | `null`：仅作序列基期 |

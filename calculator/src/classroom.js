@@ -115,7 +115,7 @@
   const landsOf = (k) => (FIELD_LANDS[k] || []).slice();
   const landHint = (k) => (FIELD_LANDS[k] ? '计入：' + FIELD_LANDS[k].map((land) => L.LAND_META[land].name).join('、') : '');
 
-  const CLASSROOM_OPTS = { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' };
+  const CLASSROOM_OPTS = { eqfSet: 'nfa-2026-derived', yieldSet: 'personal-mixed-2024-legacy', oceanMode: 'account' };
   const DEFAULT_MODEL = C.personalFootprint(toPersonalInput(DEFAULTS), CLASSROOM_OPTS);
   const WORLD_BC = DEFAULT_MODEL.world_biocapacity_per_capita, NAT_EFC = P.value('acct.china.2023.efc_percapita'), NAT_REF_PLANETS = r4(NAT_EFC / WORLD_BC);
   const EXTRA_PARAMS = P.snapshot([P.yieldOf('fao-2024', 'timber').entry.id, 'conversion.paper_timber', 'yf.china-2026-derived.built']);
@@ -258,7 +258,7 @@
     this.six = d.six;
     this.activity = { annualRoundTripKm: d.km, allocatedCarKm: s.commute === 'gasoline' || s.commute === 'ev' ? d.km / s.occupants : null, annualHouseholdKWh: s.monthlyKWh * 12, personalKWh: d.eP, annualGasM3: s.monthlyGasM3 * 12, longPkm: d.lP, homeNights: s.homeNights,
       paperKg: s.paperKg, timberM3: s.timberM3, builtLandM2: s.builtLandM2, landUsers: s.landUsers, personalLandM2: s.builtLandM2 !== null && s.landUsers !== null ? s.builtLandM2 / s.landUsers : null };
-    this.sources = sourceEntries(s); this.params = clone([...DEFAULT_MODEL.params.filter((p) => p.id !== 'service.scalable_share'), ...EXTRA_PARAMS]); this.warnings = classroomWarnings(s, d.lP, d.six); this.missing = DEFAULT_MODEL.missing.slice(); this.note = NOTE;
+    this.sources = sourceEntries(s); this.params = clone([...DEFAULT_MODEL.params.filter((p) => p.id !== 'service.scalable_share'), ...EXTRA_PARAMS]); this.warnings = classroomWarnings(s, d.lP, d.six); this.missing = DEFAULT_MODEL.missing.filter((item) => !item.startsWith('食物碳系数：')); this.note = NOTE;
   }
   ClassroomResult.prototype.toJSON = function () { return { kind: this.kind, input: this.input, direct_gha: this.direct_gha, accounted_gha: this.accounted_gha, other_gha: this.other_gha, total_gha: this.total_gha, comparable_gha: this.comparable_gha, coverage_note: this.coverage_note, planets: this.planets, world_biocapacity_per_capita: this.world_biocapacity_per_capita, national_reference: this.national_reference, unaccounted: this.unaccounted, modules: this.modules, largest: this.largest, six: this.six, activity: this.activity, sources: this.sources, params: this.params, warnings: this.warnings, missing: this.missing, note: this.note }; };
 

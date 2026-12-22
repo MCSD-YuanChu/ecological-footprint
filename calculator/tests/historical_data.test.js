@@ -47,7 +47,7 @@ test('长汀 2003 全国基准使用官方县级人口而非论文反推人口',
   const result = Simple.regional({ city: 'changting', year: 2003 });
   assert.equal(result.residents, 492370);
   assert.equal(result.population_reference.value, 492370);
-  assert.match(result.population_reference.source, /福建统计年鉴 2004 表 17-6 XLS/);
+  assert.match(result.population_reference.source, /福建统计年鉴2004 表17-6/);
   assert.equal(result.population_reference.url, 'https://tjj.fujian.gov.cn/tongjinianjian/dz04/xls/1706.xls');
   assert.equal(result.accounting.accountYear, 2003);
   assert.equal(result.bc.factor_year, 2003);

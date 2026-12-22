@@ -101,9 +101,10 @@ test('简略区域个人调整改变账户份额而不产生负值', () => {
 
 test('三明2023简略区域使用同年人口和官方水面推导并输出三组图表', () => {
   const result = Simple.regional({ year: 2023 });
-  assert.deepEqual(result.bc.estimatedAreas, ['fishing']);
+  assert.deepEqual(result.bc.estimatedAreas, ['fishing', 'built', 'waterUnallocated']);
   assert.ok(result.estimates.some((text) => text.includes('河流 23353.41 + 水库 13373.72 + 坑塘 3936.58')));
-  assert.ok(result.population_reference.source.includes('2023 年国民经济和社会发展统计公报'));
+  assert.ok(result.population_reference.source.includes('表3-5'));
+  assert.ok(result.local_account.population.note.includes('统计公报同值'));
   assert.equal(result.population_reference.value, 2429000);
   assert.ok(!result.estimates.some((text) => text.includes('2020年底表水域') || text.includes('2025年末常住人口')));
   assert.equal(result.charts.bio.length, 4);
@@ -140,7 +141,7 @@ test('简略区域城市年份先展示刊载人均足迹构成，无刊载分�
 test('简略区域隔离全国账户教学情景与论文原表，输入变化不改文献数据', () => {
   for (const option of Simple.CITY_OPTIONS) for (const year of option.years) {
     const scenario = Simple.regional({ city: option.id, year });
-    assert.equal(scenario.accounting.basis, 'national-account-scenario');
+    assert.equal(scenario.accounting.basis, 'national-account-fill-estimate');
     assert.equal(scenario.accounting.accountEdition, 'NEFBA-2026');
     assert.equal(scenario.accounting.accountYear, year);
     assert.equal(scenario.accounting.targetYear, year);
@@ -183,7 +184,7 @@ test('简略区域同年承载力只读同年综合系数和消费分项，缺�
     account.eqf_times_yf.forest = factor.forest * 1.5;
     const changedBc = Simple.regional({ city: 'fujian', year: 2010 });
     assert.equal(changedBc.ef.gha, base.ef.gha);
-    assert.ok(Math.abs(changedBc.bc.gha - base.bc.gha - base.bc.gha_by_land.forest * 0.5) < 0.01);
+    assert.ok(Math.abs(changedBc.bc.known_gha - base.bc.known_gha - base.bc.gha_by_land.forest * 0.5) < 0.01);
     account.eqf_times_yf.forest = null;
     assert.throws(() => Simple.regional({ city: 'fujian', year: 2010 }), /综合承载力系数不完整/);
 

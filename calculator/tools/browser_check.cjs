@@ -6,8 +6,8 @@ const nodePath = require('node:path');
 const OUT = process.env.EF_OUT || nodePath.join(__dirname, '..', 'screenshots');
 const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
-const PARAMS_VERSION = '2026.12.17.1';
 const APP_VERSION = require('../package.json').version;
+const PARAMS_VERSION = APP_VERSION;
 const SimpleCore = require('../src/core/simple.js');
 const ClassroomCore = require('../src/classroom.js');
 const DEVTOOLS = process.env.EF_DEVTOOLS || `http://127.0.0.1:${process.env.EF_DEBUG_PORT || 9222}`;
@@ -128,9 +128,9 @@ async function main() {
 
     // 1. 外壳：简版三栏导航、详细版七页、标签键盘与 hash 路由
     const navInfo = () => evaluate(`({ tabs: [...document.querySelectorAll('[role=tab]')].filter((t) => !t.hidden).map((t) => t.textContent.trim()), selected: document.querySelector('[role=tab][aria-selected=true]').id, hash: location.hash, edition: document.documentElement.dataset.edition, chosen: document.querySelector('[data-role=edition] [aria-checked=true]').textContent.trim() })`);
-    const nav = await evaluate(`({ panels: document.querySelectorAll('[role=tabpanel]').length, appVersion: document.getElementById('app-version').textContent, paramsVersion: document.getElementById('version2').textContent, footer: document.querySelector('.app-footer').innerText, toolbar: document.getElementById('toolbar').innerText, toolbarButtons: document.querySelectorAll('#toolbar button').length, theme: !!document.getElementById('btn-theme'), fontScale: [...document.querySelectorAll('[data-role=font-scale] select option')].map((o) => o.textContent.trim()).join() === '50%,75%,100%,150%,200%' && !document.querySelector('[data-role=font-scale] input, [data-role=font-scale] button'), removed: ['btn-projection', 'btn-export', 'btn-print', 'data-menu', 'btn-clear-data'].filter((id) => document.getElementById(id)) })`);
+    const nav = await evaluate(`({ panels: document.querySelectorAll('[role=tabpanel]').length, appVersion: document.getElementById('app-version').textContent, paramsVersion: document.getElementById('app-version').textContent, versionUnified: !document.getElementById('version2'), footer: document.querySelector('.app-footer').innerText, toolbar: document.getElementById('toolbar').innerText, toolbarButtons: document.querySelectorAll('#toolbar button').length, theme: !!document.getElementById('btn-theme'), fontScale: [...document.querySelectorAll('[data-role=font-scale] select option')].map((o) => o.textContent.trim()).join() === '50%,75%,100%,150%,200%' && !document.querySelector('[data-role=font-scale] input, [data-role=font-scale] button'), removed: ['btn-projection', 'btn-export', 'btn-print', 'data-menu', 'btn-clear-data'].filter((id) => document.getElementById(id)) })`);
     assert.ok(nav.footer.includes('作者：bin-bash-dev') && nav.footer.includes('github.com/bin-bash-dev/ecological-footprint'));
-    assert.strictEqual(nav.panels, 7); assert.strictEqual(nav.appVersion, APP_VERSION); assert.strictEqual(nav.paramsVersion, PARAMS_VERSION);
+    assert.strictEqual(nav.panels, 7); assert.strictEqual(nav.appVersion, APP_VERSION); assert.strictEqual(nav.paramsVersion, PARAMS_VERSION); assert.ok(nav.versionUnified);
     assert.ok(['字号', '150%', '跟随系统', '详细版', '简略版'].every((s) => nav.toolbar.includes(s)), '顶栏有字号、主题与版本切换：' + nav.toolbar);
     assert.strictEqual(nav.toolbarButtons, 3); assert.ok(nav.theme && nav.fontScale); assert.deepStrictEqual(nav.removed, []);
     const simpleNav = await navInfo();
@@ -279,7 +279,7 @@ async function main() {
     assert.deepStrictEqual(sr0.charts, ['footprint-composition', 'supply-demand', 'energy', 'deficit-pie']); assert.strictEqual(sr0.kind, 'simple-regional');
     assert.ok(sr0.text.includes('三明 2020 · 论文原表人均生态足迹构成（约 2.534 gha/人·年）') && sr0.text.indexOf('人均生态足迹构成') < sr0.text.indexOf('居民生活调整'), '城市年份下方应先展示人均生态足迹构成，再进入居民生活调整');
     assert.ok(['六类土地供需对照（EF vs BC · 教学情景）', '能源足迹 · 全市分项构成（教学情景）', '生态赤字来源占比（教学情景）', '城市基础转型（政策情景）', '不可直接相减', '不是当地当年实测或历史重建', '生态足迹 EF 构成（不是承载力）', '城市基础 EF', '个人可调 EF'].every((s) => sr0.text.includes(s)));
-    assert.ok(sr0.text.includes('不随核算人数或个人、政策参数变化') && /总 EF = 人均 EF 3\.378 gha\/人·年 × 核算人数 2,486,450 人 = 840\.0 万 gha\/年/.test(sr0.text), '论文图须标人均且不随人数变化，结果卡须展示总 EF 与人均 EF、人数的关系');
+    assert.ok(sr0.text.includes('不随核算人数或个人、政策参数变化') && /总 EF = 人均 EF 3\.378 gha\/人·年 × 核算人数 2,490,000 人 = 841\.2 万 gha\/年/.test(sr0.text), '论文图须标人均且不随人数变化，结果卡须展示总 EF 与人均 EF、人数的关系');
     await evaluate(`(() => { const s = document.querySelector('#tab-regional [data-edition-view=simple] [data-field=year] select'); s.value = '2023'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`); await sleep(500);
     assert.strictEqual(await evaluate(`EF.app.results().regional.result.year`), 2023);
     assert.strictEqual(await evaluate(`(() => { const s = document.querySelector('#tab-regional [data-edition-view=simple] [data-role=simple-footprint-composition]'); return !s.querySelector('[data-chart]') && s.innerText.includes('暂无文献刊载的分项人均足迹'); })()`), true, '三明 2023 无刊载分项时显示缺项，不补值');
@@ -292,7 +292,7 @@ async function main() {
     await evaluate(`document.querySelector('[data-role=simple-regional-reset]').click(); true`); await sleep(200); assert.strictEqual(await evaluate(`EF.app.results().regional.result.year`), 2020);
     await evaluate(`(() => { const s = document.querySelector('#tab-regional [data-edition-view=simple] [data-field=city] select'); s.value = 'changting'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`); await sleep(400);
     const srBasis = await evaluate(`(() => { const v = document.querySelector('#tab-regional [data-edition-view=simple]'), r = EF.app.results().regional.result, p = EF.core.simple.publishedFootprint('changting', 2003); window.__publishedBefore = JSON.stringify(p); window.__scenarioBefore = r.ef.per_capita; return { year: r.year, ef: r.ef.per_capita, paper: p.total, basis: r.accounting.basis, paperBasis: p.accounting.basis, summaryBasis: v.querySelector('.srg-summary [data-accounting-basis]').dataset.accountingBasis, chartBasis: v.querySelector('[data-role=simple-footprint-composition]').dataset.accountingBasis, text: v.innerText }; })()`);
-    assert.deepStrictEqual([srBasis.year, srBasis.ef, srBasis.paper, srBasis.basis, srBasis.paperBasis, srBasis.summaryBasis, srBasis.chartBasis], [2003, 1.9223, 1.318, 'national-account-scenario', 'published-paper-table', 'national-account-scenario', 'published-paper-table']);
+    assert.deepStrictEqual([srBasis.year, srBasis.ef, srBasis.paper, srBasis.basis, srBasis.paperBasis, srBasis.summaryBasis, srBasis.chartBasis], [2003, 1.9223, 1.318, 'national-account-fill-estimate', 'published-paper-table', 'national-account-fill-estimate', 'published-paper-table']);
     assert.ok(srBasis.text.includes('长汀 2003 · 论文原表人均生态足迹构成（约 1.318 gha/人·年）') && srBasis.text.includes('不随核算人数或个人、政策参数变化') && srBasis.text.includes('不可直接相减') && srBasis.text.includes('BC 使用所选地区土地底表与中国 2003 年账户综合系数'));
     assert.match(srBasis.text, /总 EF = 人均 EF 1\.922 gha\/人·年 × 核算人数 492,370 人 = 94\.6 万 gha\/年/);
     await evaluate(`(() => { const v = document.querySelector('#tab-regional [data-edition-view=simple]'); const b = [...v.querySelectorAll('button')].find((x) => x.textContent.trim() === '个人 + 城市综合转型'); b.click(); return true; })()`); await sleep(400);
@@ -361,7 +361,7 @@ async function main() {
       for (const phrase of ['0.219 gha/人', '以一片林地为例', '把规模和效率分开看', '跟踪指标：']) {
         assert.strictEqual(view.text.includes(phrase), detailed, phrase);
       }
-      assert.doesNotMatch(view.text, /四象限定位：|反推|箭头不代表当地实测轨迹|水土流失减少了|两组图的统计对象|教学模拟参考基准|作教学分界|论文实测基准/);
+      assert.doesNotMatch(view.text, /四象限定位：|反推(?:为|成)?实测|箭头不代表当地实测轨迹|水土流失减少了|两组图的统计对象|教学模拟参考基准|作教学分界|论文实测基准/);
     }
     assert.ok(ec0.highlightFull);
     const comparison = await evaluate(`(() => {
@@ -560,6 +560,7 @@ async function main() {
       assert.strictEqual(sugar[0], set);
       assert.strictEqual(sugar[1], sugar[2]);
     }
+    await evaluate(`__efTest.set('世界单产集', 'personal-mixed-2024-legacy', '#personal-form'); true`); await sleep(200);
     pass('个人 JSON 导出与打印', { exported: pExport, printed });
 
     // 10a. 个人完整六类、年平均日和压力快照
@@ -625,7 +626,7 @@ async function main() {
     await evaluate(`__efTest.click('载入三明 2020 转录数据'); true`); await sleep(500);
     let rText = await evaluate(`__efTest.text('#regional-result')`);
     assert.ok(rText.includes('三明市') && rText.includes('2020 年'));
-    assert.ok(rText.includes('未提供调入调出数据'));
+    assert.ok(rText.includes('未提供贸易数据'));
     assert.ok(rText.includes('敏感性分析'));
     assert.ok(rText.includes('原煤、洗精煤、焦炭同时列入'));
     await evaluate(`__efTest.click('撤销', '.toast:last-of-type'); true`); await sleep(400);
@@ -636,15 +637,33 @@ async function main() {
     await evaluate(`document.querySelector('#regional-form [data-section=trade]').open = true; __efTest.click('添加调入行'); true`); await sleep(200);
     const blankTrade = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data: { result: r } }) => ({ consumption: r.ef_consumption, missing: r.coverage.missing.filter((k) => k.startsWith('bioImports.')), econ: r.economic.consumption.missing, six: r.six_classes.records.filter((row) => row.side === 'bioImports').map((row) => row.status), text: __efTest.text('#regional-result') }))`);
     assert.deepStrictEqual([blankTrade.consumption, blankTrade.missing, blankTrade.six], [null, ['bioImports.grain'], ['missing']], '数量留空的调入行应进入缺项并暂停消费口径');
-    assert.ok(blankTrade.econ.includes('ef') && blankTrade.text.includes('消费口径暂不可用') && blankTrade.text.includes('调入粮食（原粮）数量未填') && blankTrade.text.includes('调入调出有未填数量的行') && blankTrade.text.includes('消费口径足迹缺项，暂不可用'), '留空调入行应阻断消费口径强度并给出提示');
+    assert.ok(blankTrade.econ.includes('ef') && blankTrade.text.includes('消费口径暂不可用') && blankTrade.text.includes('调入粮食（原粮）数量未填') && blankTrade.text.includes('完整消费账户未形成'), '留空调入行应阻断消费口径强度并给出提示');
     await evaluate(`__efTest.set('数量（kg 或 m³）', 0, '#regional-form [data-list=imports]'); true`); await sleep(300);
-    const zeroTrade = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({data:{result:r}}) => r.ef_consumption?.gha === r.ef_production.gha)`);
-    assert.ok(zeroTrade, '显式填 0 应保留消费口径');
+    const zeroTrade = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({data:{result:r}}) => r.trade_adjusted && !r.ef_consumption)`);
+    assert.ok(zeroTrade, '显式填 0 应保留生物贸易调整结果，但不冒充完整消费');
     await evaluate(`__efTest.set('数量（kg 或 m³）', 100000000, '#regional-form [data-list=imports]'); true`); await sleep(300);
     rText = await evaluate(`__efTest.text('#regional-result')`);
-    assert.ok(rText.includes('消费口径（只调整生物资源）'));
-    assert.ok(rText.includes('只调整了生物资源项'));
-    pass('区域消费口径与调入调出', { consumption_visible: true });
+    assert.ok(rText.includes('生物贸易调整已知项（非完整合计）'), '负地类不得再标为调整后完整合计');
+    assert.ok(rText.includes('负地类或缺项，完整混合合计暂停'));
+    assert.ok(!rText.includes('生物贸易调整后合计（混合口径）'));
+    await evaluate(`__efTest.set('其他石油制品', 0); true`);
+    await evaluate(`document.querySelectorAll('#regional-form [data-section=trade] input[type=checkbox]').forEach((box) => { if (!box.checked) box.click(); }); true`);
+    await evaluate(`(() => {
+      for (const key of ['electricityImports', 'electricityExports', 'fuelUpstreamCarbonImports', 'fuelUpstreamCarbonExports', 'embodiedCarbonImports', 'embodiedCarbonExports']) {
+        const box = document.querySelector('#regional-form [data-flow=' + key + ']');
+        const fields = box.querySelectorAll('input');
+        const amount = key === 'fuelUpstreamCarbonImports' ? 3 : 0;
+        fields[0].value = String(amount); fields[0].dispatchEvent(new Event('input', { bubbles: true }));
+        if (key.startsWith('electricity')) { fields[1].value = '0'; fields[1].dispatchEvent(new Event('input', { bubbles: true })); }
+        const source = fields[key.startsWith('electricity') ? 2 : 1]; source.value = amount > 0 ? '浏览器合成完整贸易覆盖' : ''; source.dispatchEvent(new Event('input', { bubbles: true }));
+        const year = fields[key.startsWith('electricity') ? 3 : 2]; year.value = amount > 0 ? '2023' : ''; year.dispatchEvent(new Event('input', { bubbles: true }));
+        const coverage = box.querySelector('input[type=checkbox]'); if (!coverage.checked) coverage.click();
+      }
+    })()`); await sleep(500);
+    const fullTrade = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({data:{result:r}}) => ({ complete: !!r.ef_consumption, missing: r.ef_consumption_missing, productionCarbon: r.ef_production.known_gha_by_land.carbon, consumptionCarbon: r.ef_consumption?.known_gha_by_land.carbon, K: r.carbon.K, boundary: r.boundary }))`);
+    assert.ok(fullTrade.complete, '一次能源与全部贸易覆盖确认后应生成完整消费：' + JSON.stringify(fullTrade));
+    assert.strictEqual(fullTrade.boundary, 'production+consumption'); assert.ok(Math.abs(fullTrade.consumptionCarbon - fullTrade.productionCarbon - 3 * fullTrade.K) < 0.001, '上游净调入只增加 3 tCO₂ 对应足迹');
+    pass('区域消费口径与调入调出', { mixed: true, complete: fullTrade.complete, carbonDelta: fullTrade.consumptionCarbon - fullTrade.productionCarbon });
     await evaluate(`document.querySelector('#regional-form [data-section=trade]').scrollIntoView({ block: 'start' }); true`);
     await shot('04-regional-consumption');
     await evaluate(`window.scrollTo(0, 0); true`);
@@ -683,9 +702,10 @@ async function main() {
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '城市').click(); true`); await sleep(300);
     const crossScaleUndo = await evaluate(`({ scale: window.EF.app.results().regional.result.scale, population: window.EF.app.results().regional.input.population, electricity: window.EF.app.results().regional.input.energy.electricity_kWh, rawPopulation: __efTest.field('人口').value })`);
     assert.deepStrictEqual(crossScaleUndo, { scale: 'city', population: 654321, electricity: 50000, rawPopulation: '654321' });
-    const regionalDetailDay = await evaluate(`(() => { document.querySelectorAll('#regional-result details').forEach((d) => { d.open = true; }); const r = window.EF.app.results().regional.result; return { period: r.presentation.period, deficit: r.deficit_per_capita_deducted, kpis: __efTest.kpis('#regional-result'), text: document.getElementById('regional-result').textContent, expected: [(r.ef_production.per_capita / 365).toFixed(8), (r.bc.per_capita / 365).toFixed(8), (r.bc.per_capita_deducted / 365).toFixed(8), (r.carbon.co2_t / 365).toFixed(8), (r.carbon.gha_low / 365).toFixed(8), (r.carbon.gha_high / 365).toFixed(8), (r.energy_detail.byFuel[0].co2_t / 365).toFixed(8), (r.bio_items[0].gha / 365).toFixed(8)], k: r.carbon.K.toFixed(4) }; })()`);
+    const regionalDetailDay = await evaluate(`(() => { document.querySelectorAll('#regional-result details').forEach((d) => { d.open = true; }); const r = window.EF.app.results().regional.result, values = [r.ef_production.per_capita, r.bc.per_capita, r.bc.per_capita_deducted, r.carbon.co2_t, r.carbon.gha_low, r.carbon.gha_high, r.energy_detail.byFuel[0].co2_t, r.bio_items[0].gha]; return { period: r.presentation.period, deficit: r.deficit_per_capita_deducted, kpis: __efTest.kpis('#regional-result'), text: document.getElementById('regional-result').textContent, expected: values.filter((v) => typeof v === 'number').map((v) => (v / 365).toFixed(8)), hasMissing: values.some((v) => v === null), k: r.carbon.K.toFixed(4) }; })()`);
     assert.strictEqual(regionalDetailDay.period, 'day'); assert.strictEqual(regionalDetailDay.deficit, null); assert.strictEqual(regionalDetailDay.kpis['人均赤字（扣 12%）'], '—');
     for (const expected of regionalDetailDay.expected) assert.ok(regionalDetailDay.text.includes(expected), '区域日值明细缺少 ' + expected);
+    assert.ok(!regionalDetailDay.hasMissing || regionalDetailDay.text.includes('待补'), '缺项应显示待补而不是 0');
     assert.ok(regionalDetailDay.text.includes(regionalDetailDay.k) && regionalDetailDay.text.includes('敏感性分析（人均 gha/人·日）') && regionalDetailDay.text.includes('活动量为年度'));
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年度').click(); true`); await sleep(100);
 
@@ -1039,7 +1059,7 @@ async function main() {
     const t04Export = await evaluate(`__efTest.download(() => EF.app.exportResult()).then(({ data }) => ({ kind: data.kind, keys: Object.keys(data), cmp: data.result.comparison, input: data.input, six: data.result.six_classes.rows.length, options: data.result.options }))`);
     assert.strictEqual(t04Export.kind, 'regional'); assert.strictEqual(t04Export.keys.length, 8); assert.deepStrictEqual(t04Export.cmp, t04B.cmp, '导出应使用同一 regional 快照'); assert.deepStrictEqual(t04Export.input, t04B.input); assert.strictEqual(t04Export.six, 6);
     assert.strictEqual(t04Export.cmp.columns.person.snapshot.options.oceanMode, 'anthro', '区域导出应包含本人参数选择');
-    assert.strictEqual(await evaluate(`(() => { const snap = window.EF.app.results().regional.result.comparison.columns.person.snapshot; return window.EF.calc.personalFootprint(snap.input, snap.options).total_gha; })()`), t04Export.cmp.columns.person.per_capita, '用导出的本人输入与参数复算应得到本人列'); assert.deepStrictEqual(t04Export.options, { eqfSet: 'legacy-1999', yfSet: 'italy-1999', yieldSet: 'legacy-1990s', oceanMode: 'account' }, '区域导出应包含城市参数选择');
+    assert.strictEqual(await evaluate(`(() => { const snap = window.EF.app.results().regional.result.comparison.columns.person.snapshot; return window.EF.calc.personalFootprint(snap.input, snap.options).total_gha; })()`), t04Export.cmp.columns.person.per_capita, '用导出的本人输入与参数复算应得到本人列'); assert.deepStrictEqual(t04Export.options, { eqfSet: 'legacy-1999', yfSet: 'sanming-2020-paper', yieldSet: 'legacy-1990s', oceanMode: 'account' }, '区域导出应包含城市参数选择');
     const t04Print = await evaluate(`(() => { window.print = () => {}; EF.app.printResult(); return __efTest.text('#print-area'); })()`);
     assert.ok(t04Print.includes('跨尺度对照') && t04Print.includes(t04PersonB.total.toFixed(4)) && t04Print.includes(t04B.cmp.columns.city.per_capita.toFixed(4)) && t04Print.includes('全市总量与城市人均') && t04Print.includes('六类需求与五类供给') && t04Print.includes('不适用') && t04Print.includes('个人研究版最近有效快照 #' + t04B.cmp.columns.person.snapshot.sequence) && t04Print.includes('参数选择') && t04Print.includes('人为排放口径'), '打印应读取同一快照的对照、总量、六类与参数选择');
     await evaluate(`__efTest.set('人口', '-1'); true`); await sleep(350);
@@ -1049,7 +1069,7 @@ async function main() {
     const t04Invalid = await evaluate(t04Read);
     assert.strictEqual(t04Invalid.cmp.columns.person.per_capita, t04PersonB.total, '个人无效草稿不进入对照'); assert.deepStrictEqual(t04Invalid.cmp.columns.city, t04B.cmp.columns.city, '城市无效输入不进入对照');
     assert.ok(t04Invalid.text.includes('结果未更新') && (await evaluate(`__efTest.fieldNode('人口').classList.contains('has-error')`)));
-    await evaluate(`__efTest.set('人口', 2486450); true`); await sleep(400);
+    await evaluate(`__efTest.set('人口', 2490000); true`); await sleep(400);
     await evaluate(`[...document.querySelectorAll('#tab-regional button')].find((x) => x.textContent.trim() === '年平均日').click(); true`); await sleep(200);
     const t04Day = await evaluate(`(() => { const r = window.EF.app.results().regional.result; return { period: r.presentation.period, cell: __efTest.row('#regional-result .compare-table', '合计'), annual: r.comparison.columns.city.per_capita, person: r.comparison.columns.person.per_capita }; })()`);
     assert.strictEqual(t04Day.period, 'day'); assert.strictEqual(t04Day.annual, t04B.cmp.columns.city.per_capita, '年度 canonical 值不变');
@@ -1192,7 +1212,7 @@ async function main() {
     await evaluate(`__efTest.set('人口', '-1'); true`); await sleep(400);
     const extCityInvalid = await evaluate(`({ snap: __ext.snap(), stale: __efTest.text('#regional-result').includes('结果未更新'), card: !!document.querySelector('#regional-result .ext-card') })`);
     assert.ok(extCityInvalid.stale && extCityInvalid.card); assert.deepStrictEqual(extCityInvalid.snap.ext, extYear.ext, '城市无效输入不覆盖扩展快照'); assert.deepStrictEqual(extCityInvalid.snap.input, extYear.input);
-    await evaluate(`__efTest.set('人口', 2486450); true`); await sleep(400);
+    await evaluate(`__efTest.set('人口', 2490000); true`); await sleep(400);
     await viewport(390, 844, true);
     const extMobile = {};
     for (const panel of ['transition', 'sector', 'environmental']) {
@@ -1231,7 +1251,7 @@ async function main() {
     assert.ok(caseText.includes('2005 年差 0.035') && caseText.includes('残差自由度为零') && caseText.includes('即使考虑三位小数也不相容'));
     await evaluate(`__efTest.choose('年份', '2003'); true`); await sleep(250);
     caseText = await evaluate(`__efTest.text('#tab-cases')`);
-    assert.ok(['官方生产代理分项复算', '0.3139', '0.4177', '0.1652', '三类已知项小计 0.8969', '不包含完整总 EF'].every(text => caseText.includes(text)));
+    assert.ok(['官方生产量分项复算（生产口径）', '0.2535', '0.4177', '0.1652', '生产侧三类已知项小计 0.8364', '不输出完整生产或消费总 EF', '生产量不是消费量'].every(text => caseText.includes(text)));
     await evaluate(`__efTest.choose('年份', '2005'); true`);
     assert.ok((await evaluate(`__efTest.text('#case-result')`)).includes('2005 年可利用承载力为 0.693'));
     await evaluate(`document.querySelector('[data-case=sanming2023_landbase]').click(); true`);

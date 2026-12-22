@@ -1,11 +1,11 @@
 /* 年度未修约贡献。直接读取原始答案，避免把旧清单中的默认值当作实测量。 */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../params.js'), require('./land.js'), require('./factors.js'), require('./bio.js'), require('./energy.js'), require('./carbon.js'), require('./personal.js'));
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../params.js'), require('./land.js'), require('./factors.js'), require('./bio.js'), require('./energy.js'), require('./carbon.js'), require('./personal.js'), require('./regional.js'));
   else {
     const core = root.EF.core;
-    core.contributions = factory(root.EF.params, core.land, core.factors, core.bio, core.energy, core.carbon, core.personal);
+    core.contributions = factory(root.EF.params, core.land, core.factors, core.bio, core.energy, core.carbon, core.personal, core.regional);
   }
-}(typeof self !== 'undefined' ? self : this, function (P, L, F, Bio, Energy, Carbon, Personal) {
+}(typeof self !== 'undefined' ? self : this, function (P, L, F, Bio, Energy, Carbon, Personal, Regional) {
   'use strict';
   const NA = 'not_applicable';
   const amount = (value, id) => L.isNum(value) ? L.reqNN(value, id) : null;
@@ -50,7 +50,7 @@
     const quantity = amount(fields.value, fields.id);
     const adjusted = fields.multiplierBase;
     const input = quantity === null ? null : adjusted ? quantity * adjusted.value : quantity;
-    const info = P.yieldOf(yieldSet(opts), id), override = opts.yieldOverrides?.[id];
+    const read = P.yieldOf(yieldSet(opts), id), info = read.fallback && yieldSet(opts) !== 'legacy-1990s' ? { value: null, entry: P.YIELD_SETS[yieldSet(opts)].yields[id], fallback: false } : read, override = opts.yieldOverrides?.[id];
     const y = L.isNum(override) ? manual(`yield.override.${id}`, override, unit + '/hm2') : factor(info.entry);
     const row = Bio.bioFootprint([{ product: id, amount: input }], opts).items[0];
     const exporting = fields.flow === 'bioExports';
@@ -179,6 +179,7 @@
     return summarize(records);
   }
   function personalContributions(input = {}, opts = {}) {
+    opts = { ...opts, yieldSet: opts.yieldSet || 'personal-mixed-2024-legacy' };
     const variable = personalVariable(input, opts);
     const wood = productRecord(P.product('timber'), { id: 'timber_m3', value: input.timber_m3 }, opts);
     const built = areaRecord('built', { id: 'builtUp_m2', value: input.builtUp_m2, question: '实际占地', unit: 'm2',
@@ -192,7 +193,7 @@
     return { activity: summarize(records), research, traceable_coverage: research.total_gha > 0 ? measured / research.total_gha : null };
   }
   function regionalContributions(input = {}, opts = {}) {
-    const population = L.reqPos(input.population, 'population'), year = input.year ?? null;
+    const population = L.reqPos(input.population, 'population'), year = input.year ?? null, evaluated = Regional.regionalFootprint(input, opts);
     const energy = input.energy || {}, areas = input.areas || {};
     const regional = { kind: 'regional', year };
     const flows = flow => (input[flow] || []).map(({ product, amount: value }, index) => {
@@ -219,12 +220,19 @@
     const supply = L.LAND5.map(land => areaRecord(land, { ...regional, id: 'areas.' + land, question: L.LAND_META[land].name, value: areas[land], unit: 'ha' }, opts));
     if (Object.hasOwn(areas, 'orchard')) supply.push(areaRecord('crop', { ...regional, id: 'areas.orchard', question: '园地', value: areas.orchard, unit: 'ha' }, opts));
     const trade = [...flows('bioImports'), ...flows('bioExports')];
+    const carbonTrade = Object.entries(evaluated.carbon_trade.flows).map(([key, flow]) => {
+      const raw = input[key] || {}, exporting = key.endsWith('Exports'), electricity = key.startsWith('electricity');
+      const co2 = L.isNum(flow.co2_t) ? flow.co2_t * (exporting ? -1 : 1) : null;
+      const source = { id: key + '.source', value: raw.source || null, unit: '来源', dataYear: raw.dataYear ?? null, source: raw.source || '', url: raw.url || '', confidence: 'low' };
+      return carbonRecord({ id: key, flow: key, question: key, value: electricity ? flow.kWh : flow.co2_t, unit: electricity ? 'kWh' : 'tCO₂', method: 'trade-input', factors: [source], formula: (exporting ? '−' : '') + (electricity ? '电量 × 来源电网因子 ÷ 1000' : '隐含 CO₂') }, co2, opts);
+    });
     const region = records => {
       const summary = summarize(records);
       return { ...summary, year, population, per_capita: summary.total_gha === null ? null : summary.total_gha / population };
     };
-    return { production: region(production), supply: { ...region(supply), carbon_supply: NA },
-      consumption: trade.length ? { ...region([...production, ...trade]), scope: '仅调整生物资源调入调出' } : null };
+    return { production: { ...region(production), scope: evaluated.ef_production.scope }, supply: { ...region(supply), carbon_supply: NA },
+      consumption: evaluated.ef_consumption ? { ...region([...production, ...trade, ...carbonTrade]), scope: '完整消费账户（生产 + 调入 − 调出）' } : null,
+      trade_adjusted: evaluated.trade_adjusted ? { ...region([...production, ...trade]), scope: '生物资源贸易调整后合计（混合口径）' } : null };
   }
   const SOURCE_KINDS = [['yield.override', '世界单产（手动）'], ['yield', '世界单产'], ['eqfScale', '均衡因子倍率（手动）'], ['eqf', '均衡因子'], ['yf', '产量因子'],
     ['fuel', '燃料热值、含碳量与氧化率'], ['elec', '电力排放因子'], ['gridFactor', '电力排放因子（手动）'], ['carbon', '森林固碳率与海洋吸收']];
@@ -243,21 +251,23 @@
     }
     return [...kinds.values()].map(entry => ({ label: entry.label, years: [...entry.years].sort(), sources: [...entry.sources], urls: [...entry.urls] }));
   }
-  /** 区域六类展示：需求六类（生产、仅生物资源调整的消费）、供给五类，逐类列缺项与系数来源。 */
+  /** 区域六类展示：生产、完整消费或部分贸易调整、供给五类，逐类列缺项与系数来源。 */
   function regionalSixClasses(input = {}, opts = {}) {
-    const { production, consumption, supply } = regionalContributions(input, opts);
-    const trade = consumption ? consumption.records.filter(row => row.flow === 'bioImports' || row.flow === 'bioExports') : [];
+    const { production, consumption, trade_adjusted: tradeAdjusted, supply } = regionalContributions(input, opts);
+    const demand = consumption || tradeAdjusted;
+    const trade = demand ? demand.records.filter(row => /^(bioImports|bioExports|electricity|fuelUpstream|embodied|eeio)/.test(row.flow || '')) : [];
     const records = [...production.records.map(row => compactRecord(row, 'production')), ...trade.map(row => compactRecord(row, row.flow)),
       ...supply.records.map(row => compactRecord(row, 'supply'))];
     const rows = L.LANDS.map(land => {
       const own = records.filter(row => row.land === land);
       return { land, name: L.LAND_META[land].name, supply_applicable: L.LAND_META[land].supply,
-        production: subtotalView(production.by_land[land]), consumption: consumption ? subtotalView(consumption.by_land[land]) : null, supply: subtotalView(supply.by_land[land]),
+        production: subtotalView(production.by_land[land]), consumption: demand ? subtotalView(demand.by_land[land]) : null, supply: subtotalView(supply.by_land[land]),
         missing: own.filter(row => row.status === 'missing').map(({ id, side, question }) => ({ id, side, question })), sources: landSources(own) };
     });
     return { year: input.year ?? null, population: production.population, rows, records,
-      totals: { production: { ...subtotalView(production), per_capita: production.per_capita },
-        consumption: consumption ? { ...subtotalView(consumption), per_capita: consumption.per_capita, scope: consumption.scope } : null,
+      totals: { production: { ...subtotalView(production), per_capita: production.per_capita, scope: production.scope },
+        consumption: demand ? { ...subtotalView(demand), per_capita: demand.per_capita, scope: demand.scope, completeConsumption: !!consumption } : null,
+        trade_adjusted: tradeAdjusted ? { ...subtotalView(tradeAdjusted), per_capita: tradeAdjusted.per_capita, scope: tradeAdjusted.scope } : null,
         supply: { ...subtotalView(supply), per_capita: supply.per_capita, carbon_supply: NA } } };
   }
   return { personalContributions, regionalContributions, regionalSixClasses, personalVariable, productRecord, electricityRecord, fuelRecord, summarize };

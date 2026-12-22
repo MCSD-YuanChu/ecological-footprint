@@ -312,7 +312,7 @@ test('课堂验收：只调水产品，只有渔业用地与食物组变化；�
   const ST = require('../src/store.js');
   const restored = K.normalize(ST.mergeKnown(K.DEFAULTS, K.migrateInput({ animal: 1.8, monthlyKWh: 300 })));
   assert.strictEqual(restored.fish, 1.8); assert.strictEqual(restored.paperKg, null);
-  const legacyInventory = C.personalInventory({ ...K.toPersonalInput(K.DEFAULTS), food: { mode: 'quick', answers: { meat: 1, animal: 1.8, fish: 1.8, plant: 1 }, amounts: {} } }, { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' });
+  const legacyInventory = C.personalInventory({ ...K.toPersonalInput(K.DEFAULTS), food: { mode: 'quick', answers: { meat: 1, animal: 1.8, fish: 1.8, plant: 1 }, amounts: {} } }, { eqfSet: 'nfa-2026-derived', yieldSet: 'personal-mixed-2024-legacy', oceanMode: 'account' });
   near(K.calculate({ animal: 1.8 }).comparable_gha, Math.round(legacyInventory.foodGha * 1e4) / 1e4 + K.calculate({ animal: 1.8 }).modules[1].gha, 1e-9, '旧答案的原三项与旧算法一致');
 });
 
@@ -359,7 +359,7 @@ test('课堂六类守恒：完整输入时六类总量与可核算足迹相同�
   assert.strictEqual(r.six.complete, true); assert.strictEqual(r.six.total_gha, r.direct_gha, '本例未修约总和与活动组修约合计的末位恰好一致'); assert.deepStrictEqual(r.six.missing, []);
   near(r.six.lands.reduce((sum, l) => sum + l.gha, 0), r.direct_gha, 3e-4);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(view.current.six)), JSON.parse(JSON.stringify(r.six)), '左侧设置与右侧结果都调用同一个 scenarios/calculate');
-  const contributions = personalContributions(K.contributionInput(input), { eqfSet: 'nfa-2026-derived', yieldSet: 'fao-2024', oceanMode: 'account' }).activity;
+  const contributions = personalContributions(K.contributionInput(input), { eqfSet: 'nfa-2026-derived', yieldSet: 'personal-mixed-2024-legacy', oceanMode: 'account' }).activity;
   for (const land of L.LANDS) near(landOf(r, land).gha, Math.round(contributions.by_land[land].total_gha * 1e4) / 1e4, 1e-9, '课堂六类直接来自 EF.core.contributions：' + land);
   assert.strictEqual(contributions.missing.length, 0, '没用到的出行方式按实际 0 传入，不产生待补');
   const ci = K.contributionInput(input);
