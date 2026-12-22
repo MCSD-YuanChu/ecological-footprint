@@ -98,7 +98,9 @@ test('简略区域城市基础转型政策杠杆：绿电与工业节能配合�
 test('今昔产业占比与生态足迹分摊：同序、各自守恒，情景不覆盖县域缺项', () => {
   const past = Changting.getSectorComparison('changting2003');
   const now = Changting.getSectorComparison('modern2025');
-  assert.deepEqual(past.map((s) => s.share), [0.36, 0.30, 0.34]);
+  assert.deepEqual(past.map((s) => s.value_yi), [9.3068, 6.8755, 8.9449]);
+  assert.ok(Math.abs(past.reduce((sum, s) => sum + s.value_yi, 0) - Changting.YEARBOOK_2003.gdp_yi) < 1e-9);
+  assert.deepEqual(past.map((s) => (s.share * 100).toFixed(1)), ['37.0', '27.4', '35.6']);
   assert.deepEqual(now.map((s) => s.value_yi), [43.7, 146.7, 182.1]);
   for (const rows of [past, now]) {
     assert.deepEqual(rows.map((s) => s.label), ['第一产业', '第二产业', '第三产业']);
@@ -106,7 +108,7 @@ test('今昔产业占比与生态足迹分摊：同序、各自守恒，情景�
       assert.ok(Math.abs(rows.reduce((sum, s) => sum + s[key], 0) - 1) < 1e-9);
     }
   }
-  assert.ok(Math.abs(past[0].footprintShare - 0.36 * 1.55 / (0.36 * 1.55 + 0.30 * 1.15 + 0.34 * 0.32)) < 1e-9);
+  assert.ok(Math.abs(past[0].footprintShare - 9.3068 * 1.55 / (9.3068 * 1.55 + 6.8755 * 1.15 + 8.9449 * 0.32)) < 1e-9);
   assert.ok(now[1].footprintShare > now[2].footprintShare);
   assert.equal(Changting.MODERN_STATS.year2025.county_ef_per_capita, null);
 });
@@ -117,6 +119,21 @@ test('长汀详解：足迹增量扣除承载力增量等于赤字增量', () =>
   assert.ok(Math.abs(change.footprintChange - change.capacityChange - change.deficitChange) < 1e-9);
   assert.equal(change.deficitChange.toFixed(3), '0.219');
   assert.equal((change.intensityDrop * 100).toFixed(1), '21.1');
+});
+
+test('2001—2005 年增幅：GDP 按可比价连乘，足迹增长快于承载力', () => {
+  const g = Changting.getGrowthComparison();
+  assert.deepEqual([g.fromYear, g.toYear], [2001, 2005]);
+  assert.ok(Math.abs(g.gdp - (1.09 * 1.08988 * 1.10963 * 1.10206 - 1)) < 1e-9);
+  assert.deepEqual([g.population, g.capacity, g.footprint, g.gdp].map((v) => (v * 100).toFixed(1)), ['0.7', '0.3', '17.7', '45.3']);
+});
+
+test('水土流失率与水土保持率互补，治理措施、成果和计划齐全', () => {
+  const now = Changting.MODERN_STATS.year2025;
+  assert.ok(Math.abs(now.soil_erosion_pct + now.soil_conservation_pct - 100) < 1e-9);
+  assert.equal(Changting.MEASURES.length, 4);
+  assert.deepEqual(Changting.RESULTS.map((r) => r.value), ['13.5', '0.7', '41.2', '101.2']);
+  assert.equal(Changting.FUTURE_PLANS.length, 3);
 });
 
 test('增长临界点：固定治理措施，GDP 扩张跨过临界点才转为赤字', () => {
