@@ -141,6 +141,7 @@ test('水土流失率与水土保持率互补，治理措施、成果和计划�
   assert.equal(Changting.FUTURE_PLANS.length, 3);
   assert.ok(Changting.FUTURE_PLANS[2].text.includes('林下经济产业链产值'));
   assert.ok(Changting.SOURCES.some((s) => s.url.endsWith('doc-ikyakumx4853539.shtml')));
+  assert.ok(Changting.AUDIT_NOTES.some((n) => n.includes('不与“十五五”规划纲要中的 2025 年回顾值拼接')));
 });
 
 test('增长临界点：固定治理措施，GDP 扩张跨过临界点才转为赤字', () => {

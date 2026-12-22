@@ -322,6 +322,7 @@ async function main() {
     assert.deepStrictEqual(ec0.topCards, ['生态承载力：这片土地能供给多少？', '2000—2005 年 · 长汀足迹与承载力', '生态盈亏 × 生态效率']);
     assert.ok(ec0.cells === 4 && ec0.caseCell.includes('长汀 · 2003') && ec0.text.includes('长汀在 2000—2005 年均为赤字'));
     assert.ok(!ec0.text.includes('生态足迹提高不可避免') && ec0.text.includes('劳动力向二、三产业转移'));
+    assert.ok(ec0.text.includes('仅凭足迹表不能判定') && !ec0.text.includes('肉蛋吃得更多'));
     assert.ok(ec0.text.includes('人均 GDP · 当年价') && ec0.text.includes('林下经济产业链产值'));
     assert.ok(ec0.text.includes('推断：') && ec0.text.includes('生态赤字过大')); assert.strictEqual(ec0.ranges, 5); assert.ok(ec0.dense > 0 && ec0.svg > 0);
     const presentations = await evaluate(`Array.from(document.querySelectorAll("#tab-economy .econ-page"), (v) => ({
@@ -343,6 +344,8 @@ async function main() {
       assert.deepStrictEqual(view.chapters, ec0.chapters, '两版使用同一条叙事');
       assert.deepStrictEqual([view.parts.length, view.measures, view.results], [6, 4, 4]);
       assert.ok(['GDP 增长 45.3%', '37.0%', '57.3%', '推断：', '万元 GDP 生态足迹主要影响因素探究', '13.5万亩', '101.2亿元', '改进措施（2000—2025 年）', '什么是万元 GDP 生态足迹？', '是全国平均的 1.5 倍', '改进成果（2025 年）'].every((s) => view.text.includes(s)));
+      assert.ok(view.text.includes('仅凭足迹表不能判定'));
+      assert.doesNotMatch(view.text, /肉蛋吃得更多|用能增加，人均化石燃料足迹/);
       assert.strictEqual(view.rows.length > 0, detailed, '今昔对比表只在详细版出现');
       if (detailed) assert.ok(view.rows.some((r) => r.includes('人均 GDP2003 年为 5,105 元')) && view.rows.some((r) => r.includes('万元 GDP 足迹2003 年 2.58 gha/万元2025 年 1.00 gha/万元') && !r.includes('（模拟）')));
       for (const phrase of ['0.219 gha/人', '以一片林地为例', '把规模和效率分开看', '跟踪指标：']) {

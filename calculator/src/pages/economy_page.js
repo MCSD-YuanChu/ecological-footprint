@@ -297,7 +297,7 @@
       ]);
     }
 
-    /** 第一章：先讲承载力，再讲足迹为什么会提高 */
+    /** 第一章：先讲承载力，再列出与足迹同期变化的指标 */
     function capacityCard() {
       const rows = E.getHistorySeries(), first = rows[0], last = rows.at(-1);
       const wan = (year) => fmt(E.POPULATION[year] / 10000, 1);
@@ -306,13 +306,13 @@
           labelled('承载力', '当地土地和水域能持续提供的资源，短期内很难大幅增加。'),
           labelled('足迹', '人们生产和生活占用的资源。足迹超过承载力，就出现生态赤字。')
         ]),
-        el('h4', { class: 'econ-subhead', text: '足迹为什么会提高？' }),
+        el('h4', { class: 'econ-subhead', text: '哪些指标与足迹一起变化？' }),
         el('div', { class: 'econ-reading' }, [
           labelled('人口增加', `2000—2005 年，户籍人口从 ${wan(2000)} 万增至 ${wan(2005)} 万。`),
-          labelled('生活改善', `肉蛋吃得更多，人均牧草地足迹从 ${fmt(first.grazing, 3)} 增至 ${fmt(last.grazing, 3)} gha。`),
-          labelled('生产扩大', `用能增加，人均化石燃料足迹从 ${fmt(first.carbon, 3)} 增至 ${fmt(last.carbon, 3)} gha。`)
+          labelled('牧草地足迹', `同期，人均牧草地足迹从 ${fmt(first.grazing, 3)} 增至 ${fmt(last.grazing, 3)} gha。`),
+          labelled('化石燃料足迹', `同期，人均化石燃料足迹从 ${fmt(first.carbon, 3)} 增至 ${fmt(last.carbon, 3)} gha。`)
         ]),
-        takeaway('这段历史说明，人口、消费与生产变化会推高生态足迹；效率改善和生态治理可以改变后续趋势。')
+        takeaway('人口与两类分项足迹同期上升；仅凭足迹表不能判定各项变化的因果贡献，效率改善和生态治理可以改变后续趋势。')
       ]);
     }
 
@@ -360,7 +360,7 @@
           labelled('降低万元 GDP 足迹', '改进技术，调整产业，改用清洁能源，让每 1 万元 GDP 少占用资源。'),
           labelled('两者的关系', '万元 GDP 足迹决定经济增长要多占多少资源，承载力决定当地能供给多少资源。')
         ]),
-        takeaway('只降低万元 GDP 足迹还不够，发展经济的同时必须提高生态承载力。')
+        takeaway('这段历史中，万元 GDP 足迹下降并未阻止人均赤字扩大；还要同时关注总足迹、人口与承载力变化。')
       ]);
       return el('div', { class: 'econ-stack' }, [
         el('div', { class: 'econ-two-col' }, [growth, meaning]),
