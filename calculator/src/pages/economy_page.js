@@ -165,21 +165,8 @@
       ]);
     }
 
-    const SECTOR_TEXT = [
-      '农、林、牧、渔业提供食物和原料，直接依赖耕地、林地和水域。',
-      '工业和建筑业把原料变成产品和建筑，生产能耗影响碳足迹。',
-      '交通、商贸、旅游等服务业创造收入和就业，出行与场所运营也消耗资源。'
-    ];
-
     const takeaway = (text) => el('p', { class: 'econ-chart-takeaway', text });
     const labelled = (label, text) => el('p', null, [el('strong', { text: label + '　' }), text]);
-
-    function sectorIntro(rows) {
-      return el('div', { class: 'econ-sector-intro' }, rows.map((s, i) => el('div', null, [
-        el('strong', null, [el('span', { class: 'econ-swatch', style: `background:${PIE_COLORS[i]}` }), s.label]),
-        el('p', { text: SECTOR_TEXT[i] })
-      ])));
-    }
 
     /** 生态足迹组成：六个部分（2003 年论文刊载值） */
     function compositionCard() {
@@ -195,56 +182,6 @@
           ])
         ]),
         takeaway('长汀的足迹主要来自农林牧渔产品，提高土地产出是关键。')
-      ]);
-    }
-
-    /** 三次产业：GDP 占比与足迹构成并排（2003 年） */
-    function sectorCards() {
-      const rows = E.getSectorComparison('changting2003');
-      const [primary, secondary, tertiary] = rows;
-      const pie = (metric, label) => svgPieChart(rows.map((s) => ({ label: s.label, value: s[metric] })), label, '2003');
-      return el('div', { class: 'econ-two-col' }, [
-        U.card({ title: '产业结构：三个产业的 GDP 占比', icon: 'compass', class: 'econ-card' }, [
-          pie('share', 'GDP'),
-          takeaway(`三个产业比重接近，第一产业最高，占 ${pct(primary.share, 1)}。`)
-        ]),
-        U.card({ title: '生态足迹构成：三个产业各占多少', icon: 'layers', class: 'econ-card' }, [
-          pie('footprintShare', '生态足迹'),
-          takeaway(`推断：第一产业占足迹的 ${pct(primary.footprintShare, 1)}，第二产业占 ${pct(secondary.footprintShare, 1)}，第三产业只占 ${pct(tertiary.footprintShare, 1)}。`)
-        ])
-      ]);
-    }
-
-    /** 详细版：同一组占比的 2003 与 2025 对照 */
-    function structurePieSection() {
-      const past = E.getSectorComparison('changting2003');
-      const now = E.getSectorComparison('modern2025');
-
-      function pair(isFootprint, title, conclusion) {
-        const metric = isFootprint ? 'footprintShare' : 'share';
-        function period(rows, time, year) {
-          return el('div', { class: 'econ-period' }, [
-            el('div', { class: 'econ-period-head' }, [
-              el('strong', null, [time, el('span', { text: `${year} 年` })])
-            ]),
-            svgPieChart(rows.map((s) => ({ label: s.label, value: s[metric] })),
-              isFootprint ? '生态足迹' : '产业占比', String(year))
-          ]);
-        }
-        return U.card({ title, icon: isFootprint ? 'layers' : 'compass', class: 'econ-card econ-sector-pair' }, [
-          el('div', { class: 'econ-two-col' }, [
-            period(past, '过去', 2003),
-            period(now, '现在', 2025)
-          ]),
-          el('p', { class: 'econ-chart-takeaway', text: conclusion })
-        ]);
-      }
-
-      return el('div', { class: 'econ-stack econ-structure' }, [
-        pair(false, '产业占比：各产业创造了多少 GDP？',
-          `2003 年一产占比最高（${pct(past[0].share, 1)}），2025 年三产占比最高（${pct(now[2].share, 1)}）。`),
-        pair(true, '生态足迹占比：各产业占用了多少生态资源？',
-          `推断：模拟中，足迹占比最高的产业从一产（${pct(past[0].footprintShare, 1)}）变为二产（${pct(now[1].footprintShare, 1)}）。`)
       ]);
     }
 
@@ -297,26 +234,7 @@
       ]);
     }
 
-    /** 第一章：先讲承载力，再列出与足迹同期变化的指标 */
-    function capacityCard() {
-      const rows = E.getHistorySeries(), first = rows[0], last = rows.at(-1);
-      const wan = (year) => fmt(E.POPULATION[year] / 10000, 1);
-      return U.card({ title: '生态承载力：这片土地能供给多少？', icon: 'globe', class: 'econ-card' }, [
-        el('div', { class: 'econ-reading' }, [
-          labelled('承载力', '当地土地和水域能持续提供的资源，短期内很难大幅增加。'),
-          labelled('足迹', '人们生产和生活占用的资源。足迹超过承载力，就出现生态赤字。')
-        ]),
-        el('h4', { class: 'econ-subhead', text: '哪些指标与足迹一起变化？' }),
-        el('div', { class: 'econ-reading' }, [
-          labelled('人口增加', `2000—2005 年，户籍人口从 ${wan(2000)} 万增至 ${wan(2005)} 万。`),
-          labelled('牧草地足迹', `同期，人均牧草地足迹从 ${fmt(first.grazing, 3)} 增至 ${fmt(last.grazing, 3)} gha。`),
-          labelled('化石燃料足迹', `同期，人均化石燃料足迹从 ${fmt(first.carbon, 3)} 增至 ${fmt(last.carbon, 3)} gha。`)
-        ]),
-        takeaway('人口与两类分项足迹同期上升；仅凭足迹表不能判定各项变化的因果贡献，效率改善和生态治理可以改变后续趋势。')
-      ]);
-    }
-
-    /** 第二章：增幅对照 → 万元 GDP 足迹的含义与变化 → 两件事要同时做 */
+    /** 第二章：万元 GDP 足迹的含义 */
     function balanceSection() {
       const base = E.COMPARE_2003.find((r) => r.id === 'changting');
       const nation = E.COMPARE_2003.find((r) => r.id === 'national');
@@ -329,43 +247,7 @@
         ]),
         takeaway(`2003 年，长汀创造 1 万元 GDP 占用 ${fmt(base.wanYuan, 2)} gha，是全国平均的 ${fmt(base.wanYuan / nation.wanYuan, 1)} 倍。`)
       ]);
-      const g = E.getGrowthComparison(), d = E.getHistoryChange();
-      const period = `${g.fromYear}—${g.toYear} 年`;
-      const growth = U.card({ title: `${period}增长了多少？`, icon: 'compass', class: 'econ-card' }, [
-        svgGroupedBarChart({
-          yUnit: '单位：%',
-          digits: 1,
-          series: [{ key: 'v', label: '累计增幅', color: 'var(--series-1)', unit: '%' }],
-          groups: [['人口', g.population], ['人均承载力', g.capacity], ['人均足迹', g.footprint], ['GDP（可比价）', g.gdp]]
-            .map(([label, v]) => ({ label, values: { v: v * 100 } }))
-        }),
-        takeaway(`GDP 增长 ${pct(g.gdp, 1)}，人均足迹增长 ${pct(g.footprint, 1)}，人均承载力只增长 ${pct(g.capacity, 1)}。`)
-      ]);
-      const deficits = Object.fromEntries(E.getHistorySeries().map((r) => [r.year, r.deficit]));
-      const yearColors = ['var(--seq-2)', 'var(--seq-4)', 'var(--seq-6)'];
-      const trend = U.card({ title: '万元 GDP 足迹下降，赤字为什么还在扩大？', icon: 'layers', class: 'econ-card' }, [
-        svgGroupedBarChart({
-          yUnit: '单位：gha/万元 或 gha/人',
-          series: E.WAN_YUAN_SERIES.map((r, i) => ({ key: 'y' + r.year, label: `${r.year}年`, color: yearColors[i] })),
-          groups: [
-            { label: '万元 GDP 足迹 (gha/万元)', values: Object.fromEntries(E.WAN_YUAN_SERIES.map((r) => ['y' + r.year, r.value])) },
-            { label: '人均生态赤字 (gha/人)', values: Object.fromEntries(E.WAN_YUAN_SERIES.map((r) => ['y' + r.year, deficits[r.year]])) }
-          ]
-        }),
-        takeaway(`万元 GDP 足迹下降了 ${pct(d.intensityDrop, 1)}，但同期人口增长 ${pct(g.population, 1)}、人均足迹增长 ${pct(g.footprint, 1)}，总足迹仍在增加；人均承载力仅增长 ${pct(g.capacity, 1)}，人均赤字从 ${fmt(d.from.deficit, 3)} 增至 ${fmt(d.to.deficit, 3)} gha。`)
-      ]);
-      const paths = U.card({ title: '平衡发展要同时做两件事', icon: 'target', class: 'econ-card' }, [
-        el('div', { class: 'econ-reading' }, [
-          labelled('提高承载力', '治理水土流失，恢复植被，改良土壤，让同一块地产出更多。'),
-          labelled('降低万元 GDP 足迹', '改进技术，调整产业，改用清洁能源，让每 1 万元 GDP 少占用资源。'),
-          labelled('两者的关系', '万元 GDP 足迹决定经济增长要多占多少资源，承载力决定当地能供给多少资源。')
-        ]),
-        takeaway('这段历史中，万元 GDP 足迹下降并未阻止人均赤字扩大；还要同时关注总足迹、人口与承载力变化。')
-      ]);
-      return el('div', { class: 'econ-stack' }, [
-        el('div', { class: 'econ-two-col' }, [growth, meaning]),
-        el('div', { class: 'econ-two-col' }, [trend, paths])
-      ]);
+      return meaning;
     }
 
     function explanation(title, steps, takeaway) {
@@ -484,13 +366,12 @@
     }
 
     function resultsCard() {
-      const now = E.MODERN_STATS.year2025;
       return U.card({ title: '改进成果（2025 年）', icon: 'sparkle', class: 'econ-card econ-highlight-card' }, [
         el('div', { class: 'econ-results' }, E.RESULTS.map((r) => el('div', { class: 'econ-result' }, [
           el('span', { class: 'econ-result-value' }, [el('strong', { text: r.value }), r.unit]),
           el('span', { text: r.label })
         ]))),
-        takeaway(`2025 年，长汀水土流失率为 ${now.soil_erosion_pct}%，森林覆盖率为 ${now.forest_coverage_pct}%，人均 GDP 为 ${fmt(now.gdp_per_capita_yuan / 10000, 2)} 万元。`)
+        takeaway('如今，长汀的山更绿了，水土流失更少了，林下经济和生态旅游也发展起来了。')
       ]);
     }
 
@@ -501,12 +382,6 @@
         ]))),
         takeaway('接下来几年，长汀要继续守住生态底线、让保护生态的人有收益，并把低消耗的绿色产业做强。')
       ]);
-    }
-
-    /** 第四章收尾：用综合治理情景说明探究结论，数值全部来自模拟器 */
-    function explorerSummary() {
-      const combo = E.simulateWanYuanFactors(E.FACTOR_PRESETS.find((p) => p.id === 'combo').params);
-      return takeaway(`「长汀综合治理」四项一起做，模拟中的 2003 年赤字会转为盈余；GDP 再增长约 ${pct(combo.balanceGrowth, 0)}，又会回到平衡线。`);
     }
 
     function recommendationsCard() {
@@ -668,25 +543,6 @@
         ]);
       }));
 
-      function renderTornado(sim) {
-        const W = 460, rowH = 36, padL = 118, padR = 96, padT = 10, padB = 10;
-        const H = padT + sim.sensitivity.length * rowH + padB;
-        const plotW = W - padL - padR;
-        const maxVal = Math.max(0.1, ...sim.sensitivity.map((s) => Math.abs(s.reductionGha)));
-        return svgEl('svg', { class: 'econ-bar-svg econ-tornado-svg', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': '单因素敏感性排行图' }, [
-          ...sim.sensitivity.flatMap((item, idx) => {
-            const y = padT + idx * rowH;
-            const w = Math.max(3, (Math.max(0, item.reductionGha) / maxVal) * plotW);
-            const isTop = idx === 0;
-            return [
-              svgEl('text', { x: padL - 8, y: y + 19, 'text-anchor': 'end', class: isTop ? 'econ-tornado-top-lbl' : 'econ-bar-cat' }, `${idx + 1}. ${item.label}`),
-              svgEl('rect', { x: padL, y: y + 6, width: w.toFixed(1), height: 20, rx: 4, style: `fill:${FACTOR_COLORS[item.id] || item.color}`, opacity: isTop ? '1' : '0.82' }),
-              svgEl('text', { x: (padL + w + 6).toFixed(1), y: y + 20, class: isTop ? 'econ-tornado-top-val' : 'econ-bar-val' }, `-${fmt(item.reductionGha, 3)} (${pct(item.reductionPct, 1)})`)
-            ];
-          })
-        ]);
-      }
-
       function updateResults() {
         U.clear(resultSlot);
         const sim = E.simulateWanYuanFactors(state);
@@ -718,30 +574,6 @@
         if (detailed) resultSlot.append(growthReading(sim));
         resultSlot.append(verdict);
         if (detailed) {
-          const compareBar = svgGroupedBarChart({
-            groups: [
-              { label: '万元 GDP 足迹 (gha/万元)', values: { base: sim.baseWanYuanEf, cur: sim.wanYuanEf } },
-              { label: '人均足迹 EF (gha/人)', values: { base: sim.baseline.efPerCapita, cur: sim.simEfPerCapita } },
-              { label: '人均承载力 BC (gha/人)', values: { base: sim.baseline.bcPerCapita, cur: sim.simBcPerCapita } }
-            ],
-            series: [
-              { key: 'base', label: '基准情景', color: 'var(--chart-base)' },
-              { key: 'cur', label: '当前模拟', color: isExcess ? 'var(--series-5)' : 'var(--series-1)' }
-            ],
-            yUnit: '同类指标对比',
-            digits: 2
-          });
-          const visualRow = el('div', { class: 'econ-two-col econ-sim-charts' }, [
-            el('div', { class: 'econ-sim-panel' }, [
-              el('h4', { class: 'econ-subhead', text: '各因素单独提高 20 个单位的降幅' }),
-              renderTornado(sim)
-            ]),
-            el('div', { class: 'econ-sim-panel' }, [
-              el('h4', { class: 'econ-subhead', text: '基准与模拟结果' }),
-              compareBar
-            ])
-          ]);
-          resultSlot.append(visualRow);
           resultSlot.appendChild(el('div', { class: 'econ-sim-detail' }, [
             el('h4', { class: 'econ-subhead', text: '各项措施分别能节约多少生态空间？' }),
             el('p', { class: 'field-hint', text: '每次只调一个因素，其他设置不变。降幅表示万元 GDP 足迹能减少多少；局部弹性表示该因素再提高一个单位时，足迹变化的百分比。' }),
@@ -778,7 +610,7 @@
           el('p', { text: '人口、资源、环境与发展的平衡 · 以长汀县为例' })
         ]),
         chapter('01', '生态承载力有限，2000—2005 年生态足迹上升', [
-          detailed ? el('div', { class: 'econ-two-col' }, [capacityCard(), timelineCard(true)]) : timelineCard(false),
+          timelineCard(detailed),
           detailed ? quadrantCard() : null
         ]),
         chapter('02', '提高生态承载力，同时发展经济', [
@@ -788,11 +620,9 @@
         ]),
         chapter('03', '生态足迹从哪里来？', [
           compositionCard(),
-          sectorIntro(E.getSectorComparison('changting2003')),
-          detailed ? structurePieSection() : sectorCards(),
           detailed ? forestExample() : null
         ]),
-        chapter('04', '哪些因素影响万元 GDP 生态足迹？', [factorExplorerCard(detailed), detailed ? explorerSummary() : null]),
+        chapter('04', '哪些因素影响万元 GDP 生态足迹？', [factorExplorerCard(detailed)]),
         chapter('05', '长汀怎么做，2025 年取得了什么成果？', [
           measuresCard(detailed),
           resultsCard(),

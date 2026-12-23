@@ -319,12 +319,12 @@ async function main() {
     const ec0 = await evaluate(`(() => { const v = document.querySelector('#tab-economy [data-edition-view=detailed]'); return { text: v.innerText, chapters: [...v.querySelectorAll('.econ-chapter-title')].map((n) => n.textContent.trim()), caseCell: v.querySelector('.econ-matrix .is-case').textContent, cells: v.querySelectorAll('.econ-matrix td').length, topCards: [...v.querySelector('.econ-chapter').querySelectorAll('.card-head h3')].map((n) => n.textContent.trim()), ranges: [...v.querySelectorAll('input[type=range]')].filter((x) => x.offsetParent !== null).length, dense: v.querySelectorAll('.econ-bar-val.is-dense').length, svg: v.querySelectorAll('svg').length, highlightFull: (() => { const h = v.querySelector('.econ-highlight-card').getBoundingClientRect(); return h.width >= v.getBoundingClientRect().width - 24; })() }; })()`);
     assert.ok(['万元 GDP 生态足迹主要影响因素探究', '生态盈亏 × 生态效率', '长汀“过去 vs. 现在”方式与效率对比', '平衡经济与生态：提升利用效率的发展建议'].every((s) => ec0.text.includes(s)));
     assert.deepStrictEqual(ec0.chapters, ['生态承载力有限，2000—2005 年生态足迹上升', '提高生态承载力，同时发展经济', '生态足迹从哪里来？', '哪些因素影响万元 GDP 生态足迹？', '长汀怎么做，2025 年取得了什么成果？', '未来的发展计划（2027—2030 年）'], '承载力 → 平衡 → 构成 → 影响因素 → 措施成果 → 计划');
-    assert.deepStrictEqual(ec0.topCards, ['生态承载力：这片土地能供给多少？', '2000—2005 年 · 长汀足迹与承载力', '生态盈亏 × 生态效率']);
+    assert.deepStrictEqual(ec0.topCards, ['2000—2005 年 · 长汀足迹与承载力', '生态盈亏 × 生态效率']);
     assert.ok(ec0.cells === 4 && ec0.caseCell.includes('长汀 · 2003') && ec0.text.includes('长汀在 2000—2005 年均为赤字'));
     assert.ok(!ec0.text.includes('生态足迹提高不可避免') && ec0.text.includes('劳动力向二、三产业转移'));
-    assert.ok(ec0.text.includes('仅凭足迹表不能判定') && !ec0.text.includes('肉蛋吃得更多'));
+    assert.ok(!ec0.text.includes('仅凭足迹表不能判定') && !ec0.text.includes('肉蛋吃得更多'));
     assert.ok(ec0.text.includes('人均 GDP · 当年价') && ec0.text.includes('林下经济产业链产值'));
-    assert.ok(ec0.text.includes('推断：') && ec0.text.includes('生态赤字过大')); assert.strictEqual(ec0.ranges, 5); assert.ok(ec0.dense > 0 && ec0.svg > 0);
+    assert.ok(!ec0.text.includes('推断：') && ec0.text.includes('生态赤字过大')); assert.strictEqual(ec0.ranges, 5); assert.ok(ec0.dense > 0 && ec0.svg > 0);
     const presentations = await evaluate(`Array.from(document.querySelectorAll("#tab-economy .econ-page"), (v) => ({
       edition: v.dataset.editionView,
       goal: v.querySelector('.econ-goal').textContent,
@@ -343,20 +343,15 @@ async function main() {
       assert.ok(view.goal.includes('如何保护生态环境的同时保障经济的发展？') && view.goal.includes('人口、资源、环境与发展的平衡'));
       assert.deepStrictEqual(view.chapters, ec0.chapters, '两版使用同一条叙事');
       assert.deepStrictEqual([view.parts.length, view.measures, view.results], [6, 4, 4]);
-      assert.ok(['GDP 增长 45.3%', '37.0%', '57.3%', '推断：'].every((s) => view.text.includes(s)));
-      assert.ok(['2001—2005 年增长了多少？', '万元 GDP 足迹下降，赤字为什么还在扩大？', '平衡发展要同时做两件事', '万元 GDP 生态足迹主要影响因素探究'].every((s) => view.text.includes(s)));
-      assert.ok(['13.5万亩', '101.2亿元', '改进措施（2000—2025 年）', '什么是万元 GDP 生态足迹？', '是全国平均的 1.5 倍', '改进成果（2025 年）', '水土流失率为 6.18%', '森林覆盖率为 79.55%', '人均 GDP 为 9.58 万元', '这二十多年，长汀一边封山育林', '接下来几年，长汀要继续守住生态底线'].every((s) => view.text.includes(s)));
+      assert.ok(view.text.includes('万元 GDP 生态足迹主要影响因素探究'));
+      assert.ok(['13.5万亩', '101.2亿元', '改进措施（2000—2025 年）', '什么是万元 GDP 生态足迹？', '是全国平均的 1.5 倍', '改进成果（2025 年）', '如今，长汀的山更绿了，水土流失更少了，林下经济和生态旅游也发展起来了。', '这二十多年，长汀一边封山育林、治理水土，一边发展林下经济与生态文旅，把生态修复和产业发展结合起来。', '接下来几年，长汀要继续守住生态底线'].every((s) => view.text.includes(s)));
+      for (const removed of ['生态承载力：这片土地能供给多少？', '2001—2005 年增长了多少？', '万元 GDP 足迹下降，赤字为什么还在扩大？', '平衡发展要同时做两件事', '农、林、牧、渔业提供食物和原料', '工业和建筑业把原料变成产品和建筑', '交通、商贸、旅游等服务业创造收入和就业', '产业结构：三个产业的 GDP 占比', '生态足迹构成：三个产业各占多少', '产业占比：各产业创造了多少 GDP？', '生态足迹占比：各产业占用了多少生态资源？', '各因素单独提高 20 个单位的降幅', '基准与模拟结果', '四项一起做，模拟中的 2003 年赤字会转为盈余']) {
+        assert.ok(!view.text.includes(removed), '经济页应移除：' + removed);
+      }
       assert.doesNotMatch(view.text, /肉蛋吃得更多|用能增加，人均化石燃料足迹|为民办实事项目|生态环境明显变好|山上越来越绿|当地经济也跟着发展起来了/);
       assert.strictEqual(view.rows.length > 0, detailed, '今昔对比表只在详细版出现');
       if (detailed) {
-        assert.ok(['产业占比：各产业创造了多少 GDP？', '生态足迹占比：各产业占用了多少生态资源？'].every((s) => view.text.includes(s)));
-        assert.ok(view.text.includes('仅凭足迹表不能判定'));
         assert.ok(view.rows.some((r) => r.includes('人均 GDP2003 年为 5,105 元')) && view.rows.some((r) => r.includes('万元 GDP 足迹2003 年 2.58 gha/万元2025 年 1.00 gha/万元') && !r.includes('（模拟）')));
-      } else {
-        assert.ok(['产业结构：三个产业的 GDP 占比', '生态足迹构成：三个产业各占多少'].every((s) => view.text.includes(s)));
-        for (const removed of ['生态承载力：这片土地能供给多少？', '各因素单独提高 20 个单位的降幅', '基准与模拟结果', '四项一起做，模拟中的 2003 年赤字会转为盈余']) {
-          assert.ok(!view.text.includes(removed), '简略版应移除：' + removed);
-        }
       }
       for (const phrase of ['0.219 gha/人', '以一片林地为例', '把规模和效率分开看', '跟踪指标：']) {
         assert.strictEqual(view.text.includes(phrase), detailed, phrase);
@@ -388,7 +383,7 @@ async function main() {
       });
       return { pairs, bars, missing: charts.some((chart) => chart.textContent.includes('—')) };
     })()`);
-    assert.deepStrictEqual(comparison, { pairs: [true, true], bars: [[6, 6, 3], [1, 1, 1, 1], [3, 3], [3, 4]], missing: false });
+    assert.deepStrictEqual(comparison, { pairs: [], bars: [[6, 6, 3], [3, 4]], missing: false });
     const pathDemo = await evaluate(`(() => {
       const v = document.querySelector('#tab-economy [data-edition-view=detailed]');
       const input = v.querySelector('input[aria-label="GDP 规模扩张"]');
