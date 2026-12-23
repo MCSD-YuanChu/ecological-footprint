@@ -46,6 +46,8 @@ test('简略个人恢复保留七个可见键，空存档与课堂 schema2 不�
   assert.equal(PersonalUI.restore({}).hasSaved, false);
   assert.deepEqual(PersonalUI.restore({ schema: 2, profileId: 'female', revealed: true }).input, empty);
   assert.equal(PersonalUI.restore({ schema: 2, profileId: 'female' }).hasSaved, false);
+  assert.equal(PersonalUI.restore({ input: { schema: 2, profileId: 'female' } }).hasSaved, false);
+  assert.deepEqual(PersonalUI.restore({ input: { schema: 2, profileId: 'female' } }).input, empty);
 });
 
 test('课堂探究恢复只接受新存档，旧三步问卷明确重新开始', () => {
