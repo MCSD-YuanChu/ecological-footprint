@@ -16,7 +16,7 @@ A zero-build, dependency-free ecological footprint calculator for high-school cl
 
 - **Calculator**: decoupled pure calculation services behind six pages: high-school classroom, personal, regional, case reproduction, parameter library, and method notes.
 - **Research reports**: concepts, calculation methods, data provenance, step-by-step re-calculations of three Fujian papers, and corrections based on the 2026 National Footprint and Biocapacity Accounts.
-- **Data and verification**: 266 parameters (including 17 explicitly marked missing), 294 unit, property, style & architecture contract tests, and 31 Chromium interaction paths.
+- **Data and verification**: 338 parameters (including 17 explicitly marked missing), 294 unit, property, style & architecture contract tests, and 31 Chromium interaction paths.
 
 Current application version: `1.0.0`. Interface, parameters, printing and exports share one version; NEFBA and other source editions remain independent.
 
@@ -30,7 +30,7 @@ The simple and detailed editions keep separate Personal and Regional inputs. The
 | Personal | Quick questionnaire or detailed inventory; six-category footprint, Earths, overshoot day, pressure indicators, annual/average-day views, and carbon inventory |
 | Regional | Simple: local evidence and coverage gaps plus a national whole-account fallback and scenario balance. Detailed: person/city/China, production/mixed/full-consumption accounts, six-category supply and demand, observed days, economic and independent extensions. |
 | Case reproduction | Original data and step-by-step corrections for Sanming 2020, Fujian 2006–2010, and Changting 2000–2005 |
-| Parameter library | 266 parameters with value, unit, data year, source, link, confidence, and notes; searchable and filterable |
+| Parameter library | 338 parameters with value, unit, data year, source, link, confidence, and notes; searchable and filterable |
 | About | Method, application version, carbon conversion, personal allocation, regional boundaries, scope, and sources |
 
 See the [calculator manual](calculator/README.md) for interaction details, calculation conventions, and known limitations (Chinese).

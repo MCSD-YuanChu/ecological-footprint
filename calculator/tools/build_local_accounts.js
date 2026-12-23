@@ -7,7 +7,7 @@ const SCHEMA_VERSION = 'ef-local-accounts/v1';
 const DATA_PATH = path.join(__dirname, '..', 'data', 'local', 'accounts.json');
 const OUTPUT = path.join(__dirname, '..', 'src', 'local_accounts.js');
 const AREA_KEYS = ['crop', 'orchard', 'forest', 'grazing', 'fishing', 'built'];
-const PROVENANCE = new Set(['true-zero', 'unknown', 'included-in-crop', 'official', 'paper', 'derived']);
+const PROVENANCE = new Set(['true-zero', 'unknown', 'included-in-crop', 'official', 'paper', 'derived', 'estimated']);
 const EXPECTED_IDS = ['sanming-2020', 'sanming-2023', 'fujian-2010', 'changting-2003'];
 const SHA256 = /^[a-f0-9]{64}$/;
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -28,6 +28,24 @@ function validateSources(sources) {
     if (source.sha256 && !isText(source.archivePath)) errors.push(at + ' 有 sha256 必须有 archivePath');
     if (source.archivePath && (path.isAbsolute(source.archivePath) || source.archivePath.split(/[\\/]/).includes('..'))) errors.push(at + '.archivePath 必须是仓库相对路径');
     if (source.publishedAt !== null && source.publishedAt !== undefined && !isIsoDate(source.publishedAt)) errors.push(at + '.publishedAt 日期无效');
+  }
+  return errors;
+}
+
+function validateAreaEstimates(record, sourceIds, at) {
+  const errors = [], estimates = record.areaEstimates || {}, provenance = record.areaProvenance || {}, recordSources = new Set(record.sources || []);
+  for (const key of AREA_KEYS) if (provenance[key] === 'estimated' && !estimates[key]) errors.push(at + '.areaEstimates.' + key + ' 缺失');
+  for (const [key, estimate] of Object.entries(estimates)) {
+    const where = at + '.areaEstimates.' + key;
+    if (provenance[key] !== 'estimated') errors.push(where + ' 对应的 provenance 必须是 estimated');
+    if (!isNumber(estimate.value) || estimate.value !== record.areas?.[key]) errors.push(where + '.value 必须与 areas 一致');
+    if (!isText(estimate.method) || !Number.isInteger(estimate.dataYear)) errors.push(where + ' 缺少 method 或 dataYear');
+    if (!['high', 'medium', 'low'].includes(estimate.confidence)) errors.push(where + '.confidence 无效');
+    if (!Array.isArray(estimate.inputs) || !estimate.inputs.length) errors.push(where + '.inputs 缺失');
+    for (const input of [...(estimate.inputs || []), ...(estimate.crossCheck ? [estimate.crossCheck] : [])]) {
+      if (!isNumber(input.value) || !sourceIds.has(input.sourceId)) errors.push(where + ' 的输入缺少数值或来源');
+      else if (!recordSources.has(input.sourceId)) errors.push(where + ' 的输入来源未列入本记录 sources：' + input.sourceId);
+    }
   }
   return errors;
 }
@@ -65,6 +83,7 @@ function validateAccounts(data) {
       if (value === 0 && status !== 'true-zero') errors.push(at + '.areas.' + key + ' 只有 true-zero 才可为 0');
     }
     for (const key of Object.keys(provenance)) if (!PROVENANCE.has(provenance[key])) errors.push(at + '.areaProvenance.' + key + ' 无效');
+    errors.push(...validateAreaEstimates(record, sourceIds, at));
     if (!Array.isArray(record.unmodelledAreas)) errors.push(at + '.unmodelledAreas 必须是数组');
     for (const [j, item] of (record.unmodelledAreas || []).entries()) {
       if (item.value !== null && (!isNumber(item.value) || item.value < 0)) errors.push(at + '.unmodelledAreas[' + j + '].value 无效');

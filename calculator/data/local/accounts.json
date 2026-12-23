@@ -3,12 +3,13 @@
   "dataset": "ef-local-accounts",
   "generatedBy": "calculator/tools/build_local_accounts.js",
   "dataCutoffAt": "2026-12-22",
-  "description": "四地可核原始地方数据适配层。只汇总逐项来源与缺口，不计算完整生态足迹或消费账户；缺失用 null 或空数组并在 missing 登记，绝不用 0 或旧值补。",
+  "description": "四地可核原始地方数据适配层。只汇总逐项来源与缺口，不计算完整生态足迹或消费账户；缺失用 null 或空数组并在 missing 登记，绝不用 0 或旧值补。园地缺原表时可按 areaEstimates 登记的来源和公式估算，并标 estimated。",
   "missingPolicy": "numeral missing => null or []; a 0 is only a source-reported true zero and its areaProvenance is true-zero",
   "provenanceLegend": {
     "official": "官方统计原表或官方公告原值",
     "paper": "论文原表转录（非官方调查原表）",
     "derived": "由已核数值按明示口径反推或相加，不是原表独立观测",
+    "estimated": "当地原表缺失，按已登记来源和公式估算；必须在 areaEstimates 登记取值、方法、输入与可信度",
     "included-in-crop": "该园地原值单列，核算时只可并入耕地一次，不得与耕地重复相加",
     "unknown": "未取得，值为 null，不得写 0",
     "true-zero": "原表明确写 0，才可为 0；与 unknown 分开"
@@ -445,7 +446,7 @@
       },
       "areas": {
         "crop": 2024941.25,
-        "orchard": null,
+        "orchard": 815200,
         "forest": 6256412.9,
         "grazing": 1026.12,
         "fishing": 107560.09,
@@ -453,7 +454,7 @@
       },
       "areaProvenance": {
         "crop": "derived",
-        "orchard": "unknown",
+        "orchard": "estimated",
         "forest": "derived",
         "grazing": "derived",
         "fishing": "derived",
@@ -465,19 +466,29 @@
         "grazing": "由论文承载力人均值反推的现有重建输入（估算）；数值为四舍五入重建，标 derived。",
         "fishing": "由论文承载力人均值反推的现有重建输入（估算）；不是水域调查面积，标 derived。",
         "built": "由论文承载力人均值反推的现有重建输入（估算）；与现有 regional 重建输入 builtUp_ha=408470 不同，分别原样保留。",
-        "orchard": "论文未给园地面积，无原表；留 null，不得写 0。"
+        "orchard": "论文未给园地面积。取第二次全国土地调查福建园地 81.52 万公顷（标准时点 2009-12-31）代表 2010 年，属相邻年份估算。"
       },
-      "unmodelledAreas": [
-        {
-          "id": "orchard",
-          "name": "园地",
-          "value": null,
+      "areaEstimates": {
+        "orchard": {
+          "value": 815200,
           "unit": "ha",
-          "provenance": "unknown",
-          "sourceId": null,
-          "note": "无原表、无论文数值；未知留空，不以 0 代。"
+          "dataYear": 2009,
+          "confidence": "medium",
+          "method": "直接采用 2009-12-31 标准时点的全省园地面积 81.52 万公顷，不作增减调整。",
+          "inputs": [
+            {
+              "id": "fujian.orchard2009",
+              "name": "福建园地面积（二调）",
+              "value": 815200,
+              "unit": "公顷",
+              "sourceId": "fujian-second-land-survey-2009"
+            }
+          ],
+          "crossCheck": null,
+          "note": "耕地面积是按论文承载力反推的重建值，两者来源不同；相加后耕地类承载力可能偏高。"
         }
-      ],
+      },
+      "unmodelledAreas": [],
       "production": {
         "bio": [],
         "energy": [],
@@ -551,7 +562,8 @@
       "sources": [
         "fujian-yearbook-2011-0301",
         "fujian-energy-balance-2010",
-        "fujian-paper-zheng-2012"
+        "fujian-paper-zheng-2012",
+        "fujian-second-land-survey-2009"
       ]
     },
     {
@@ -570,7 +582,7 @@
       },
       "areas": {
         "crop": 28846.78,
-        "orchard": null,
+        "orchard": 15046.67,
         "forest": 254536.65,
         "grazing": 99.69,
         "fishing": 5143.85,
@@ -578,7 +590,7 @@
       },
       "areaProvenance": {
         "crop": "paper",
-        "orchard": "unknown",
+        "orchard": "estimated",
         "forest": "paper",
         "grazing": "paper",
         "fishing": "paper",
@@ -590,19 +602,42 @@
         "grazing": "论文表2原列：99.69 公顷；表1与表2牧草地均衡因子冲突（表1 0.47，表2列1.35）。",
         "fishing": "论文表2原列：5143.85 公顷。",
         "built": "论文表2原列：5536.71 公顷。",
-        "orchard": "论文表2无园地面积，留 null，不得写 0。"
+        "orchard": "论文表2无园地面积，2003 年县级土地调查原表未取得。以《长汀县志（1988—2003）》2003 年果树面积 14360 公顷与茶园面积 686.67 公顷之和近似；是农业统计面积，不是国土调查园地。"
       },
-      "unmodelledAreas": [
-        {
-          "id": "orchard",
-          "name": "园地",
-          "value": null,
+      "areaEstimates": {
+        "orchard": {
+          "value": 15046.67,
           "unit": "ha",
-          "provenance": "unknown",
-          "sourceId": null,
-          "note": "论文表2无此项；未知留空，不以 0 代。"
+          "dataYear": 2003,
+          "confidence": "medium",
+          "method": "2003 年全县果树面积 + 茶园面积。",
+          "inputs": [
+            {
+              "id": "changting.fruitArea",
+              "name": "长汀果树面积",
+              "value": 14360,
+              "unit": "公顷",
+              "sourceId": "changting-gazetteer-1988-2003"
+            },
+            {
+              "id": "changting.teaArea",
+              "name": "长汀茶园面积",
+              "value": 686.67,
+              "unit": "公顷",
+              "sourceId": "changting-gazetteer-1988-2003"
+            }
+          ],
+          "crossCheck": {
+            "value": 5760,
+            "unit": "ha",
+            "dataYear": 2003,
+            "sourceId": "changting-yearbook-2004-1720",
+            "note": "按长汀水果、茶叶产量除以全省平均单产只得约 5760 公顷；县志载 2003 年果品单产 2806.41 千克/公顷，远低于全省平均，故该推算偏低，不采用。"
+          },
+          "note": "果树面积含板栗 5540 公顷，可能与论文林地面积部分重叠。"
         }
-      ],
+      },
+      "unmodelledAreas": [],
       "production": {
         "bio": [
           {
@@ -653,21 +688,23 @@
         "bio": [],
         "energy": [],
         "missing": [
-          "householdConsumption.bio",
+          "householdConsumption.bio.农村分品种消费量",
+          "householdConsumption.bio.城镇蔬菜水果油奶",
           "householdConsumption.energy"
         ],
         "itemCount": null,
         "presentCount": 0,
-        "scope": "2003 年长汀未取得城乡食品实物消费量、分能源消费；不得用产量、播种面积、消费金额或论文人均足迹补位。",
+        "scope": "《长汀县志（1988—2003）》第 98—99 页：城镇居民人均消费粮食 96、猪牛禽肉 52.1、鲜蛋 8.3、水产品 10.7 千克，农村居民人均现金购买肉类 24.5 千克。品种不全，不单列足迹小计；缺项用福建同年城乡均值代替，只用于校正下方估算。农村肉类原表未细分禽类，按肉禽合计与福建肉禽比例拆分，属近似。",
         "missingBioCount": null
       },
       "industrialEnergy": {
         "input": [],
         "missing": [
-          "industrialEnergy.input",
+          "industrialEnergy.工业用煤",
+          "industrialEnergy.2003年电网因子",
           "industrialEnergy.totalEnergy"
         ],
-        "scope": "2003 年长汀未取得分品种能源消费或全社会用电量，留空；不得用论文碳足迹折算的 160456430 千瓦时冒充实测。"
+        "scope": "《长汀县志（1988—2003）》：2003 年全县总用电量 16387.39 万千瓦时、生活用煤 30000 吨、汽柴油销售 13947 吨、液化石油气 950 吨。工业用煤和同年电网因子没有原表，不单列足迹小计；用电量已用于校正下方估算。"
       },
       "trade": {
         "status": "missing",
@@ -688,12 +725,16 @@
       "notes": [
         "长汀 2003 人口取《福建统计年鉴2004》17-6 户籍人口 492370，不采用论文表2反推的约 49.3 万；不得把 493000 当实测。",
         "长汀 2003 的 areas 是论文表2的 paper 土地，非官方国土调查；不能标 official。",
-        "生产 7 项为统计年鉴 17-20 原表产量，只作 production，不等于消费量；消费、能源、贸易全部缺失。"
+        "生产 7 项为统计年鉴 17-20 原表产量，只作 production，不等于消费量。当地用电、食品消费等活动量登记在参数库 county.changting.2003.*，只用于按人均活动量校正全国账户；贸易缺失。"
       ],
       "sources": [
         "changting-yearbook-2004-1706",
         "changting-yearbook-2004-1720",
-        "changting-paper-ma-2007"
+        "changting-paper-ma-2007",
+        "fujian-yearbook-2004-0810",
+        "fujian-yearbook-2004-0811",
+        "fujian-yearbook-2004-0822",
+        "changting-gazetteer-1988-2003"
       ]
     }
   ],
@@ -957,6 +998,71 @@
       "sourceType": "paper",
       "sha256": "a4c466ce91cf77acd849766b09520be2e485701badbd983b10dfa7d0d24f27ef",
       "archivePath": "docs/research/historical-papers/从GDP和生态足迹关联角度研究生态足迹结构——以福建长汀县为例_马璇 (1).pdf"
+    },
+    {
+      "id": "fujian-yearbook-2004-0810",
+      "title": "福建统计年鉴2004 表8-10 年末各类水果和亚热带作物实有面积",
+      "publisher": "福建省统计局",
+      "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz04/html/0810.htm",
+      "dataYears": [
+        2003
+      ],
+      "publishedAt": null,
+      "sourceType": "official-yearbook",
+      "sha256": "b3b75d65c1de6f40e17ff39c9e62756eacfac162af5485cdb7a151d9be8c68f8",
+      "archivePath": "docs/research/orchard-area/0810.htm"
+    },
+    {
+      "id": "fujian-yearbook-2004-0811",
+      "title": "福建统计年鉴2004 表8-11 主要年份茶叶 水果实有面积",
+      "publisher": "福建省统计局",
+      "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz04/html/0811.htm",
+      "dataYears": [
+        2003
+      ],
+      "publishedAt": null,
+      "sourceType": "official-yearbook",
+      "sha256": "5947d993adee692ed59bb9f617b0dddbc483d9f8c2bbae9e8a7f4f8fa09dabf5",
+      "archivePath": "docs/research/orchard-area/0811.htm"
+    },
+    {
+      "id": "fujian-yearbook-2004-0822",
+      "title": "福建统计年鉴2004 表8-22 主要年份茶叶 水果产量",
+      "publisher": "福建省统计局",
+      "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz04/html/0822.htm",
+      "dataYears": [
+        2003
+      ],
+      "publishedAt": null,
+      "sourceType": "official-yearbook",
+      "sha256": "9a00deb98d5078f84e9e6f2bee3d2a5605d4e21ca8af31d24145373304bd892b",
+      "archivePath": "docs/research/orchard-area/0822.htm"
+    },
+    {
+      "id": "fujian-second-land-survey-2009",
+      "title": "福建省第二次全国土地调查主要数据成果公报",
+      "publisher": "福建省国土资源厅、福建省统计局等",
+      "url": "https://fujian.gov.cn/zwgk/sjfb/tjgb/201407/t20140702_1134283.htm",
+      "dataYears": [
+        2009
+      ],
+      "publishedAt": "2014-07-02",
+      "sourceType": "official-bulletin",
+      "sha256": "2d39dbd7773b573390ed010d93fd52f69f45157efa89e193dbcad50ea8fa842a",
+      "archivePath": "docs/research/orchard-area/t20140702_1134283.htm"
+    },
+    {
+      "id": "changting-gazetteer-1988-2003",
+      "title": "长汀县志（1988—2003）卷七农业第二章第三节 果茶（第 145—146 页）",
+      "publisher": "长汀县地方志编纂委员会；中华书局",
+      "url": "http://data.fjdsfzw.org.cn/upload/Annals/PDF/1988/61acdc2d67904bd889c70c3708ddee80.pdf",
+      "dataYears": [
+        2003
+      ],
+      "publishedAt": null,
+      "sourceType": "county-gazetteer",
+      "sha256": "61f199268cefe162efabf6decd3cdea9156df0de9173f4635a8cf0db2cd71263",
+      "archivePath": "docs/research/changting-gazetteer-1988-2003/61acdc2d67904bd889c70c3708ddee80.pdf"
     }
   ]
 }
