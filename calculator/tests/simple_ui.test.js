@@ -69,6 +69,9 @@ test('课堂恢复升级旧男女存档，旧三步问卷明确重新开始', ()
   assert.match(upgraded.notice, /不区分男女/);
   assert.deepEqual(ClassroomUI.restore({ input: old }).input, upgraded.input, '包装的旧课堂存档同样升级');
   assert.equal(ClassroomUI.restore({ schema: 2, profileId: null }).input.profileId, 'reference');
+  const oldCustom = ClassroomUI.restore({ ...old, customEnergyKcal: 2350 });
+  assert.equal(oldCustom.hasSaved, true); assert.equal(oldCustom.upgraded, true);
+  assert.equal(oldCustom.input.customEnergyKcal, 2350); assert.equal(Lab.calculate(oldCustom.input).energyKcalPerDay, 2350);
   const bad = ClassroomUI.restore({ schema: 2, customEnergyKcal: 0 });
   assert.match(bad.notice, /已恢复默认值/);
   assert.deepEqual(bad.input, { ...Lab.DEFAULT_INPUT });
@@ -83,6 +86,7 @@ test('课堂数字、面积和预测结论保持可读且来自结果', () => {
   assert.equal(ClassroomUI.footballText({ footballFields: 1 }), '约 1.00 个足球场');
   assert.equal(ClassroomUI.footballText({ footballFields: 0.001 }), '<0.01 个足球场');
   assert.equal(ClassroomUI.footballText({ footballFields: 0 }), '0 个足球场');
+  assert.equal(ClassroomUI.footballText({ footballFields: -1 }), '—');
   const result = Lab.calculate({ ...Lab.DEFAULT_INPUT, prediction: 'pork', revealed: true });
   const outcome = ClassroomUI.verdict(result.diets, 'pork');
   assert.equal(outcome.top.id, 'pork');
@@ -138,7 +142,9 @@ test('课堂界面不再复制旧问卷或核心公式，并保留独立保存�
   assert.ok(classroom.includes("data-role': 'classroom-lab-custom-energy'"));
   assert.ok(classroom.includes('Lab.electricityExperiment'));
   assert.ok(ClassroomUI.FORMULAS[0][1].includes('2200'));
-  assert.ok(ClassroomUI.FORMULAS.some(([, formula]) => formula.includes('7140') && formula.includes('不用 gha')));
+  assert.ok(ClassroomUI.FORMULAS.some(([, formula]) => formula.includes('7140') && formula.includes('不用 gha') && formula.includes('105 m×68 m')));
+  assert.ok(ClassroomUI.BOUNDARIES.every((text) => !/男生|女生|人均/.test(text)));
+  assert.ok(ClassroomUI.BOUNDARIES.some((text) => text.includes('算术中点') && text.includes('不是统计调查均值')));
   assert.equal(ClassroomUI.METHOD_STEPS.length, 3);
   assert.ok(classroom.includes("data-role': 'classroom-lab-method'"));
   assert.ok(classroom.includes("data-role': 'classroom-lab-reference'"));

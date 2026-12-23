@@ -5,12 +5,12 @@
 }(typeof self !== 'undefined' ? self : this, function (P, Land, Bio, Carbon) {
   'use strict';
 
-  const DAYS_PER_YEAR = 365, MU_PER_HA = 15, M2_PER_HA = 10000, FOOTBALL_FIELD_M2 = 7140;
+  const DAYS_PER_YEAR = 365, MU_PER_HA = 15, M2_PER_HA = 10000, FOOTBALL_FIELD_M2 = 105 * 68;
   const OPTS = Object.freeze({ eqfSet: 'nfa-2026-derived', yieldSet: 'personal-mixed-2024-legacy', oceanMode: 'account' });
   const ELECTRICITY_BASE_KWH = P.value('base.residential_electricity_percapita');
   const POWER_SCALES = Object.freeze([0.5, 1, 1.5, 2]);
   const PROFILE_DEFS = [
-    { id: 'reference', label: '高中生人均（不区分男女）', paramId: 'classroom.diet.reference.energy_kcal' }
+    { id: 'reference', label: '高中生教学参考（不区分男女）', paramId: 'classroom.diet.reference.energy_kcal' }
   ];
   const PROFILES = Object.freeze(PROFILE_DEFS.map((profile) => Object.freeze({ ...profile, energyKcal: P.value(profile.paramId), dataYear: P.get(profile.paramId)?.dataYear ?? null })));
   const DIETS = Object.freeze([
@@ -98,7 +98,7 @@
       return { id: product, product, label, dailyGrams, inventoryAmount: dailyGrams / 1000, energyKcal: null };
     });
     return dietResult(definition, energyKcal, foods, [
-      '均衡餐盘取 2022 年 14～17 岁宝塔 2000—2400 kcal/天的中点结构，再按所选参考能量等比例缩放；男生 2500 kcal 属于超出原区间的明示教学外推。单项能量不另用第二套成分表反推。',
+      '均衡餐盘取 2022 年 14～17 岁宝塔 2000—2400 kcal/天的中点结构，再按教学参考能量等比例缩放；自定义标尺超出 2000—2400 kcal/天时属于明示教学外推。单项能量不另用第二套成分表反推。',
       '大豆、坚果和畜禽肉拆分使用明示代理参数（畜禽肉按 2024 年全国居民人均畜肉 38.1、禽肉 12.5 kg/年 的比例拆分）；食盐没有对应足迹参数，未按 0 补入。',
       '谷薯类按原粮当量进入土地计算；动物产品现代统一单产缺失，沿用项目明确标注的 1990 年代旧法。'
     ]);

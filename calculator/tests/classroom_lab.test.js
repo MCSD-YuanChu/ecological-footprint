@@ -12,7 +12,9 @@ test('高中生统一使用不区分男女的2200千卡教学参考，旧男女�
   const reference = P.get('classroom.diet.reference.energy_kcal');
   assert.equal(reference.value, 2200);
   assert.match(reference.scope, /不按性别分列/);
-  assert.match(reference.note, /区间中点/);
+  assert.match(reference.scope, /不是统计调查均值/);
+  assert.match(reference.note, /区间算术中点/);
+  assert.match(P.get('classroom.diet.male.energy_kcal').scope, /不参与当前统一教学参考实验/);
   for (const profileId of [null, undefined, 'male', 'female']) {
     const normalized = Lab.normalizeInput({ schema: 2, profileId, prediction: 'pork', revealed: true });
     assert.equal(normalized.schema, 3);
@@ -20,6 +22,9 @@ test('高中生统一使用不区分男女的2200千卡教学参考，旧男女�
     assert.equal(Lab.calculate(normalized).energyKcalPerDay, 2200);
   }
   assert.equal(Lab.normalizeInput({ schema: 3, prediction: 'pork' }).profileId, 'reference');
+  const oldCustom = Lab.normalizeInput({ schema: 2, profileId: 'female', customEnergyKcal: 2350, prediction: 'pork', revealed: true });
+  assert.equal(oldCustom.customEnergyKcal, 2350);
+  assert.equal(Lab.calculate(oldCustom).energyKcalPerDay, 2350, '旧存档升级不覆盖教师显式自定义能量');
   assert.deepEqual(Lab.normalizeInput({}), { ...Lab.DEFAULT_INPUT });
   assert.deepEqual(Lab.normalizeInput({ prediction: 'pork' }), { ...Lab.DEFAULT_INPUT });
   assert.deepEqual(Lab.normalizeInput({ grain: 1, commute: 'bus', monthlyKWh: 300 }), { ...Lab.DEFAULT_INPUT });
@@ -31,7 +36,7 @@ test('高中生统一使用不区分男女的2200千卡教学参考，旧男女�
 test('三种饮食共享统一每日参考能量，年度化统一为365天', () => {
   const result = Lab.calculate(input());
   assert.equal(result.energyKcalPerDay, 2200);
-  assert.equal(result.profile.label, '高中生人均（不区分男女）');
+  assert.equal(result.profile.label, '高中生教学参考（不区分男女）');
   assert.equal(result.diets.length, 3);
   for (const diet of result.diets) {
     assert.equal(diet.dailyEnergyKcal, result.energyKcalPerDay);
@@ -48,6 +53,8 @@ test('三种饮食共享统一每日参考能量，年度化统一为365天', ()
   }
   const balanced = result.diets.find((diet) => diet.id === 'balanced');
   assert.ok(balanced.notes.some((note) => note.includes('38.1') && note.includes('12.5')), '均衡餐盘应显示肉禽拆分比例');
+  assert.ok(balanced.notes.some((note) => note.includes('2000—2400') && note.includes('自定义标尺超出')), '均衡餐盘说明应保留原区间并标明自定义外推');
+  assert.ok(balanced.notes.every((note) => !/男生|女生|2500/.test(note)), '当前结果不得残留旧男女情景文案');
 });
 
 test('足球场只按各年度生产面积换算，土地与水域保持分项', () => {
@@ -58,6 +65,18 @@ test('足球场只按各年度生产面积换算，土地与水域保持分项',
       near(area.footballFields, area.m2 / 7140);
       near(area.footballFields * 7140, area.m2);
       near(area.m2, area.mu / 15 * 10000);
+    }
+  }
+  const expected = {
+    balanced: { crop: [1091.6157644386096, 0.15288736196619182], grazing: [3860.365171623328, 0.5406673909836593], fishing: [7866.379310344828, 1.1017337969670626] },
+    rice: { crop: [545.654231847927, 0.07642216132323908] },
+    pork: { grazing: [19216.37172697011, 2.6913685892115] }
+  };
+  for (const [dietId, areas] of Object.entries(expected)) {
+    const diet = result.diets.find((item) => item.id === dietId);
+    for (const [land, [m2, fields]] of Object.entries(areas)) {
+      const area = diet.landAreas.find((item) => item.land === land);
+      near(area.m2, m2); near(area.footballFields, fields);
     }
   }
   const balanced = result.diets.find((diet) => diet.id === 'balanced');

@@ -165,18 +165,18 @@
         const selected = r.diets.find((diet) => diet.id === r.combined.dietId), electricity = r.electricity.year;
         area.append(el('h2', { text: '高中课堂探究：等能量饮食与生活用电' }), U.kpiGrid([
           { k: '综合足迹（所选饮食＋用电）', v: fmt(r.combined.annualGha, 3), u: 'gha/人·年' },
-          { k: `${r.profile.label}每日参考能量`, v: fmt(r.energyKcalPerDay, 0), u: 'kcal/人·天' },
+          { k: `${r.profile.label}能量`, v: fmt(r.energyKcalPerDay, 0), u: 'kcal/人·天' },
           { k: '人均生活用电', v: fmt(electricity.kwh, 0), u: 'kWh/年' },
           { k: '用电森林吸收服务', v: fmt(electricity.forestMu, 2), u: '亩森林·年' }
         ]));
-        area.append(el('h2', { text: '三种等能量饮食' }), table([{ label: '情景' }, { label: '每日参考能量（kcal）', num: true }, { label: '年度生态足迹（gha）', num: true }], r.diets.map((diet) => [diet.label, fmt(diet.dailyEnergyKcal, 0), fmt(diet.annualGha, 3)])));
+        area.append(el('h2', { text: '三种等能量饮食' }), table([{ label: '情景' }, { label: '每日参考能量（kcal）', num: true }, { label: '年度生态足迹（gha/人·年）', num: true }], r.diets.map((diet) => [diet.label, fmt(diet.dailyEnergyKcal, 0), fmt(diet.annualGha, 3)])));
         area.append(el('h2', { text: `所选饮食：${selected.label}` }), el('p', { text: selected.dailyAmountLabel }), table([{ label: '生产土地与水域（不含碳吸收地）' }, { label: '平方米/人·年', num: true }, { label: '亩/人·年', num: true }, { label: '足球场（7140 m²/个）', num: true }], selected.landAreas.map((land) => [land.label, fmt(land.m2, 0), fmt(land.mu, 2), land.footballFields > 0 && land.footballFields < 0.01 ? '<0.01' : fmt(land.footballFields, 2)])));
         area.append(el('h2', { text: '独立生活用电实验' }), table([{ label: '尺度' }, { label: '用电（kWh）', num: true }, { label: '直接 CO₂（kg）', num: true }, { label: '生态足迹（gha）', num: true }, { label: '森林吸收面积（亩·年）', num: true }], [
           ['1 度电', fmt(r.electricity.oneKwh.kwh, 0), fmt(r.electricity.oneKwh.co2Kg, 4), fmt(r.electricity.oneKwh.gha, 6), fmt(r.electricity.oneKwh.forestMu, 5)],
           ['人均一天', fmt(r.electricity.day.kwh, 2), fmt(r.electricity.day.co2Kg, 2), fmt(r.electricity.day.gha, 6), fmt(r.electricity.day.forestMu, 5)],
           ['人均一年', fmt(electricity.kwh, 0), fmt(electricity.co2Kg, 0), fmt(electricity.gha, 3), `${fmt(electricity.forestMu, 2)}（区间 ${fmt(electricity.forestMuLow, 2)}—${fmt(electricity.forestMuHigh, 2)}）`]
         ]));
-        area.append(el('p', { class: 'mini', text: '生产土地与水域按全球平均单产折算，足球场仅按分类年度 m²÷7140 作面积类比；它们与森林碳吸收服务面积、全球公顷是不同指标，不能互相改名或合并成“总良田亩数”。极端饮食仅作等能量思想实验，不是饮食建议。' }));
+        area.append(el('p', { class: 'mini', text: '生产土地与水域按全球平均单产折算，足球场仅按分类年度 m²÷7140 作面积类比（7140 m² 取 105 m×68 m 常用推荐比赛场地规格的约数）；它们与森林碳吸收服务面积、全球公顷是不同指标，不能互相改名或合并成“总良田亩数”。极端饮食仅作等能量思想实验，不是饮食建议。' }));
         area.append(el('h2', { text: '数据来源与适用边界' }), table([{ label: '来源类型' }, { label: '发布者 / 资料' }, { label: '数据期' }, { label: '适用边界' }], r.sources.map((source) => [source.kind, `${source.publisher}：${source.table}`, source.dataYear, source.scope])));
       } else if (r.kind === 'simple-personal') {
         area.append(el('h2', { text: '个人（简略版）：生态足迹估算' }), U.kpiGrid([{ k: '生态足迹（含估算）', v: fmt(r.total_gha, 3), u: 'gha/年' }, { k: '地球当量', v: fmt(r.planets, 2), u: '按世界人均生物承载力' }, { k: '全国人均消费参照', v: fmt(r.national_reference.per_capita, 3), u: 'gha/年' }]), table([{ label: '按活动看' }, { label: 'gha', num: true }, { label: '占总足迹', num: true }], r.modules.map((m) => [m.label, fmt(m.gha, 3), pct(m.share)])));

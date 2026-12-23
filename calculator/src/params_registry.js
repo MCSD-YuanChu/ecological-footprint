@@ -236,11 +236,11 @@
   P('base.residential_coal_percapita', 31, 'kg/人·年', 2023, SRC.nbsElectricity2023.name, SRC.nbsElectricity2023.url, 'high', '人均生活煤炭消费量；用于全国基线。', nbs913('全国居民生活煤炭，可能包含炊事或取暖，不可与燃气或电力重复填写同一用途'));
 
   const classroomDietMeta = (publisher, table, scope) => ({ publisher, table, accessedAt: '2026-12-23', sourceType: 'standard-or-teaching', scope });
-  const eerMeta = classroomDietMeta('国家卫生健康委员会', 'WS/T 578.1—2017 表 1，14～17 岁、轻身体活动水平（I）', '同一张 EER 表的男女轻活动参考能量；2017 年发布、2018 年实施，未冒充 2023 版 DRIs；标准未标调查数据年，dataYear 留空。');
-  P('classroom.diet.male.energy_kcal', 2500, 'kcal/人·天', null, SRC.nhcEer2017.name, SRC.nhcEer2017.url, 'high', '14～17 岁男性、轻身体活动水平 EER；不是每位高中男生的个体处方。', eerMeta);
-  P('classroom.diet.female.energy_kcal', 2000, 'kcal/人·天', null, SRC.nhcEer2017.name, SRC.nhcEer2017.url, 'high', '14～17 岁女性、轻身体活动水平 EER；不是每位高中女生的个体处方。', eerMeta);
-  const pagodaMeta = classroomDietMeta('中国营养学会', '《中国学龄儿童平衡膳食宝塔（2022）图示解析》14～17 岁段及原图', '原建议能量为 2000—2400 kcal/天，不按性别分列；课堂取区间中点 2200 kcal 和对应食物结构中点，作为不区分男女的高中生人均教学参考。标准未标调查数据年，dataYear 留空。');
-  P('classroom.diet.reference.energy_kcal', 2200, 'kcal/人·天', null, SRC.cnsDiet2022.name, SRC.cnsDiet2022.url, 'low', '教学取 2000—2400 kcal/天区间中点，不是原指南另设的独立能量档。', pagodaMeta);
+  const eerMeta = classroomDietMeta('国家卫生健康委员会', 'WS/T 578.1—2017 表 1，14～17 岁、轻身体活动水平（I）', '旧版简略课堂曾使用的男女轻活动 EER 参考值；仅保留作参数库历史对照，不参与当前统一教学参考实验；2017 年发布、2018 年实施，未冒充 2023 版 DRIs；标准未标调查数据年，dataYear 留空。');
+  P('classroom.diet.male.energy_kcal', 2500, 'kcal/人·天', null, SRC.nhcEer2017.name, SRC.nhcEer2017.url, 'high', '14～17 岁男性、轻身体活动水平 EER；旧版课堂男性情景的历史对照值，不用于当前实验，也不是个体处方。', eerMeta);
+  P('classroom.diet.female.energy_kcal', 2000, 'kcal/人·天', null, SRC.nhcEer2017.name, SRC.nhcEer2017.url, 'high', '14～17 岁女性、轻身体活动水平 EER；旧版课堂女性情景的历史对照值，不用于当前实验，也不是个体处方。', eerMeta);
+  const pagodaMeta = classroomDietMeta('中国营养学会', '《中国学龄儿童平衡膳食宝塔（2022）图示解析》14～17 岁段及原图', '原建议能量为 2000—2400 kcal/天，不按性别分列；课堂取区间算术中点 2200 kcal 和对应食物结构中点，作为不区分男女的高中生每日教学参考；2200 不是统计调查均值，也不是原指南另设档位。标准未标调查数据年，dataYear 留空。');
+  P('classroom.diet.reference.energy_kcal', 2200, 'kcal/人·天', null, SRC.cnsDiet2022.name, SRC.cnsDiet2022.url, 'low', '教学取 2000—2400 kcal/天区间算术中点，不是统计调查均值或原指南另设的独立能量档。', pagodaMeta);
   const balancedParams = [
     ['grain', 378.57142857142856, '谷薯、大豆和坚果：谷类 275 g＋薯类 75 g＋大豆 20 g/天＋坚果 60/7 g/天。土地与碳系数统一以项目粮食综合参数代理，坚果并非原粮，属低可信教学近似。', 'low'],
     ['vegetables', 475, '蔬菜 450—500 g 的区间中点。', 'medium'],
