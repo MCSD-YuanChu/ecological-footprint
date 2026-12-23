@@ -1,4 +1,4 @@
-/* 地区活动强度校正：用当地与全国同年的人均活动量之比，校正全国账户的分地类人均足迹；无 DOM。 */
+/* 地区活动强度校正：用当地与全国同类人均活动量之比，校正全国账户的分地类人均足迹；跨年代理在方法中注明；无 DOM。 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../params.js'), require('./land.js'));
   else { root.EF = root.EF || {}; root.EF.core = root.EF.core || {}; root.EF.core.localIntensity = factory(root.EF.params, root.EF.core.land); }
@@ -53,9 +53,19 @@
       fishing: { ratio: localDemand.fishing / nationalDemand.fishing, basis: 'local', method: '水产品人均消费与全国同年之比' },
       forest: { ratio: 1, basis: 'national', method: '未取得当地木材消费量，沿用全国人均值' },
       built: { ratio: builtPerCapita / nationalByLand.built, basis: 'local', method: '当地建设用地面积 × 同年账户系数 ÷ 人口' },
-      carbon: { ratio: localEnergy / population / nationalEnergyPerCapita, basis: 'local', method: '全县用电量按龙岩市能耗与电耗之比折成总能耗，再与全国同年人均能耗相比' }
+      carbon: { ratio: localEnergy / population / nationalEnergyPerCapita, basis: 'local', proxyYear: 2005, method: '全县用电量按龙岩 2005 年能耗/电耗比（代理 2003 年）折成总能耗，再与全国同年人均能耗相比' }
     };
-    return { lands, energy: { total_tce: localEnergy, per_capita_tce: localEnergy / population, national_per_capita_tce: nationalEnergyPerCapita }, params: [...used] };
+    return {
+      lands,
+      energy: { total_tce: localEnergy, per_capita_tce: localEnergy / population, national_per_capita_tce: nationalEnergyPerCapita },
+      caveats: [
+        '碳校正借用龙岩 2005 年能耗/电耗比代理 2003 年，并按全国同年人均能耗折算；未按当地水电等能源结构修正。',
+        '城镇食品消费来自 50 户调查样本；缺失食品项借用福建同年城乡均值，农村肉类仅有现金购买量并按福建肉禽比例拆分。',
+        '未计当地调入调出与隐含排放差异；工业用煤没有原表，由用电量推算。',
+        '整体可信度低。'
+      ],
+      params: [...used]
+    };
   }
 
   const REGIONS = Object.freeze({ 'changting-2003': changting2003 });

@@ -33,7 +33,7 @@ function validateSources(sources) {
 }
 
 function validateAreaEstimates(record, sourceIds, at) {
-  const errors = [], estimates = record.areaEstimates || {}, provenance = record.areaProvenance || {};
+  const errors = [], estimates = record.areaEstimates || {}, provenance = record.areaProvenance || {}, recordSources = new Set(record.sources || []);
   for (const key of AREA_KEYS) if (provenance[key] === 'estimated' && !estimates[key]) errors.push(at + '.areaEstimates.' + key + ' 缺失');
   for (const [key, estimate] of Object.entries(estimates)) {
     const where = at + '.areaEstimates.' + key;
@@ -44,6 +44,7 @@ function validateAreaEstimates(record, sourceIds, at) {
     if (!Array.isArray(estimate.inputs) || !estimate.inputs.length) errors.push(where + '.inputs 缺失');
     for (const input of [...(estimate.inputs || []), ...(estimate.crossCheck ? [estimate.crossCheck] : [])]) {
       if (!isNumber(input.value) || !sourceIds.has(input.sourceId)) errors.push(where + ' 的输入缺少数值或来源');
+      else if (!recordSources.has(input.sourceId)) errors.push(where + ' 的输入来源未列入本记录 sources：' + input.sourceId);
     }
   }
   return errors;

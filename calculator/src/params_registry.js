@@ -272,7 +272,7 @@
   const registerAll = (prefix, year, confidence, ref, rows) => rows.forEach(([id, val, unit, note]) => P(prefix + id, val, unit, year, ref.source, ref.url, confidence, note, ref.meta));
 
   const COUNTY = 'county.changting.2003.', FUJIAN = 'province.fujian.2003.', NATION = 'national.2003.';
-  registerAll(COUNTY, 2003, 'high', fj2004('表 17-6', 'xls/1706.xls'), [['population', 492370, '人', '年末户籍统计人口。'], ['population_town', 140100, '人', '年末户籍人口中的市镇人口。'], ['population_rural', 352300, '人', '年末户籍人口中的乡村人口。']]);
+  registerAll(COUNTY, 2003, 'high', fj2004('表 17-6', 'xls/1706.xls'), [['population', 492370, '人', '年末户籍统计人口。'], ['population_town', 140071, '人', '年末户籍人口中的市镇人口 14.0071 万，与乡村分项合计 492370。'], ['population_rural', 352299, '人', '年末户籍人口中的乡村人口 35.2299 万，与市镇分项合计 492370。']]);
   registerAll(COUNTY, 2003, 'high', fj2004('表 17-2', 'xls/1702.xls'), [['gdp', 25.1272, '亿元', '地区生产总值，当年价。']]);
   registerAll(COUNTY, 2003, 'high', fj2004('表 17-20', 'xls/1720.xls'), [['production.grain', 149875, 't', '粮食产量；生产量，不是消费量。'], ['production.oilseed', 5954, 't', '油料产量。'], ['production.sugarcane', 6707, 't', '甘蔗产量。'], ['production.tea', 1036, 't', '茶叶产量。'], ['production.fruit', 38273, 't', '水果产量。'], ['production.meat', 46825, 't', '肉类产量。'], ['production.aquatic', 6741, 't', '水产品产量。']]);
   registerAll(COUNTY, 2003, 'medium', gazetteer('222'), [['electricity_total', 163873900, 'kWh', '全县总用电量 16387.39 万千瓦时；同书第 223 页县电力公司供电量为 13601.68 万千瓦时，不能混用。'], ['electricity_industry', 79230800, 'kWh', '其中工业用电 7923.08 万千瓦时。']]);
@@ -286,10 +286,10 @@
   registerAll(COUNTY, 2003, 'medium', gazetteer('183'), [['area.aquaculture', 1209.47, 'ha', '养鱼水面。']]);
   registerAll(COUNTY, 2003, 'medium', gazetteer('179'), [['timber_production', 43000, 'm3', '木材产量 4.3 万立方米，主要外销，不是消费量。']]);
   registerAll(COUNTY, 2003, 'medium', gazetteer('98'), [['food.town.grain', 96, 'kg/人', '城镇居民人均消费粮食，50 户调查样本。'], ['food.town.meat_poultry', 52.1, 'kg/人', '城镇居民人均消费猪、牛、禽肉合计。'], ['food.town.eggs', 8.3, 'kg/人', '城镇居民人均消费鲜蛋。'], ['food.town.fish', 10.7, 'kg/人', '城镇居民人均消费水产品。']]);
-  registerAll(COUNTY, 2003, 'medium', gazetteer('99'), [['food.rural.meat_poultry', 24.5, 'kg/人', '农村居民人均现金购买肉类，不含自产自食，可能偏低。']]);
+  registerAll(COUNTY, 2003, 'medium', gazetteer('99'), [['food.rural.meat_poultry', 24.5, 'kg/人', '农村居民人均现金购买肉类，不含自产自食，可能偏低；原表未细分禽类，按肉禽合计与福建肉禽比例拆分，属近似。']]);
   P(COUNTY + 'area.built', 5536.71, 'ha', 2003, '马璇等（2007）表 2，转引《长汀县国土资源局土地利用与变化分析报告》', 'https://doi.org/10.13989/j.cnki.0517-6611.2007.24.128', 'medium', '建设用地面积；县国土资源局报告原件未取得。');
 
-  registerAll(FUJIAN, 2003, 'high', fj2004('表 5-16', 'html/0516.htm'), [['food.town.vegetables', 106.93, 'kg/人', '城镇居民人均购买鲜菜。'], ['food.town.oil', 9.49, 'kg/人', '城镇居民人均购买油脂类。'], ['food.town.fruit', 51.58, 'kg/人', '城镇居民人均购买鲜果 40.17 与鲜瓜 11.41 之和。'], ['food.town.milk', 19.52, 'kg/人', '城镇居民人均购买鲜乳品。'], ['food.town.meat', 34.60, 'kg/人', '猪肉 28.70、牛肉 2.06、羊肉 0.62、肉制品 3.22 之和，用于拆分长汀肉禽合计。'], ['food.town.poultry', 12.03, 'kg/人', '城镇居民人均购买禽类，用于拆分长汀肉禽合计。']]);
+  registerAll(FUJIAN, 2003, 'high', fj2004('表 5-16', 'html/0516.htm'), [['food.town.vegetables', 106.93, 'kg/人', '城镇居民人均购买鲜菜。'], ['food.town.oil', 9.49, 'kg/人', '城镇居民人均购买油脂类。'], ['food.town.fruit', 51.58, 'kg/人', '城镇居民人均购买鲜果 40.17 与鲜瓜 11.41 之和。'], ['food.town.milk', 19.52, 'kg/人', '城镇居民人均购买鲜乳品。'], ['food.town.meat', 34.60, 'kg/人', '猪肉 28.70、牛肉 2.06、羊肉 0.62、肉制品 3.22 之和，用于拆分长汀肉禽合计；与长汀“猪牛禽肉”口径相比含羊肉和肉制品，属近似。'], ['food.town.poultry', 12.03, 'kg/人', '城镇居民人均购买禽类，用于拆分长汀肉禽合计。']]);
   registerAll(FUJIAN, 2003, 'high', fj2004('表 5-24', 'html/0524.htm'), [['food.rural.milk', 1.56, 'kg/人', '农民人均消费奶和奶制品。'], ['food.rural.fruit', 15.03, 'kg/人', '农民人均消费水果及水果制品。']]);
   registerAll(FUJIAN, 2003, 'high', nbs2004('表 10-28（福建）', 'J1028ae.htm'), [['food.rural.grain', 198.27, 'kg/人', '农村居民人均粮食消费；《福建统计年鉴 2004》表 5-24 为 234.71，差异原因未核到。'], ['food.rural.vegetables', 99.92, 'kg/人', '农村居民人均蔬菜消费。'], ['food.rural.oil', 5.19, 'kg/人', '农村居民人均食用油消费。'], ['food.rural.meat', 16.51, 'kg/人', '农村居民人均猪牛羊肉消费，用于拆分长汀肉禽合计。'], ['food.rural.poultry', 5.14, 'kg/人', '农村居民人均家禽消费，用于拆分长汀肉禽合计。'], ['food.rural.eggs', 3.55, 'kg/人', '农村居民人均蛋类消费。'], ['food.rural.fish', 13.30, 'kg/人', '农村居民人均水产品消费。']]);
   registerAll('city.longyan.2005.', 2005, 'high', fj2010('表 5-13', '0513.htm'), [['energy_per_gdp', 1.487, 'tce/万元', '龙岩市万元地区生产总值能耗。']]);

@@ -127,6 +127,10 @@ test('缺项边界：trade 全为 missing，缺失不写 0，validateAccounts �
   const unsourcedEstimate = clone(DATA);
   delete unsourcedEstimate.records.find((record) => record.id === 'changting-2003').areaEstimates;
   assert.ok(Build.validateAccounts(unsourcedEstimate).some((error) => error.includes('areaEstimates.orchard 缺失')));
+  const unlistedSource = clone(DATA);
+  const changting = unlistedSource.records.find((record) => record.id === 'changting-2003');
+  changting.sources = changting.sources.filter((id) => id !== 'changting-gazetteer-1988-2003');
+  assert.ok(Build.validateAccounts(unlistedSource).some((error) => error.includes('未列入本记录 sources')));
   const badProvenance = clone(DATA);
   badProvenance.records[0].areaProvenance.crop = 'rumour';
   assert.ok(Build.validateAccounts(badProvenance).some((error) => error.includes('areaProvenance')));

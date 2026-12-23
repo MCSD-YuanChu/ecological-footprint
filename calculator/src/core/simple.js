@@ -1,4 +1,4 @@
-/* 简略版专用估算：当地证据与全国账户整链补缺分离，无 DOM。 */
+/* 简略版专用估算：当地证据、全国账户整链补缺与当地活动量校正分离，无 DOM。 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../params.js'), require('../classroom.js'), require('./personal.js'), require('./national.js'), require('./biocapacity.js'), require('./land.js'), require('./carbon.js'), require('../cases.js'), require('./bio.js'), require('./energy.js'), require('../local_accounts.js'), require('./local_intensity.js'));
   else { root.EF = root.EF || {}; root.EF.core = root.EF.core || {}; root.EF.core.simple = factory(root.EF.params, root.EF.classroom, root.EF.core.personal, root.EF.core.national, root.EF.core.biocapacity, root.EF.core.land, root.EF.core.carbon, root.EF.cases, root.EF.core.bio, root.EF.core.energy, root.EF.localAccounts, root.EF.core.localIntensity); }
@@ -349,8 +349,12 @@
   const defaultPersonal = personal();
   const RESULT_LABELS = Object.freeze({
     local: Object.freeze({ ef: '当地消费账户总 EF', kpi: '当地账户总 EF', balance: '当地消费账户生态差额', deficit: '当地账户生态赤字', surplus: '当地账户生态盈余', unknown: '当地账户差额待补土地数据' }),
-    'local-adjusted': Object.freeze({ ef: '按当地数据校正的估算总 EF（非实测）', kpi: '当地校正估算 EF（非实测）', balance: '当地校正估算差额（非实测）', deficit: '当地校正估算赤字', surplus: '当地校正估算盈余', unknown: '估算差额待补土地数据' }),
+    'local-adjusted': Object.freeze({ ef: '按当地活动量校正的低可信度估算总 EF（非实测）', kpi: '当地校正估算 EF（非实测，低可信度）', balance: '当地校正估算差额（非实测，低可信度）', deficit: '低可信度估算赤字', surplus: '低可信度估算盈余', unknown: '低可信度估算差额待补土地数据' }),
     'national-fill': Object.freeze({ ef: '全国账户补缺估算总 EF（非当地实测）', kpi: '全国补缺估算 EF（非当地实测）', balance: '全国补缺情景差额（非当地实测赤字）', deficit: '全国补缺情景赤字', surplus: '全国补缺情景盈余', unknown: '情景差额待补土地数据' })
+  });
+  const COMPONENT_LABELS = Object.freeze({
+    'local-adjusted': Object.freeze({ base: '当地活动量校正基础与未单独调整部分（估算）', personal: '按当地校正倍数缩放的个人可调份额（估算）' }),
+    'national-fill': Object.freeze({ base: '全国账户基础与未单独调整部分（补缺估算）', personal: '全国账户个人可调份额（按人数放大）' })
   });
   const ACCOUNTING_BASIS = Object.freeze({ local: 'local-consumption-account', 'local-adjusted': 'national-account-local-adjusted', 'national-fill': 'national-account-fill-estimate' });
   const FILL_STRATEGY = Object.freeze({ local: 'none', 'local-adjusted': 'local-intensity-scaling', 'national-fill': 'whole-account-fallback' });
@@ -441,21 +445,44 @@
 
     const longDelta = longTravelCarbonGha(longMode) - defaultLongCarbon;
     const waterDelta = waterCarbonGha(monthlyWaterM3) - defaultWaterCarbon;
+    const componentLabels = COMPONENT_LABELS[efBasis] || COMPONENT_LABELS['national-fill'];
+    const introEstimate = localConsumption
+      ? '当地消费账户覆盖完整，本结果退出全国补缺；全国账户仅作独立参照。'
+      : efBasis === 'local-adjusted'
+        ? `当地目标消费账户存在缺项，总 EF 以中国 ${selected.year} 年国家消费账户为基准按当地活动量逐地类校正；仅作估算，不与当地生产、居民消费或规上工业小计相加，也不是当地实测。`
+        : `当地目标消费账户存在缺项，总 EF 保留中国 ${selected.year} 年全国账户整链补缺估算；不与当地生产、居民消费或规上工业小计相加，也不是当地实测。`;
+    const baseEstimate = localConsumption
+      ? `当地消费来源：${localConsumption.source || '已登记当地账户'}。`
+      : efBasis === 'local-adjusted'
+        ? '校正基础采用按当地活动量倍数缩放后的全国账户基础与未单独调整部分；个人可调份额按同一倍数缩放；两部分均按核算人数放大，不是该市当年工业或电力实测清单。'
+        : `补缺基础部分采用中国 ${selected.year} 年国家消费账户扣除个人可调份额后的人均估值，并按核算人数放大；不是该市当年工业或电力实测清单。`;
+    const personalEstimate = localConsumption
+      ? '当地完整消费账户不应用全国个人或政策补缺调整。'
+      : efBasis === 'local-adjusted'
+        ? '个人与政策调整是当前问卷参数作用于当地活动量校正后基准的假设情景，不是当地历史消费复原。'
+        : '个人与政策调整是当前问卷参数作用于同年全国基准的假设情景，不是当地历史消费复原。';
+    const landEstimate = efBasis === 'local-adjusted'
+      ? `林产品沿用全国人均值，建设用地按当地面积校正后固定计入基础；承载力使用所选城市土地底表和 NEFBA 2026 版中国 ${selected.year} 年账户综合系数，扣除12%生物多样性保护面积后判断赤字或盈余。`
+      : `林产品和建设用地固定计入城市基础；承载力使用所选城市土地底表和 NEFBA 2026 版中国 ${selected.year} 年账户综合系数，扣除12%生物多样性保护面积后判断赤字或盈余。`;
     const estimates = [
-      localConsumption ? '当地消费账户覆盖完整，本结果退出全国补缺；全国账户仅作独立参照。' : `当地目标消费账户存在缺项，总 EF 保留中国 ${selected.year} 年全国账户整链补缺估算；不与当地生产、居民消费或规上工业小计相加，也不是当地实测。`,
-      localConsumption ? `当地消费来源：${localConsumption.source || '已登记当地账户'}。` : `补缺基础部分采用中国 ${selected.year} 年国家消费账户扣除个人可调份额后的人均估值，并按核算人数放大；不是该市当年工业或电力实测清单。`,
-      localConsumption ? '当地完整消费账户不应用全国个人或政策补缺调整。' : '个人与政策调整是当前问卷参数作用于同年全国基准的假设情景，不是当地历史消费复原。',
+      introEstimate,
+      baseEstimate,
+      personalEstimate,
       '日常代步工具按单程 3 km、每日往返、每年 200 天（小汽车 2 人同乘）估算；远程代步工具参考交通运输部 2023 年铁路平均运距 382.1 km，按每年 2 次往返（合计 1,520 人公里）估算并折算碳足迹。',
       `家庭用水按 3 人户城镇均值（中等 16 m³/月 ≈ 178 L/人·天）设五档，按供水与污水处理综合电耗 ${WATER_KWH_PER_M3} kWh/m³ 乘电网排放因子折算碳足迹计入 EF。`,
       '燃气、液化石油气、煤炭等其他杂项不可调节，默认按 2023 年国家统计局人均生活用能估算（天然气 43.4 m³/人·年、LPG 17.3 kg/人·年、煤 31 kg/人·年）。',
-      `林产品和建设用地固定计入城市基础；承载力使用所选城市土地底表和 NEFBA 2026 版中国 ${selected.year} 年账户综合系数，扣除12%生物多样性保护面积后判断赤字或盈余。`
+      landEstimate
     ];
     if (efBasis === 'local-adjusted') {
-      estimates.push(`已按${selected.name} ${selected.year} 年当地数据逐地类校正全国人均值：${Land.LANDS.map((land) => `${Land.LAND_NAMES[land]} ×${intensity.ratio(land).toFixed(2)}（${intensity.lands[land].method}）`).join('；')}。`);
-      estimates.push('校正只反映人均活动量差异，未计当地调入调出与隐含排放的差异；工业用煤没有原表，由用电量推算，可信度低。');
+      estimates.push(`已按${selected.name} ${selected.year} 年当地活动量逐地类校正全国人均值：${Land.LANDS.map((land) => `${Land.LAND_NAMES[land]} ×${intensity.ratio(land).toFixed(2)}（${intensity.lands[land].method}）`).join('；')}。`);
+      estimates.push(...intensity.caveats);
     }
     if (bcRaw.gha_total === null) estimates.push(`土地缺项：${bcRaw.missing.join('、')}；完整承载力和差额暂停，已知土地小计保留。`);
-    if (selected.areaEstimates.orchard) estimates.push(`园地面积 ${selected.areaEstimates.orchard.value} 公顷为估算值，按耕地系数计入承载力：${selected.areaEstimates.orchard.method}`);
+    if (selected.areaEstimates.orchard) {
+      const estimate = selected.areaEstimates.orchard, confidence = { high: '高', medium: '中等', low: '低' }[estimate.confidence] || estimate.confidence;
+      const method = String(estimate.method).replace(/[。；;]+$/, ''), note = estimate.note ? String(estimate.note).replace(/[。；;]+$/, '') : '';
+      estimates.push(`园地面积 ${estimate.value} 公顷为估算值（数据年 ${estimate.dataYear}，${confidence}可信度），按耕地系数计入承载力：${method}${note ? `；${note}` : ''}。`);
+    }
     if (selected.year === 2023) estimates.push(`底表人口采用${selected.populationSource}，本次按 ${residents} 人核算。`);
     if (selected.estimatedAreas.includes('fishing')) estimates.push(Cases.SANMING2023.fishingSource);
     return {
@@ -470,9 +497,9 @@
       population: residents, population_reference: { value: selected.population, source: selected.populationSource, ...(selected.populationUrl ? { url: selected.populationUrl } : {}) },
       local_account: local,
       labels,
-      local_intensity: efBasis !== 'local-adjusted' ? null : { confidence: intensity.confidence, lands: mapLands((land) => ({ ...intensity.lands[land], national_per_capita: national.ef_consumption.percapita_by_land[land] })), energy: intensity.energy, params: intensity.params },
-      base: localConsumption ? null : { label: '全国账户基础与未单独调整部分（补缺估算）', gha_by_land: roundLands(baseByLand), gha: round(sumLands(baseByLand)), percapita_by_land: roundLands(effectiveBasePerCapita, 8), per_capita: round(sumLands(effectiveBasePerCapita)) },
-      personal: localConsumption ? null : { label: '全国账户个人可调份额（按人数放大）', input: person.input, gha_by_land: roundLands(adjustableByLand), gha: round(sumLands(adjustableByLand)), percapita_by_land: roundLands(adjustablePerCapita, 8), per_capita: round(sumLands(adjustablePerCapita)) },
+      local_intensity: efBasis !== 'local-adjusted' ? null : { confidence: intensity.confidence, caveats: intensity.caveats.slice(), lands: mapLands((land) => ({ ...intensity.lands[land], national_per_capita: national.ef_consumption.percapita_by_land[land] })), energy: intensity.energy, params: intensity.params },
+      base: localConsumption ? null : { label: componentLabels.base, gha_by_land: roundLands(baseByLand), gha: round(sumLands(baseByLand)), percapita_by_land: roundLands(effectiveBasePerCapita, 8), per_capita: round(sumLands(effectiveBasePerCapita)) },
+      personal: localConsumption ? null : { label: componentLabels.personal, input: person.input, gha_by_land: roundLands(adjustableByLand), gha: round(sumLands(adjustableByLand)), percapita_by_land: roundLands(adjustablePerCapita, 8), per_capita: round(sumLands(adjustablePerCapita)) },
       ef: { label: labels.ef, basis: efBasis, gha_by_land: roundLands(efByLand), gha: round(efTotal), percapita_by_land: roundLands(localConsumption ? localConsumption.percapita_by_land : percapitaByLand, 8), per_capita: round(efTotal / residents) },
       bc: { gha_by_land: bc.gha_by_land, gha: round(bc.gha_total), known_gha: round(bc.known_gha), gha_deducted: round(bcDeducted), per_capita: round(bc.gha_per_capita), known_per_capita: round(bc.known_per_capita), per_capita_deducted: round(bc.gha_per_capita_deducted), carbon_supply: 'not_applicable', factor_by_land: { ...bcFactors }, base_factor_by_land: { ...bcFactors }, effective_factor_by_land: Object.fromEntries(Object.entries(bcFactors).map(([key, value]) => [key, value * bcScale])), factor_year: selected.year, estimatedAreas: selected.estimatedAreas.slice(), areaProvenance: selected.areaProvenance, areaEstimates: selected.areaEstimates, unmodelledAreas: selected.unmodelledAreas, missing: bcRaw.missing.slice() },
       balance: { label: labels.balance, status: balance === null ? 'unknown' : balance > 0 ? 'deficit' : 'surplus', value_gha: round(balance), value_per_capita: balance === null ? null : round(balance / residents), absolute_gha: balance === null ? null : round(Math.abs(balance)), deducted: true, without_deduction_gha: balance === null ? null : round(efTotal - bc.gha_total) },
@@ -503,7 +530,7 @@
           deficit_mode: balance === null ? 'incomplete' : defSum > 0 ? 'deficit' : 'ef'
         };
       })(),
-      national_reference: { year: selected.year, per_capita: national.ef_consumption.per_capita, source: national.account.source, url: national.account.url, role: localConsumption ? 'reference' : 'fill-estimate' },
+      national_reference: { year: selected.year, per_capita: national.ef_consumption.per_capita, source: national.account.source, url: national.account.url, role: localConsumption || efBasis === 'local-adjusted' ? 'reference' : 'fill-estimate' },
       estimates, warnings: estimates.slice(), params: [...national.params, ...person.params, ...(efBasis === 'local-adjusted' ? P.snapshot(intensity.params) : [])]
     };
   }

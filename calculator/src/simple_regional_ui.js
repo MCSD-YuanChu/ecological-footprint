@@ -497,15 +497,19 @@
       if (computeError) target.appendChild(U.notice('bad', '无法估算', computeError));
       if (!result) return;
       const r = result, efNode = el('strong', { 'data-metric': 'ef', text: ghaText(r.ef.gha) }), local = r.ef.basis === 'local', adjusted = r.ef.basis === 'local-adjusted', orchard = r.bc.areaEstimates.orchard;
+      const orchardConfidence = orchard ? ({ high: '高', medium: '中等', low: '低' }[orchard.confidence] || orchard.confidence) : null;
+      const orchardNote = orchard && orchard.note ? orchard.note.replace(/[。；;]+$/, '') : '';
+      const orchardText = orchard ? `其中园地 ${orchard.value.toLocaleString('zh-CN')} 公顷为 ${orchard.dataYear} 年数据、${orchardConfidence}可信度的估算值${orchardNote ? `；${orchardNote}` : ''}。` : '';
+      const proxyYear = adjusted && r.local_intensity ? r.local_intensity.lands.carbon.proxyYear : null;
       target.appendChild(localEvidenceCard(r.local_account, adjusted));
       target.appendChild(U.card({ title: local ? `${r.name} ${r.year} 年 · 当地消费账户足迹与承载力` : `${r.name} ${r.year} 年 · 足迹与承载力（当前参数教学情景）`, sub: local ? `${r.residents.toLocaleString('zh-CN')} 人；当地消费账户已完整登记，不再使用全国账户补缺。` : `${r.residents.toLocaleString('zh-CN')} 人；不是当地当年实测或历史重建。`, icon: 'globe', class: 'srg-summary srg-summary-compact' }, [
-        el('div', { 'data-accounting-basis': r.accounting.basis }, [U.notice('info', r.ef.label, `总 EF = 人均 EF ${fmt(r.ef.per_capita, 3)} gha/人·年 × 核算人数 ${r.residents.toLocaleString('zh-CN')} 人 = ${ghaText(r.ef.gha)} gha/年；BC 使用所选地区土地底表与中国 ${r.accounting.biocapacityFactorYear} 年账户综合系数，不随人数虚增。${orchard ? `其中园地 ${orchard.value.toLocaleString('zh-CN')} 公顷为估算值。` : ''}${local ? '个人与政策调整不参与当地消费账户总 EF；论文原表与该当地账户不可直接比较。' : adjusted ? `人均 EF 已按当地用电、食品消费和建设用地校正（全国人均为 ${fmt(r.national_reference.per_capita, 3)}）；论文原表与本情景不可直接比较。` : '当地已知分项未加入本总量，论文原表与本情景不可直接比较。'}`)]),
+        el('div', { 'data-accounting-basis': r.accounting.basis }, [U.notice('info', r.ef.label, `总 EF = 人均 EF ${fmt(r.ef.per_capita, 3)} gha/人·年 × 核算人数 ${r.residents.toLocaleString('zh-CN')} 人 = ${ghaText(r.ef.gha)} gha/年；BC 使用所选地区土地底表与中国 ${r.accounting.biocapacityFactorYear} 年账户综合系数，不随人数虚增。${orchardText}${local ? '个人与政策调整不参与当地消费账户总 EF；论文原表与该当地账户不可直接比较。' : adjusted ? `人均 EF 已按当地食品、用电和建设用地活动量校正（碳校正借用龙岩 ${proxyYear} 年能耗/电耗比；全国人均为 ${fmt(r.national_reference.per_capita, 3)}）；论文原表与本情景不可直接比较。` : '当地已知分项未加入本总量，论文原表与本情景不可直接比较。'}`)]),
         statusBanner(r),
         el('div', { class: 'srg-kpis' }, [
           el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef' }, [el('span', { class: 'kpi-k', text: r.labels.kpi }), el('span', { class: 'kpi-v' }, [efNode]), el('span', { class: 'kpi-u', text: 'gha/年' })]),
-          el('div', { class: 'kpi tone-ok', 'data-kpi': 'bc' }, [el('span', { class: 'kpi-k', text: '承载力 BC（扣 12%）' }), el('strong', { class: 'kpi-v', text: ghaText(r.bc.gha_deducted) }), el('span', { class: 'kpi-u', text: 'gha/年' })]),
+          el('div', { class: 'kpi tone-ok', 'data-kpi': 'bc' }, [el('span', { class: 'kpi-k', text: orchard ? '承载力 BC（扣 12%，含估算园地）' : '承载力 BC（扣 12%）' }), el('strong', { class: 'kpi-v', text: ghaText(r.bc.gha_deducted) }), el('span', { class: 'kpi-u', text: 'gha/年' })]),
           el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef-per-capita' }, [el('span', { class: 'kpi-k', text: '人均 EF（每人每年）' }), el('strong', { class: 'kpi-v', text: fmt(r.ef.per_capita, 3) }), el('span', { class: 'kpi-u', text: 'gha/人·年' })]),
-          el('div', { class: 'kpi tone-ok', 'data-kpi': 'bc-per-capita' }, [el('span', { class: 'kpi-k', text: '人均 BC（扣 12%）' }), el('strong', { class: 'kpi-v', text: fmt(r.bc.per_capita_deducted, 3) }), el('span', { class: 'kpi-u', text: 'gha/人·年' })])
+          el('div', { class: 'kpi tone-ok', 'data-kpi': 'bc-per-capita' }, [el('span', { class: 'kpi-k', text: orchard ? '人均 BC（扣 12%，含估算园地）' : '人均 BC（扣 12%）' }), el('strong', { class: 'kpi-v', text: fmt(r.bc.per_capita_deducted, 3) }), el('span', { class: 'kpi-u', text: 'gha/人·年' })])
         ]),
         r.base && r.personal ? el('div', { class: 'srg-parts' }, [
           el('div', { class: 'srg-parts-head' }, [el('strong', { text: '生态足迹 EF 构成（不是承载力）' }), el('span', { text: '城市基础 + 个人可调 = 总 EF' })]),

@@ -14,6 +14,9 @@ test('长汀按当地活动量校正全国账户，不叠加当地生产小计�
   const energyPerKWh = v('city.longyan.2005.energy_per_gdp') / v('city.longyan.2005.electricity_per_gdp');
   const nationalEnergy = v('national.2003.energy_total') / v('national.2003.population');
   near(lands.carbon.ratio, v('county.changting.2003.electricity_total') * energyPerKWh / v('county.changting.2003.population') / nationalEnergy, 1e-12);
+  assert.strictEqual(v('county.changting.2003.population_town') + v('county.changting.2003.population_rural'), v('county.changting.2003.population'), '城乡人口分项必须与总人口一致');
+  assert.strictEqual(lands.carbon.proxyYear, 2005);
+  assert.ok(lands.carbon.method.includes('2005') && lands.carbon.method.includes('代理 2003 年'));
   const townShare = v('county.changting.2003.population_town') / (v('county.changting.2003.population_town') + v('county.changting.2003.population_rural')), nationalTownShare = v('national.2003.population_town') / v('national.2003.population');
   const localFish = v('county.changting.2003.food.town.fish') * townShare + v('province.fujian.2003.food.rural.fish') * (1 - townShare);
   const nationalFish = v('national.2003.food.town.fish') * nationalTownShare + v('national.2003.food.rural.fish') * (1 - nationalTownShare);
@@ -21,6 +24,13 @@ test('长汀按当地活动量校正全国账户，不叠加当地生产小计�
   near(result.ef.percapita_by_land.built, result.bc.gha_by_land.built / result.residents, 1e-6);
   assert.deepStrictEqual([lands.forest.ratio, lands.forest.basis], [1, 'national'], '没有当地木材消费时沿用全国人均值');
   near(result.ef.per_capita, 1.0333, 1e-4); near(result.national_reference.per_capita, 1.9223, 1e-4);
+  assert.strictEqual(result.national_reference.role, 'reference');
+  assert.ok(result.ef.label.includes('低可信度') && result.balance.label.includes('低可信度'));
+  assert.ok(result.base.label.includes('当地活动量校正基础') && !result.base.label.includes('全国账户'));
+  assert.ok(result.personal.label.includes('按当地校正倍数缩放'));
+  assert.ok(result.estimates.some((note) => note.includes('龙岩 2005 年')));
+  assert.ok(result.estimates.some((note) => note.includes('50 户调查样本') && note.includes('农村肉类仅有现金购买量')));
+  assert.ok(!result.estimates.some((note) => note.includes('整链补缺') || note.includes('作用于同年全国基准')), '当地校正不得复用全国整链补缺的说明');
   const coalUpper = v('county.changting.2003.industrial_exhaust') / 9000, coalLower = v('county.changting.2003.industrial_so2_listed') * 1000 / 16;
   const knownEnergy = v('county.changting.2003.electricity_total') * 0.00037 + v('county.changting.2003.residential_coal') * 0.7143 + (v('county.changting.2003.gasoline_sales') + v('county.changting.2003.diesel_sales') + v('county.changting.2003.kerosene_sales')) * 1.46 + v('county.changting.2003.lpg_supply') * 1.7143;
   const impliedIndustrialCoal = (energy.total_tce - knownEnergy) / 0.7143;
@@ -33,7 +43,10 @@ test('长汀按当地活动量校正全国账户，不叠加当地生产小计�
   assert.ok(result.local_account.scopes.find((scope) => scope.id === 'production-bio').known_gha > 0);
   assert.ok(result.local_account.scopes.find((scope) => scope.id === 'production-bio').missing.some((key) => key.includes('油料')));
   assert.strictEqual(result.bc.per_capita_deducted, 0.9515); assert.strictEqual(result.balance.status, 'deficit');
-  assert.ok(result.estimates.some((note) => note.includes('园地面积 15046.67 公顷为估算值')));
+  const orchardEstimate = result.estimates.find((note) => note.includes('园地面积 15046.67 公顷为估算值'));
+  assert.ok(orchardEstimate.includes('数据年 2003') && orchardEstimate.includes('中等可信度') && orchardEstimate.includes('板栗'));
+  const chestnutOverlap = 5540 * result.bc.base_factor_by_land.crop * 0.88 / result.residents;
+  assert.ok(result.ef.per_capita > result.bc.per_capita_deducted - chestnutOverlap, '即使扣除可能与林地重叠的板栗，赤字方向仍不变');
   for (const { id, years } of Simple.CITY_OPTIONS) for (const year of years) {
     const regional = Simple.regional({ city: id, year });
     assert.deepStrictEqual(regional.bc.missing, [], `${id} ${year} 承载力不得留空`);
