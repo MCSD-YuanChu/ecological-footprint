@@ -3,7 +3,7 @@
   'use strict';
   const EF = window.EF, P = EF.params, U = EF.ui, ST = EF.store;
   const APP_VERSION = EF.version.APP_VERSION;
-  const KIND_LABEL = { classroom: '课堂', personal: '个人研究版', regional: '区域', case: '算例复现' };
+  const KIND_LABEL = { classroom: '课堂', classroomLab: '课堂', personal: '个人研究版', simplePersonal: '个人', regional: '区域', case: '算例复现' };
   const oneOf = (value, list, fallback) => list.includes(value) ? value : fallback;
   function safeStorage() {
     try { const storage = window.localStorage; storage.setItem('__ef_probe__', '1'); storage.removeItem('__ef_probe__'); return storage; }
@@ -12,6 +12,10 @@
   let shell = null;
   const store = ST.createStore({ storage: safeStorage(), onStatus: (status) => { if (shell) shell.setSaveStatus(status); } });
   const saved = store.load();
+  if (saved.simplePersonal?.schema === 2) {
+    if (!saved.classroomLab) { saved.classroomLab = saved.simplePersonal; store.save('classroomLab', saved.classroomLab); }
+    saved.simplePersonal = {}; store.save('simplePersonal', {});
+  }
   const prefs = ST.mergeKnown({ theme: 'auto', edition: 'simple', tab: 'classroom', fontScale: 150, caseId: 'sanming2020', caseYears: { fujian2006_2010: 2010, changting2000_2005: 2003 }, regionalScale: 'city', period: 'year', personalObserved: false, regionalObserved: false }, saved.prefs);
   prefs.theme = oneOf(prefs.theme, ['auto', 'light', 'dark'], 'auto');
   prefs.edition = oneOf(prefs.edition, ['simple', 'detailed'], 'simple');
@@ -67,23 +71,37 @@
   const publishFor = (edition) => (kind, result, input) => {
     if (prefs.edition === edition && (!shell || shell.getTab() === kind)) publish(kind, result, input);
   };
-  const publishSimple = publishFor('simple'), publishDetailed = publishFor('detailed');
-  const simpleHooks = (kind) => ({ store, saved: saved[kind], onResult: (result, input) => publishSimple(kind === 'simplePersonal' ? 'classroom' : 'regional', result, input), notify: (message, options) => U.toast(message, options) });
+  const publishDetailed = publishFor('detailed');
+  const publishSimple = (tab, slot, result, input) => { if (prefs.edition === 'simple' && (!shell || shell.getTab() === tab)) publish(slot, result, input); };
+  const simpleHooks = (tab, slot) => ({ store, saved: saved[slot], onResult: (result, input) => publishSimple(tab, slot, result, input), notify: (message, options) => U.toast(message, options) });
   const detailedRegional = EF.pages.regional.create({ ...pageDeps, publish: publishDetailed });
   let simpleRegional = null;
   const regionalPage = {
     mount(host) {
       const views = editionViews(host);
       detailedRegional.mount(views.detailed);
-      simpleRegional = EF.simpleRegionalUI.mount(views.simple, simpleHooks('simpleRegional'));
+      simpleRegional = EF.simpleRegionalUI.mount(views.simple, simpleHooks('regional', 'regional'));
     },
     refresh() {
       if (prefs.edition === 'simple' && simpleRegional) simpleRegional.refresh();
       else detailedRegional.refresh();
     }
   };
+  const detailedPersonal = EF.pages.personal.create(pageDeps);
+  let simplePersonal = null;
+  const personalPage = {
+    mount(host) {
+      const views = editionViews(host);
+      detailedPersonal.mount(views.detailed);
+      simplePersonal = EF.simplePersonalUI.mount(views.simple, simpleHooks('personal', 'simplePersonal'));
+    },
+    refresh() {
+      if (prefs.edition === 'simple' && simplePersonal) simplePersonal.refresh();
+      else detailedPersonal.refresh();
+    }
+  };
   const pages = {
-    personal: EF.pages.personal.create(pageDeps),
+    personal: personalPage,
     regional: regionalPage,
     economy: EF.pages.economy.create(pageDeps),
     cases: EF.pages.cases.create(pageDeps),
@@ -92,7 +110,7 @@
   };
   const classroomViews = editionViews(document.getElementById('tab-classroom'));
   const detailedClassroom = EF.classroomUI.mount(classroomViews.detailed, { store, saved: saved.classroom, onResult: (result, input) => publishDetailed('classroom', result, input), notify: (message, options) => U.toast(message, options) });
-  const simpleClassroom = EF.simplePersonalUI.mount(classroomViews.simple, simpleHooks('simplePersonal'));
+  const simpleClassroom = EF.classroomLabUI.mount(classroomViews.simple, simpleHooks('classroom', 'classroomLab'));
   const classroom = { publish: () => prefs.edition === 'simple' ? simpleClassroom.publish() : detailedClassroom.publish() };
   function noResult(target, action) {
     U.toast(`还没有可${action}的结果。`, { kind: 'warn' });

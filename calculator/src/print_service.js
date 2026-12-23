@@ -161,7 +161,7 @@
       const r = target.entry.result, period = r.presentation && r.presentation.period === 'day' ? 'day' : 'year';
       area.append(el('h1', { text: '生态足迹计算结果 · ' + labels[target.kind] }), el('p', { class: 'mini', text: `版本 ${target.appVersion} · 生成时间 ${new Date().toISOString()} · 账户来源：${P.ACCOUNTS.meta.source} · 展示周期：${r.period === 'observed' ? r.presentation.label : period === 'day' ? '年平均日（年值 ÷ 365）' : '年度'}` }));
       if (r.period === 'observed') area.appendChild(observationReport(r));
-      else if (target.kind === 'classroom' && r.kind === 'simple-classroom-lab') {
+      else if (r.kind === 'simple-classroom-lab') {
         const selected = r.diets.find((diet) => diet.id === r.combined.dietId), electricity = r.electricity.year;
         area.append(el('h2', { text: '高中课堂探究：等能量饮食与生活用电' }), U.kpiGrid([
           { k: '综合足迹（所选饮食＋用电）', v: fmt(r.combined.annualGha, 3), u: 'gha/年' },
@@ -178,7 +178,7 @@
         ]));
         area.append(el('p', { class: 'mini', text: '实际生产土地、森林碳吸收服务面积和全球公顷是不同指标，不能互相改名或合并成“总良田亩数”。极端饮食仅作等能量思想实验，不是饮食建议。' }));
         area.append(el('h2', { text: '数据来源与适用边界' }), table([{ label: '来源类型' }, { label: '发布者 / 资料' }, { label: '数据期' }, { label: '适用边界' }], r.sources.map((source) => [source.kind, `${source.publisher}：${source.table}`, source.dataYear, source.scope])));
-      } else if (target.kind === 'classroom' && r.kind === 'simple-personal') {
+      } else if (r.kind === 'simple-personal') {
         area.append(el('h2', { text: '个人（简略版）：生态足迹估算' }), U.kpiGrid([{ k: '生态足迹（含估算）', v: fmt(r.total_gha, 3), u: 'gha/年' }, { k: '地球当量', v: fmt(r.planets, 2), u: '按世界人均生物承载力' }, { k: '全国人均消费参照', v: fmt(r.national_reference.per_capita, 3), u: 'gha/年' }]), table([{ label: '按活动看' }, { label: 'gha', num: true }, { label: '占总足迹', num: true }], r.modules.map((m) => [m.label, fmt(m.gha, 3), pct(m.share)])));
       } else if (target.kind === 'classroom') {
         const scenarios = Classroom.scenarios(target.entry.input);
