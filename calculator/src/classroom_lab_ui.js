@@ -86,13 +86,13 @@
     let started = false, step = 'diet', period = 'year', justRevealed = false;
     const notify = (message, options) => (hooks.notify ? hooks.notify(message, options) : U.toast(message, options));
 
-    const live = el('p', { class: 'sr-only', 'aria-live': 'polite', 'data-role': 'simple-personal-live' });
+    const live = el('p', { class: 'sr-only', 'aria-live': 'polite', 'data-role': 'classroom-lab-live' });
     const actions = el('div', { class: 'page-actions' });
     const bar = el('div', { class: 'cr-bar' }, [
       el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('school')]), el('div', null, [el('h2', { text: '课堂' }), el('p', { text: '探究一日三餐与生活用电的生态足迹' })])]),
       actions
     ]);
-    const body = el('div', { class: 'clab', id: 'simple-personal-body' });
+    const body = el('div', { class: 'clab', id: 'classroom-lab-body' });
     const teacherBody = el('div', { class: 'disclosure-body' });
     const teacher = el('details', { class: 'disclosure clab-teacher', 'data-role': 'classroom-lab-teacher' }, [
       el('summary', null, [icon('book'), el('span', { text: '教师说明：公式、来源与边界' }), el('span', { class: 'section-chevron' }, [icon('down')])]),
@@ -188,12 +188,12 @@
 
     function renderIntro() {
       const resume = first.hasSaved && input.profileId;
-      body.appendChild(el('section', { class: 'card clab-intro', 'data-role': 'simple-personal-intro' }, [
+      body.appendChild(el('section', { class: 'card clab-intro', 'data-role': 'classroom-lab-intro' }, [
         legacyNotice ? U.notice('info', '', legacyNotice) : null,
         el('h3', { text: '同样的能量，吃法不同，需要的地球一样大吗？' }),
         el('p', { class: 'clab-lead', text: '先预测，再用数据检验。三个小实验，看清一日三餐和生活用电背后的土地与森林。' }),
         el('ol', { class: 'clab-plan' }, STEPS.map((item) => el('li', null, [el('strong', { text: item.label }), el('span', { text: item.title })]))),
-        el('button', { type: 'button', class: 'btn btn-primary clab-start', 'data-role': 'simple-personal-start', onclick: () => goTo('diet') }, [el('span', { text: resume ? '继续探究' : '开始探究' }), icon('right')])
+        el('button', { type: 'button', class: 'btn btn-primary clab-start', 'data-role': 'classroom-lab-start', onclick: () => goTo('diet') }, [el('span', { text: resume ? '继续探究' : '开始探究' }), icon('right')])
       ]));
     }
     function stepNav() {
@@ -370,7 +370,7 @@
       U.clear(actions); U.clear(body);
       if (!started) renderIntro();
       else {
-        actions.appendChild(U.button({ text: '重新开始', icon: 'reset', kind: 'ghost', onClick: reset, attrs: { 'data-role': 'simple-personal-retake' } }));
+        actions.appendChild(U.button({ text: '重新开始', icon: 'reset', kind: 'ghost', onClick: reset, attrs: { 'data-role': 'classroom-lab-retake' } }));
         const current = STEPS.find((item) => item.id === step);
         let content;
         try { content = computeError ? [U.notice('bad', '无法计算', computeError)] : { diet: renderDiet, power: renderPower, combined: renderCombined }[step](); }

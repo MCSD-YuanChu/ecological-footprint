@@ -12,8 +12,10 @@
   let shell = null;
   const store = ST.createStore({ storage: safeStorage(), onStatus: (status) => { if (shell) shell.setSaveStatus(status); } });
   const saved = store.load();
-  if (saved.simplePersonal?.schema === 2) {
-    if (!saved.classroomLab) { saved.classroomLab = saved.simplePersonal; store.save('classroomLab', saved.classroomLab); }
+  const savedSimplePersonal = saved.simplePersonal;
+  const legacyLab = savedSimplePersonal && (savedSimplePersonal.schema === 2 ? savedSimplePersonal : savedSimplePersonal.input && savedSimplePersonal.input.schema === 2 ? savedSimplePersonal.input : null);
+  if (legacyLab) {
+    if (!saved.classroomLab || !Object.keys(saved.classroomLab).length) { saved.classroomLab = legacyLab; store.save('classroomLab', saved.classroomLab); }
     saved.simplePersonal = {}; store.save('simplePersonal', {});
   }
   const prefs = ST.mergeKnown({ theme: 'auto', edition: 'simple', tab: 'classroom', fontScale: 150, caseId: 'sanming2020', caseYears: { fujian2006_2010: 2010, changting2000_2005: 2003 }, regionalScale: 'city', period: 'year', personalObserved: false, regionalObserved: false }, saved.prefs);
@@ -73,14 +75,14 @@
   };
   const publishDetailed = publishFor('detailed');
   const publishSimple = (tab, slot, result, input) => { if (prefs.edition === 'simple' && (!shell || shell.getTab() === tab)) publish(slot, result, input); };
-  const simpleHooks = (tab, slot) => ({ store, saved: saved[slot], onResult: (result, input) => publishSimple(tab, slot, result, input), notify: (message, options) => U.toast(message, options) });
+  const simpleHooks = (tab, savedSection, resultKind) => ({ store, saved: saved[savedSection], onResult: (result, input) => publishSimple(tab, resultKind, result, input), notify: (message, options) => U.toast(message, options) });
   const detailedRegional = EF.pages.regional.create({ ...pageDeps, publish: publishDetailed });
   let simpleRegional = null;
   const regionalPage = {
     mount(host) {
       const views = editionViews(host);
       detailedRegional.mount(views.detailed);
-      simpleRegional = EF.simpleRegionalUI.mount(views.simple, simpleHooks('regional', 'regional'));
+      simpleRegional = EF.simpleRegionalUI.mount(views.simple, simpleHooks('regional', 'simpleRegional', 'regional'));
     },
     refresh() {
       if (prefs.edition === 'simple' && simpleRegional) simpleRegional.refresh();
@@ -93,7 +95,7 @@
     mount(host) {
       const views = editionViews(host);
       detailedPersonal.mount(views.detailed);
-      simplePersonal = EF.simplePersonalUI.mount(views.simple, simpleHooks('personal', 'simplePersonal'));
+      simplePersonal = EF.simplePersonalUI.mount(views.simple, simpleHooks('personal', 'simplePersonal', 'simplePersonal'));
     },
     refresh() {
       if (prefs.edition === 'simple' && simplePersonal) simplePersonal.refresh();
@@ -110,7 +112,7 @@
   };
   const classroomViews = editionViews(document.getElementById('tab-classroom'));
   const detailedClassroom = EF.classroomUI.mount(classroomViews.detailed, { store, saved: saved.classroom, onResult: (result, input) => publishDetailed('classroom', result, input), notify: (message, options) => U.toast(message, options) });
-  const simpleClassroom = EF.classroomLabUI.mount(classroomViews.simple, simpleHooks('classroom', 'classroomLab'));
+  const simpleClassroom = EF.classroomLabUI.mount(classroomViews.simple, simpleHooks('classroom', 'classroomLab', 'classroomLab'));
   const classroom = { publish: () => prefs.edition === 'simple' ? simpleClassroom.publish() : detailedClassroom.publish() };
   function noResult(target, action) {
     U.toast(`还没有可${action}的结果。`, { kind: 'warn' });

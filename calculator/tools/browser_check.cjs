@@ -166,7 +166,7 @@ async function main() {
     await load('#/classroom', { clear: true });
     const themeStart = await evaluate(`document.documentElement.dataset.theme`);
     assert.strictEqual(themeStart, 'auto');
-    const themeState = await evaluate(`(() => { document.querySelector('[data-role=simple-personal-start]').click(); window.__themeNode = document.querySelector('.clab-setup'); window.__themeText = window.__themeNode.innerText; const out = [document.documentElement.dataset.theme]; for (let i = 0; i < 3; i++) { document.querySelector('#btn-theme').click(); out.push(document.documentElement.dataset.theme); } return { out, same: window.__themeNode === document.querySelector('.clab-setup'), textSame: window.__themeText === document.querySelector('.clab-setup').innerText }; })()`);
+    const themeState = await evaluate(`(() => { document.querySelector('[data-role=classroom-lab-start]').click(); window.__themeNode = document.querySelector('.clab-setup'); window.__themeText = window.__themeNode.innerText; const out = [document.documentElement.dataset.theme]; for (let i = 0; i < 3; i++) { document.querySelector('#btn-theme').click(); out.push(document.documentElement.dataset.theme); } return { out, same: window.__themeNode === document.querySelector('.clab-setup'), textSame: window.__themeText === document.querySelector('.clab-setup').innerText }; })()`);
     assert.deepStrictEqual(themeState.out, ['auto', 'light', 'dark', 'auto']); assert.ok(themeState.same && themeState.textSame, '主题切换不重新挂载问卷');
     await evaluate(`document.querySelector('#btn-theme').click(); document.querySelector('#btn-theme').click(); EF.app.store.flush(); true`);
     assert.strictEqual(await evaluate(`document.documentElement.dataset.theme`), 'dark');
@@ -197,9 +197,9 @@ async function main() {
 
     // 4. 简略课堂：等能量饮食预测 → 独立用电 → 综合比较与教师自定义能量
     await load('#/classroom', { clear: true });
-    const spIntro = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); return { intro: !!v.querySelector('[data-role=simple-personal-intro]'), start: v.querySelector('[data-role=simple-personal-start]').textContent.trim(), text: v.innerText }; })()`);
+    const spIntro = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); return { intro: !!v.querySelector('[data-role=classroom-lab-intro]'), start: v.querySelector('[data-role=classroom-lab-start]').textContent.trim(), text: v.innerText }; })()`);
     assert.ok(spIntro.intro && spIntro.start.includes('开始探究') && spIntro.text.includes('同样的能量'));
-    await evaluate(`document.querySelector('[data-role=simple-personal-start]').click(); true`);
+    await evaluate(`document.querySelector('[data-role=classroom-lab-start]').click(); true`);
     const spStep1 = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); return { fields: [...v.querySelectorAll('[data-field]')].map((x) => x.dataset.field), opts: [...v.querySelectorAll('[data-field]')].map((x) => x.querySelectorAll('button').length), disabled: v.querySelector('[data-role=classroom-lab-reveal]').disabled, result: !!EF.app.results().classroomLab }; })()`);
     assert.deepStrictEqual(spStep1, { fields: ['profile', 'prediction'], opts: [2, 3], disabled: true, result: false });
     await evaluate(`document.querySelector('[data-field=profile] [data-option-value=female]').click(); document.querySelector('[data-field=prediction] [data-option-value=pork]').click(); document.querySelector('[data-role=classroom-lab-reveal]').click(); true`); await sleep(150);
@@ -229,9 +229,9 @@ async function main() {
     pass('简略课堂：男女参考能量、预测揭晓、三类饮食与土地、独立用电、综合比较和教师自定义能量', { diets: spReport.values, power: spPower.expected, combined: spCombined.total });
 
     // 5. 简略课堂导出与打印：脚本接口仍读同一快照，重新开始清空实验
-    const spExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => { window.print = () => {}; EF.app.printResult(); const p = document.getElementById('print-area').innerText; return { name: d.name, keys: Object.keys(d.data).length, kind: d.data.result.kind, total: d.data.result.total_gha, appVersion: d.data.appVersion, printed: p.includes('高中课堂探究') && p.includes('三种等能量饮食') && p.includes('森林吸收面积') && p.includes('数据来源与适用边界') }; })`);
+    const spExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => { window.print = () => {}; EF.app.printResult(); const p = document.getElementById('print-area').innerText; return { name: d.name, keys: Object.keys(d.data).length, kind: d.data.result.kind, total: d.data.result.total_gha, appVersion: d.data.appVersion, printed: p.includes('生态足迹计算结果 · 课堂') && p.includes('高中课堂探究') && p.includes('三种等能量饮食') && p.includes('森林吸收面积') && p.includes('数据来源与适用边界') && !p.includes('undefined') }; })`);
     assert.strictEqual(spExport.name, 'ecological-footprint-classroomLab.json'); assert.strictEqual(spExport.keys, 8); assert.strictEqual(spExport.kind, 'simple-classroom-lab'); assert.strictEqual(spExport.appVersion, APP_VERSION); assert.ok(spExport.printed);
-    await evaluate(`document.querySelector('[data-role=simple-personal-retake]').click(); true`); await sleep(100);
+    await evaluate(`document.querySelector('[data-role=classroom-lab-retake]').click(); true`); await sleep(100);
     const spRetake = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); return { pressed: v.querySelectorAll('.clab-option[aria-pressed=true]').length, disabled: v.querySelector('[data-role=classroom-lab-reveal]').disabled, result: !!EF.app.results().classroomLab, input: EF.core.classroomLab.normalizeInput(EF.app.store.get('classroomLab')) }; })()`);
     assert.strictEqual(spRetake.pressed, 0); assert.strictEqual(spRetake.disabled, true); assert.strictEqual(spRetake.result, false); assert.deepStrictEqual(spRetake.input, { ...ClassroomLab.DEFAULT_INPUT });
     pass('简略课堂导出与打印：同一快照、八个顶层字段、重新开始清空', spExport);
@@ -256,6 +256,9 @@ async function main() {
     const spReport = await evaluate(`(() => { const v = document.querySelector('#tab-personal [data-edition-view=simple]'), p = v.querySelector('#simple-personal-result'), r = EF.app.results().simplePersonal.result; return { pane: !!p, adviceFirst: !!p && p.firstElementChild.className.includes('sp-advice-top'), main: !!v.querySelector('.sp-report-main'), total: Number(v.querySelector('[data-metric=total]').textContent), expected: Number(r.total_gha.toFixed(3)), kind: r.kind, diagram: v.querySelectorAll('[data-footprint-diagram]').length, advice: v.innerText.includes('个性化改进建议'), retake: !!v.querySelector('[data-role=simple-personal-retake]') }; })()`);
     assert.ok(spReport.pane && spReport.adviceFirst && spReport.main && spReport.advice && spReport.retake); assert.strictEqual(spReport.total, spReport.expected); assert.strictEqual(spReport.kind, 'simple-personal'); assert.strictEqual(spReport.diagram, 1);
     assert.strictEqual(await evaluate(`!!JSON.parse(localStorage.getItem('ef-calculator/v1')).simplePersonal`), true);
+    await sleep(300);
+    await shotFull('16-simple-personal');
+    await viewport(390, 844, true); await shotFull('18-simple-personal-mobile'); await viewport(1440, 1000, false);
     const spApply = await evaluate(`(() => {
       const v = document.querySelector('#tab-personal [data-edition-view=simple]');
       const beforeEntry = EF.app.results().simplePersonal;
@@ -319,12 +322,14 @@ async function main() {
     pass('简略个人：入口、三步选项问卷、缺项拦截、建议置顶报告、整卡点击直接应用与独立存档', { total: spReport.total, applied: spApplyAll.after, kind: spReport.kind });
 
     // 7. 简略个人导出与打印：脚本接口仍读同一快照
-    const spExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => { window.print = () => {}; EF.app.printResult(); const p = document.getElementById('print-area').innerText; return { name: d.name, keys: Object.keys(d.data).length, kind: d.data.result.kind, total: d.data.result.total_gha, appVersion: d.data.appVersion, printed: p.length > 100 && p.includes('gha') }; })`);
+    const spExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => { window.print = () => {}; EF.app.printResult(); const p = document.getElementById('print-area').innerText; return { name: d.name, keys: Object.keys(d.data).length, kind: d.data.result.kind, total: d.data.result.total_gha, appVersion: d.data.appVersion, printed: p.includes('生态足迹计算结果 · 个人') && p.length > 100 && p.includes('gha') && !p.includes('undefined') }; })`);
     assert.strictEqual(spExport.name, 'ecological-footprint-simplePersonal.json'); assert.strictEqual(spExport.keys, 8); assert.strictEqual(spExport.kind, 'simple-personal'); assert.strictEqual(spExport.appVersion, APP_VERSION); assert.ok(spExport.printed);
     await go('classroom');
-    await evaluate(`document.querySelector('#tab-classroom [data-edition-view=simple] [data-role=simple-personal-start]').click(); document.querySelector('#tab-classroom [data-edition-view=simple] [data-field=profile] [data-option-value=male]').click(); document.querySelector('#tab-classroom [data-edition-view=simple] [data-field=prediction] [data-option-value=pork]').click(); document.querySelector('#tab-classroom [data-edition-view=simple] [data-role=classroom-lab-reveal]').click(); true`);
+    await evaluate(`document.querySelector('#tab-classroom [data-edition-view=simple] [data-role=classroom-lab-start]').click(); document.querySelector('#tab-classroom [data-edition-view=simple] [data-field=profile] [data-option-value=male]').click(); document.querySelector('#tab-classroom [data-edition-view=simple] [data-field=prediction] [data-option-value=pork]').click(); document.querySelector('#tab-classroom [data-edition-view=simple] [data-role=classroom-lab-reveal]').click(); true`);
     const isolated = await evaluate(`({ personalKind: EF.app.results().simplePersonal?.result.kind, personalTotal: EF.app.results().simplePersonal?.result.total_gha, classroomKind: EF.app.results().classroomLab?.result.kind })`);
     assert.deepStrictEqual(isolated, { personalKind: 'simple-personal', personalTotal: spExport.total, classroomKind: 'simple-classroom-lab' });
+    const duplicateIds = await evaluate(`(() => { const ids = [...document.querySelectorAll('[id^=simple-personal], [id^=classroom-lab]')].map((n) => n.id); return ids.filter((id, i) => ids.indexOf(id) !== i); })()`);
+    assert.deepStrictEqual(duplicateIds, [], '个人和课堂同时挂载时不得复用 DOM id');
     await go('personal'); await evaluate(`__efTest.edition('详细版'); true`);
     assert.strictEqual(await evaluate(`document.querySelector('#tab-personal [data-edition-view=detailed]').hidden`), false);
     await evaluate(`__efTest.edition('简略版'); true`);
@@ -337,6 +342,10 @@ async function main() {
     await load('#/personal');
     const migrated = await evaluate(`({ classroom: EF.app.store.get('classroomLab')?.profileId, personalKeys: Object.keys(EF.app.store.get('simplePersonal') || {}).length, oldReport: !!document.querySelector('#tab-personal [data-edition-view=simple] [data-role=simple-personal-view-last]') })`);
     assert.deepStrictEqual(migrated, { classroom: 'female', personalKeys: 0, oldReport: false });
+    await evaluate(`EF.app.store.flush(); const s = JSON.parse(localStorage.getItem('ef-calculator/v1')); s.simplePersonal = { input: { schema: 2, profileId: 'male', prediction: 'rice', revealed: true } }; delete s.classroomLab; localStorage.setItem('ef-calculator/v1', JSON.stringify(s)); true`);
+    await load('#/personal');
+    const wrappedMigrated = await evaluate(`({ classroom: EF.app.store.get('classroomLab')?.profileId, personalKeys: Object.keys(EF.app.store.get('simplePersonal') || {}).length, oldReport: !!document.querySelector('#tab-personal [data-edition-view=simple] [data-role=simple-personal-view-last]') })`);
+    assert.deepStrictEqual(wrappedMigrated, { classroom: 'male', personalKeys: 0, oldReport: false }, '包装的旧课堂存档同样迁入 classroomLab');
     pass('简略个人导出与打印：同一快照、课堂结果隔离、双模式路由、存档迁移与重新填写清空', { ...spExport, isolated, migrated });
     }
 
@@ -348,6 +357,11 @@ async function main() {
     assert.ok(sr0.text.includes('三明 2020 · 论文原表人均生态足迹构成（约 2.534 gha/人·年）') && sr0.text.indexOf('人均生态足迹构成') < sr0.text.indexOf('居民生活调整'), '城市年份下方应先展示人均生态足迹构成，再进入居民生活调整');
     assert.ok(['六类土地供需对照（EF vs BC · 教学情景）', '能源足迹 · 全市分项构成（教学情景）', '生态赤字来源占比（教学情景）', '城市基础转型（政策情景）', '不可直接相减', '不是当地当年实测或历史重建', '生态足迹 EF 构成（不是承载力）', '城市基础 EF', '个人可调 EF'].every((s) => sr0.text.includes(s)));
     assert.ok(sr0.text.includes('不随核算人数或个人、政策参数变化') && /总 EF = 人均 EF 3\.378 gha\/人·年 × 核算人数 2,490,000 人 = 841\.2 万 gha\/年/.test(sr0.text), '论文图须标人均且不随人数变化，结果卡须展示总 EF 与人均 EF、人数的关系');
+    const regionSlot = await evaluate(`(() => { const simple = EF.app.store.get('simpleRegional'); EF.app.store.save('regional', { ...simple, year: 2023 }); EF.app.store.flush(); return { year: simple.year }; })()`);
+    await load('#/regional');
+    const regionRestored = await evaluate(`({ year: EF.app.results().regional.result.year })`);
+    assert.strictEqual(regionRestored.year, regionSlot.year, '简略区域只恢复 simpleRegional，不读取详细版 regional');
+    await evaluate(`EF.app.store.save('regional', {}); EF.app.store.flush(); true`);
     await evaluate(`(() => { const s = document.querySelector('#tab-regional [data-edition-view=simple] [data-field=year] select'); s.value = '2023'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`); await sleep(500);
     assert.strictEqual(await evaluate(`EF.app.results().regional.result.year`), 2023);
     assert.strictEqual(await evaluate(`(() => { const s = document.querySelector('#tab-regional [data-edition-view=simple] [data-role=simple-footprint-composition]'); return !s.querySelector('[data-chart]') && s.innerText.includes('暂无文献刊载的分项人均足迹'); })()`), true, '三明 2023 无刊载分项时显示缺项，不补值');

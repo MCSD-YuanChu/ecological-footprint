@@ -4,7 +4,7 @@
   function create({ P, C, Cases, Classroom, U, Scale, observationReport, extensionsReport }) {
     const { el, fmt, pct } = U, scale = Scale || root.EF.core.scale;
     const extensionReport = extensionsReport || (root.EF && root.EF.pages && root.EF.pages.regionalExtensions ? root.EF.pages.regionalExtensions.report : null);
-    const labels = { classroom: '个人', personal: '个人研究版', regional: '区域', case: '算例复现' };
+    const labels = { classroom: '个人', classroomLab: '课堂', personal: '个人研究版', simplePersonal: '个人', regional: '区域', case: '算例复现' };
     const table = (head, rows) => U.dataTable(head, rows, { focusable: false });
     const landName = (land) => (C.LAND_DISPLAY_NAMES || C.LAND_NAMES)[land];
     function caseBiocapacity(res) {

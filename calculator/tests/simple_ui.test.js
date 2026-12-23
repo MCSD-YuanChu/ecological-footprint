@@ -122,6 +122,7 @@ test('简略区域三张图按生物资源、能源、土地排列，数值原�
 test('课堂界面不再复制旧问卷或核心公式，并保留独立保存与教师自定义入口', () => {
   const classroom = source('classroom_lab_ui.js'), personal = source('simple_personal_ui.js'), regional = source('simple_regional_ui.js');
   for (const text of ['K.scenarios', 'K.calculate', 'personalAdvice', 'monthlyWaterM3', 'longMode', 'estimated-other', "variant: 'compact'", 'fetch(', 'XMLHttpRequest']) assert.ok(!classroom.includes(text), '课堂探究不应出现：' + text);
+  assert.ok(!classroom.includes('simple-personal'), '课堂界面不得沿用个人 DOM 命名空间');
   assert.ok(classroom.includes('hooks.store.save(SAVE_KEY'));
   assert.ok(classroom.includes("data-role': 'classroom-lab-custom-energy'"));
   assert.ok(classroom.includes('Lab.electricityExperiment'));
