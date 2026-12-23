@@ -4,14 +4,41 @@ const assert = require('node:assert/strict');
 const Simple = require('../src/core/simple.js');
 const LocalAccounts = require('../src/local_accounts.js');
 const SimpleUI = require('../src/simple_regional_ui.js');
+const Params = require('../src/params.js');
+const near = (actual, expected, tolerance) => assert.ok(Math.abs(actual - expected) < tolerance, `${actual} ≠ ${expected}`);
 
-test('当地缺项时使用全国整链补缺，不叠加当地生产小计', () => {
+test('长汀按当地活动量校正全国账户，不叠加当地生产小计，校正倍数可由参数库重算', () => {
   const result = Simple.regional({ city: 'changting', year: 2003 });
-  assert.strictEqual(result.accounting.basis, 'national-account-fill-estimate');
+  assert.strictEqual(result.accounting.basis, 'national-account-local-adjusted'); assert.strictEqual(result.ef.basis, 'local-adjusted');
+  const v = Params.value, { lands, energy, params } = result.local_intensity;
+  const energyPerKWh = v('city.longyan.2005.energy_per_gdp') / v('city.longyan.2005.electricity_per_gdp');
+  const nationalEnergy = v('national.2003.energy_total') / v('national.2003.population');
+  near(lands.carbon.ratio, v('county.changting.2003.electricity_total') * energyPerKWh / v('county.changting.2003.population') / nationalEnergy, 1e-12);
+  const townShare = v('county.changting.2003.population_town') / (v('county.changting.2003.population_town') + v('county.changting.2003.population_rural')), nationalTownShare = v('national.2003.population_town') / v('national.2003.population');
+  const localFish = v('county.changting.2003.food.town.fish') * townShare + v('province.fujian.2003.food.rural.fish') * (1 - townShare);
+  const nationalFish = v('national.2003.food.town.fish') * nationalTownShare + v('national.2003.food.rural.fish') * (1 - nationalTownShare);
+  near(lands.fishing.ratio, localFish / nationalFish, 1e-12);
+  near(result.ef.percapita_by_land.built, result.bc.gha_by_land.built / result.residents, 1e-6);
+  assert.deepStrictEqual([lands.forest.ratio, lands.forest.basis], [1, 'national'], '没有当地木材消费时沿用全国人均值');
+  near(result.ef.per_capita, 1.0333, 1e-4); near(result.national_reference.per_capita, 1.9223, 1e-4);
+  const coalUpper = v('county.changting.2003.industrial_exhaust') / 9000, coalLower = v('county.changting.2003.industrial_so2_listed') * 1000 / 16;
+  const knownEnergy = v('county.changting.2003.electricity_total') * 0.00037 + v('county.changting.2003.residential_coal') * 0.7143 + (v('county.changting.2003.gasoline_sales') + v('county.changting.2003.diesel_sales') + v('county.changting.2003.kerosene_sales')) * 1.46 + v('county.changting.2003.lpg_supply') * 1.7143;
+  const impliedIndustrialCoal = (energy.total_tce - knownEnergy) / 0.7143;
+  assert.ok(impliedIndustrialCoal > coalLower && impliedIndustrialCoal < coalUpper, '推算的工业用煤应落在县志环保数据给出的上下限之间');
+  assert.ok(params.every((id) => Params.get(id).confidence !== 'missing' && Params.get(id).url));
+  const orchard = LocalAccounts.get('changting', 2003).areaEstimates.orchard.inputs.map((item) => item.value);
+  assert.deepStrictEqual(orchard, [v('county.changting.2003.area.fruit'), v('county.changting.2003.area.tea')]);
+  assert.deepStrictEqual([Simple.regional({ city: 'fujian', year: 2010 }).local_intensity, Simple.regional({ city: 'sanming', year: 2020 }).ef.basis], [null, 'national-fill']);
   assert.ok(Math.abs(result.ef.gha - result.base.gha - result.personal.gha) < 0.0002);
   assert.ok(result.local_account.scopes.find((scope) => scope.id === 'production-bio').known_gha > 0);
   assert.ok(result.local_account.scopes.find((scope) => scope.id === 'production-bio').missing.some((key) => key.includes('油料')));
-  assert.strictEqual(result.bc.gha, null); assert.strictEqual(result.balance.status, 'unknown');
+  assert.strictEqual(result.bc.per_capita_deducted, 0.9515); assert.strictEqual(result.balance.status, 'deficit');
+  assert.ok(result.estimates.some((note) => note.includes('园地面积 15046.67 公顷为估算值')));
+  for (const { id, years } of Simple.CITY_OPTIONS) for (const year of years) {
+    const regional = Simple.regional({ city: id, year });
+    assert.deepStrictEqual(regional.bc.missing, [], `${id} ${year} 承载力不得留空`);
+    assert.ok(regional.charts.supply_demand.every((item) => Number.isFinite(item.bc)));
+  }
 });
 
 test('三明人口时点与园地包含关系进入实际承载力', () => {

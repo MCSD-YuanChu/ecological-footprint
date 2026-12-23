@@ -141,7 +141,8 @@ test('简略区域城市年份先展示刊载人均足迹构成，无刊载分�
 test('简略区域隔离全国账户教学情景与论文原表，输入变化不改文献数据', () => {
   for (const option of Simple.CITY_OPTIONS) for (const year of option.years) {
     const scenario = Simple.regional({ city: option.id, year });
-    assert.equal(scenario.accounting.basis, 'national-account-fill-estimate');
+    const adjusted = option.id === 'changting';
+    assert.equal(scenario.accounting.basis, adjusted ? 'national-account-local-adjusted' : 'national-account-fill-estimate');
     assert.equal(scenario.accounting.accountEdition, 'NEFBA-2026');
     assert.equal(scenario.accounting.accountYear, year);
     assert.equal(scenario.accounting.targetYear, year);
@@ -152,7 +153,8 @@ test('简略区域隔离全国账户教学情景与论文原表，输入变化�
     assert.equal(scenario.bc.factor_year, year);
     assert.equal(scenario.national_reference.year, year);
     const national = National.nationalAccount({ year }).ef_consumption;
-    for (const land of Lands.LANDS) assert.ok(Math.abs(scenario.ef.percapita_by_land[land] - national.percapita_by_land[land]) < 1e-6);
+    for (const land of Lands.LANDS) assert.ok(Math.abs(scenario.ef.percapita_by_land[land] - national.percapita_by_land[land] * (adjusted ? scenario.local_intensity.lands[land].ratio : 1)) < 1e-6);
+    assert.equal(scenario.national_reference.per_capita, national.per_capita);
     const paper = Simple.publishedFootprint(option.id, year);
     if (paper) {
       assert.equal(paper.accounting.basis, 'published-paper-table');

@@ -26,11 +26,11 @@ test('本地账户：schema、四条记录和 get 接口', () => {
   assert.equal(Local.get('sanming', 2022), null);
   assert.equal(Local.get('unknown', 2020), null);
   for (const record of DATA.records) assert.deepEqual(Local.get(record.city, record.year), record);
-  assert.equal(DATA.sources.length, 19);
+  assert.equal(DATA.sources.length, 24);
   for (const source of DATA.sources) {
     assert.ok(source.url.startsWith('http') && source.dataYears.length > 0 && source.sourceType, source.id);
   }
-  assert.equal(DATA.sources.filter((source) => source.sha256 && source.archivePath).length, 18);
+  assert.equal(DATA.sources.filter((source) => source.sha256 && source.archivePath).length, 23);
   for (const id of ['sanming-paper-qi-2022', 'fujian-paper-zheng-2012', 'changting-paper-ma-2007']) {
     assert.equal(DATA.sources.find((source) => source.id === id).publishedAt, null, id + ' 的出版日未逐日核到，不能补成 1 月 1 日');
   }
@@ -89,8 +89,9 @@ test('三明 2023：食品仅 8/13 项，园地 63285.33 单列并入，湿地�
 test('福建 2010：反推土地全部标 derived，食品未归档留空不得用', () => {
   const record = byId('fujian-2010');
   for (const key of ['crop', 'forest', 'grazing', 'fishing', 'built']) assert.equal(record.areaProvenance[key], 'derived', key);
-  assert.equal(record.areas.orchard, null);
-  assert.equal(record.areaProvenance.orchard, 'unknown');
+  assert.equal(record.areas.orchard, 815200);
+  assert.equal(record.areaProvenance.orchard, 'estimated');
+  assert.equal(record.areaEstimates.orchard.inputs[0].sourceId, 'fujian-second-land-survey-2009');
   assert.equal(record.areas.crop, 2024941.25);
   assert.equal(record.householdConsumption.bio.length, 0);
   assert.ok(record.householdConsumption.missing.includes('householdConsumption.bio'));
@@ -104,8 +105,11 @@ test('长汀 2003：人口 492370、生产 7 项、论文土地标 paper', () =>
   assert.deepEqual(record.production.bio.map((item) => item.item), ['粮食', '油料', '甘蔗', '茶叶', '水果', '肉类', '水产品']);
   assert.equal(record.production.bio[0].value, 149875);
   for (const key of ['crop', 'forest', 'grazing', 'fishing', 'built']) assert.equal(record.areaProvenance[key], 'paper', key);
-  assert.equal(record.areas.orchard, null);
-  assert.equal(record.areaProvenance.orchard, 'unknown');
+  assert.equal(record.areaProvenance.orchard, 'estimated');
+  const estimate = record.areaEstimates.orchard, input = Object.fromEntries(estimate.inputs.map((item) => [item.id, item.value]));
+  assert.equal(record.areas.orchard, input['changting.fruitArea'] + input['changting.teaArea'], '园地估算必须能由登记的输入重算');
+  assert.ok(estimate.inputs.every((item) => item.sourceId === 'changting-gazetteer-1988-2003'));
+  assert.equal(estimate.confidence, 'medium');
   assert.equal(record.production.builtUp_ha, 446.96);
 });
 
@@ -117,6 +121,12 @@ test('缺项边界：trade 全为 missing，缺失不写 0，validateAccounts �
   const badZero = clone(DATA);
   badZero.records[2].areas.orchard = 0;
   assert.ok(Build.validateAccounts(badZero).some((error) => error.includes('true-zero')));
+  const badEstimate = clone(DATA);
+  badEstimate.records.find((record) => record.id === 'changting-2003').areas.orchard = 6000;
+  assert.ok(Build.validateAccounts(badEstimate).some((error) => error.includes('必须与 areas 一致')));
+  const unsourcedEstimate = clone(DATA);
+  delete unsourcedEstimate.records.find((record) => record.id === 'changting-2003').areaEstimates;
+  assert.ok(Build.validateAccounts(unsourcedEstimate).some((error) => error.includes('areaEstimates.orchard 缺失')));
   const badProvenance = clone(DATA);
   badProvenance.records[0].areaProvenance.crop = 'rumour';
   assert.ok(Build.validateAccounts(badProvenance).some((error) => error.includes('areaProvenance')));

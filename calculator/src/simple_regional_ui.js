@@ -365,9 +365,9 @@
     }
 
     const partValues = (part) => el('dl', { class: 'srg-mini' }, [el('div', null, [el('dt', { text: '人均' }), el('dd', null, [el('strong', { text: fmt(part.per_capita, 3) }), ' gha/年'])]), el('div', null, [el('dt', { text: '全市' }), el('dd', null, [el('strong', { text: ghaText(part.gha) }), ' gha/年'])])]);
-    function localEvidenceCard(local) {
+    function localEvidenceCard(local, adjusted) {
       const complete = !!local.complete;
-      return U.card({ title: complete ? '当地完整消费账户（已退出全国补缺）' : '当地数据与覆盖缺口（独立于全国补缺）', sub: complete ? '生产、居民直接消费与已核能源范围仍独立分列，不加入当地消费总量，也不与之相互替代。' : '生产、居民直接消费与已核能源范围分列；不相互拼成当地总消费，也不加入下方全国补缺总量。', icon: 'database', class: 'srg-local-evidence' }, [
+      return U.card({ title: complete ? '当地完整消费账户（已退出全国补缺）' : adjusted ? '当地数据与覆盖缺口' : '当地数据与覆盖缺口（独立于全国补缺）', sub: complete ? '生产、居民直接消费与已核能源范围仍独立分列，不加入当地消费总量，也不与之相互替代。' : adjusted ? '生产、居民直接消费与已核能源范围分列，不相加；人均活动量已用于校正下方估算。' : '生产、居民直接消费与已核能源范围分列；不相互拼成当地总消费，也不加入下方全国补缺总量。', icon: 'database', class: 'srg-local-evidence' }, [
         complete ? U.notice('info', '当地消费账户完整', `${local.population.source}。总 EF 使用完整当地消费账户，不再由全国账户补缺。`) : U.notice('warn', '当地账户不完整', `${local.population.source}。${local.trade.note || '当地贸易资料缺失。'}`),
         ...local.scopes.map((scope) => el('section', { class: 'srg-local-scope', 'data-scope': scope.id }, [
           el('h4', { text: scope.label }),
@@ -381,13 +381,13 @@
     function statusBanner(r) {
       if (r.balance.status === 'unknown') return el('div', { class: 'srg-status is-unknown', 'data-status': 'unknown' }, [
         el('span', { class: 'srg-status-icon' }, [icon('alert')]),
-        el('div', { class: 'srg-status-main' }, [el('span', { class: 'srg-status-label', text: r.ef.basis === 'local' ? '当地账户差额待补土地数据' : '情景差额待补土地数据' }), el('p', { text: `完整 BC 或必要分项缺失，不判断赤字或盈余。已知 BC 小计 ${ghaText(r.bc.known_gha)} gha/年；${r.bc.missing.join('、')}。` })])
+        el('div', { class: 'srg-status-main' }, [el('span', { class: 'srg-status-label', text: r.labels.unknown }), el('p', { text: `完整 BC 或必要分项缺失，不判断赤字或盈余。已知 BC 小计 ${ghaText(r.bc.known_gha)} gha/年；${r.bc.missing.join('、')}。` })])
       ]);
       const deficit = r.balance.status === 'deficit';
       return el('div', { class: 'srg-status ' + (deficit ? 'is-deficit' : 'is-surplus'), 'data-status': r.balance.status }, [
         el('span', { class: 'srg-status-icon' }, [icon(deficit ? 'alert' : 'check')]),
         el('div', { class: 'srg-status-main' }, [
-          el('span', { class: 'srg-status-label', text: r.ef.basis === 'local' ? (deficit ? '当地账户生态赤字' : '当地账户生态盈余') : (deficit ? '全国补缺情景赤字' : '全国补缺情景盈余') }),
+          el('span', { class: 'srg-status-label', text: deficit ? r.labels.deficit : r.labels.surplus }),
           el('div', { class: 'srg-status-value' }, [el('strong', { 'data-metric': 'balance', text: ghaText(r.balance.absolute_gha) }), el('span', { text: 'gha/年' })]),
           el('p', { text: `${r.balance.label}：总足迹 EF ${deficit ? '超过' : '低于'}扣除 12% 后的承载力 BC；人均${deficit ? '赤字' : '盈余'} ${fmt(Math.abs(r.balance.value_per_capita), 3)} gha。` })
         ])
@@ -496,13 +496,13 @@
       if (residentsError) target.appendChild(U.notice('warn', '核算人数无效', `${residentsError} 右侧保持上次有效结果。`));
       if (computeError) target.appendChild(U.notice('bad', '无法估算', computeError));
       if (!result) return;
-      const r = result, efNode = el('strong', { 'data-metric': 'ef', text: ghaText(r.ef.gha) }), local = r.ef.basis === 'local';
-      target.appendChild(localEvidenceCard(r.local_account));
+      const r = result, efNode = el('strong', { 'data-metric': 'ef', text: ghaText(r.ef.gha) }), local = r.ef.basis === 'local', adjusted = r.ef.basis === 'local-adjusted', orchard = r.bc.areaEstimates.orchard;
+      target.appendChild(localEvidenceCard(r.local_account, adjusted));
       target.appendChild(U.card({ title: local ? `${r.name} ${r.year} 年 · 当地消费账户足迹与承载力` : `${r.name} ${r.year} 年 · 足迹与承载力（当前参数教学情景）`, sub: local ? `${r.residents.toLocaleString('zh-CN')} 人；当地消费账户已完整登记，不再使用全国账户补缺。` : `${r.residents.toLocaleString('zh-CN')} 人；不是当地当年实测或历史重建。`, icon: 'globe', class: 'srg-summary srg-summary-compact' }, [
-        el('div', { 'data-accounting-basis': r.accounting.basis }, [U.notice('info', r.ef.label, `总 EF = 人均 EF ${fmt(r.ef.per_capita, 3)} gha/人·年 × 核算人数 ${r.residents.toLocaleString('zh-CN')} 人 = ${ghaText(r.ef.gha)} gha/年；BC 使用所选地区土地底表与中国 ${r.accounting.biocapacityFactorYear} 年账户综合系数，不随人数虚增。${local ? '个人与政策调整不参与当地消费账户总 EF；论文原表与该当地账户不可直接比较。' : '当地已知分项未加入本总量，论文原表与本情景不可直接比较。'}`)]),
+        el('div', { 'data-accounting-basis': r.accounting.basis }, [U.notice('info', r.ef.label, `总 EF = 人均 EF ${fmt(r.ef.per_capita, 3)} gha/人·年 × 核算人数 ${r.residents.toLocaleString('zh-CN')} 人 = ${ghaText(r.ef.gha)} gha/年；BC 使用所选地区土地底表与中国 ${r.accounting.biocapacityFactorYear} 年账户综合系数，不随人数虚增。${orchard ? `其中园地 ${orchard.value.toLocaleString('zh-CN')} 公顷为估算值。` : ''}${local ? '个人与政策调整不参与当地消费账户总 EF；论文原表与该当地账户不可直接比较。' : adjusted ? `人均 EF 已按当地用电、食品消费和建设用地校正（全国人均为 ${fmt(r.national_reference.per_capita, 3)}）；论文原表与本情景不可直接比较。` : '当地已知分项未加入本总量，论文原表与本情景不可直接比较。'}`)]),
         statusBanner(r),
         el('div', { class: 'srg-kpis' }, [
-          el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef' }, [el('span', { class: 'kpi-k', text: r.ef.basis === 'local' ? '当地账户总 EF' : '全国补缺估算 EF（非当地实测）' }), el('span', { class: 'kpi-v' }, [efNode]), el('span', { class: 'kpi-u', text: 'gha/年' })]),
+          el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef' }, [el('span', { class: 'kpi-k', text: r.labels.kpi }), el('span', { class: 'kpi-v' }, [efNode]), el('span', { class: 'kpi-u', text: 'gha/年' })]),
           el('div', { class: 'kpi tone-ok', 'data-kpi': 'bc' }, [el('span', { class: 'kpi-k', text: '承载力 BC（扣 12%）' }), el('strong', { class: 'kpi-v', text: ghaText(r.bc.gha_deducted) }), el('span', { class: 'kpi-u', text: 'gha/年' })]),
           el('div', { class: 'kpi tone-blue', 'data-kpi': 'ef-per-capita' }, [el('span', { class: 'kpi-k', text: '人均 EF（每人每年）' }), el('strong', { class: 'kpi-v', text: fmt(r.ef.per_capita, 3) }), el('span', { class: 'kpi-u', text: 'gha/人·年' })]),
           el('div', { class: 'kpi tone-ok', 'data-kpi': 'bc-per-capita' }, [el('span', { class: 'kpi-k', text: '人均 BC（扣 12%）' }), el('strong', { class: 'kpi-v', text: fmt(r.bc.per_capita_deducted, 3) }), el('span', { class: 'kpi-u', text: 'gha/人·年' })])
