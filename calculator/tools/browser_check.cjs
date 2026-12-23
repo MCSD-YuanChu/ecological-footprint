@@ -8,8 +8,6 @@ const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const APP_VERSION = require('../package.json').version;
 const PARAMS_VERSION = APP_VERSION;
-const SimpleCore = require('../src/core/simple.js');
-const ClassroomCore = require('../src/classroom.js');
 const ClassroomLab = require('../src/core/classroom_lab.js');
 const DEVTOOLS = process.env.EF_DEVTOOLS || `http://127.0.0.1:${process.env.EF_DEBUG_PORT || 9222}`;
 const FD_NAMES = ['建设用地', '碳足迹', '林地', '草地', '耕地', '渔业用地'];
@@ -206,6 +204,7 @@ async function main() {
     const spReport = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'), r = EF.app.results().classroom.result; return { kind: r.kind, profile: r.profile.id, energy: r.energyKcalPerDay, diets: [...v.querySelectorAll('[data-role=classroom-lab-diet-gha] [data-diet]')].map((n) => n.dataset.diet), values: [...v.querySelectorAll('[data-metric=diet-annual]')].map((n) => Number(n.textContent)), expected: r.diets.map((d) => Number(d.annualGha.toPrecision(3))), verdict: v.querySelector('[data-role=classroom-lab-verdict]').innerText, land: !!v.querySelector('[data-role=classroom-lab-diet-land]'), input: EF.app.results().classroom.input }; })()`);
     assert.strictEqual(spReport.kind, 'simple-classroom-lab'); assert.strictEqual(spReport.profile, 'female'); assert.strictEqual(spReport.energy, 2000);
     assert.deepStrictEqual(spReport.diets, ['balanced', 'rice', 'pork']); assert.deepStrictEqual(spReport.values, spReport.expected); assert.ok(spReport.land); assert.match(spReport.verdict, /预测正确.*猪肉供能/);
+    await sleep(850);
     await shotFull('16-simple-personal'); await viewport(390, 844, true); await shotFull('18-simple-personal-mobile'); await viewport(1440, 1000, false);
     await evaluate(`EF.app.store.flush(); true`);
     assert.strictEqual(await evaluate(`JSON.parse(localStorage.getItem('ef-calculator/v1')).simplePersonal.prediction`), 'pork');

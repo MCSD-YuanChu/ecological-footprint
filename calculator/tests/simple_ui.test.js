@@ -24,6 +24,9 @@ test('课堂探究恢复只接受新存档，旧三步问卷明确重新开始',
   assert.deepEqual(legacy.input, { ...Lab.DEFAULT_INPUT });
   assert.equal(legacy.hasSaved, false);
   assert.match(legacy.notice, /旧记录不再使用/);
+  const wrappedLegacy = PersonalUI.restore({ input: { grain: 1.2, commute: 'bus' } });
+  assert.equal(wrappedLegacy.hasSaved, false);
+  assert.match(wrappedLegacy.notice, /旧记录不再使用/);
   const saved = { ...Lab.DEFAULT_INPUT, profileId: 'female', prediction: 'pork', revealed: true, selectedDiet: 'rice', electricityScale: 1.5 };
   assert.deepEqual(PersonalUI.restore(saved).input, saved);
   assert.deepEqual(PersonalUI.restore({ input: saved }).input, saved, '兼容 { input } 包装');

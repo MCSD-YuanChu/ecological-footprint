@@ -98,7 +98,7 @@
     });
     return dietResult(definition, energyKcal, foods, [
       '均衡餐盘取 2022 年 14～17 岁宝塔 2000—2400 kcal/天的中点结构，再按所选参考能量等比例缩放；男生 2500 kcal 属于超出原区间的明示教学外推。单项能量不另用第二套成分表反推。',
-      '大豆、坚果和畜禽肉拆分使用明示代理参数；食盐没有对应足迹参数，未按 0 补入。',
+      '大豆、坚果和畜禽肉拆分使用明示代理参数（畜禽肉按 2024 年全国居民人均畜肉 38.1、禽肉 12.5 kg/年 的比例拆分）；食盐没有对应足迹参数，未按 0 补入。',
       '谷薯类按原粮当量进入土地计算；动物产品现代统一单产缺失，沿用项目明确标注的 1990 年代旧法。'
     ]);
   }
@@ -139,14 +139,10 @@
     return { kind, publisher: entry.publisher || entry.source, title: entry.source, table: entry.table || entry.source, dataYear: entry.dataYear, url: entry.url, scope: scope || entry.scope || entry.note };
   }
   function collectSources(profileId) {
-    const ids = [
-      `classroom.diet.${profileId}.energy_kcal`, 'classroom.diet.reference.energy_kcal', ...BALANCED_PRODUCTS.map((item) => `classroom.diet.reference.${item.product}`),
-      'classroom.food_energy.rice_cooked', 'classroom.food_energy.rice_raw', 'classroom.food_energy.pork',
-      'base.residential_electricity_percapita', 'elec.co2.national', 'carbon.S', 'carbon.ocean.account'
-    ];
     const seen = new Set(), sources = [];
-    for (const id of ids) {
-      const source = sourceFor(id, id.startsWith('classroom.') ? '教学参数' : id.startsWith('base.') ? '官方统计' : '研究参数');
+    for (const id of parameterIds(profileId)) {
+      const official = id.startsWith('base.') || id.startsWith('food.') || id.startsWith('elec.');
+      const source = sourceFor(id, id.startsWith('classroom.') ? '教学参数' : official ? '官方统计' : '研究参数');
       const key = `${source.title}|${source.table}|${source.dataYear}`;
       if (!seen.has(key)) { seen.add(key); sources.push(source); }
     }
@@ -157,7 +153,11 @@
       `classroom.diet.${profileId}.energy_kcal`, 'classroom.diet.reference.energy_kcal', ...BALANCED_PRODUCTS.map((item) => `classroom.diet.reference.${item.product}`),
       'classroom.food_energy.rice_cooked', 'classroom.food_energy.rice_raw', 'classroom.food_energy.pork',
       'base.residential_electricity_percapita', 'elec.co2.national', 'carbon.S', 'carbon.S.low', 'carbon.S.high', 'carbon.ocean.account',
-      ...BALANCED_PRODUCTS.map((item) => P.yieldOf(OPTS.yieldSet, item.product).entry.id),
+      'food.meat.national', 'food.poultry.national',
+      ...BALANCED_PRODUCTS.flatMap((item) => {
+        const yieldId = P.yieldOf(OPTS.yieldSet, item.product)?.entry?.id;
+        return [...(yieldId ? [yieldId] : []), `co2e.food.${item.product}`];
+      }),
       'eqf.nfa-2026-derived.crop', 'eqf.nfa-2026-derived.grazing', 'eqf.nfa-2026-derived.fishing', 'eqf.nfa-2026-derived.forest'
     ];
   }

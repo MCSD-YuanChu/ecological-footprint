@@ -36,6 +36,8 @@ test('每种性别的三种饮食共享每日参考能量，年度化统一为36
       near(diet.foods.reduce((sum, food) => sum + food.energyKcal, 0), result.energyKcalPerDay);
       assert.equal(diet.hypothetical, true);
     }
+    const balanced = result.diets.find((diet) => diet.id === 'balanced');
+    assert.ok(balanced.notes.some((note) => note.includes('38.1') && note.includes('12.5')), '均衡餐盘应显示肉禽拆分比例');
   }
 });
 
@@ -91,8 +93,16 @@ test('综合比较只相加饮食与用电gha，不混入旧问卷的用水出�
 
 test('参数快照和来源覆盖新实验全部必需输入', () => {
   const result = Lab.calculate(input({ profileId: 'female' }));
-  assert.ok(result.params.some((entry) => entry.id === 'classroom.diet.female.energy_kcal'));
-  assert.ok(result.params.some((entry) => entry.id === 'classroom.food_energy.rice_cooked'));
-  assert.ok(result.params.some((entry) => entry.id === 'elec.co2.national'));
+  const required = [
+    'classroom.diet.female.energy_kcal', 'classroom.food_energy.rice_cooked', 'elec.co2.national',
+    'food.meat.national', 'food.poultry.national',
+    'yield.fao-2024.grain', 'yield.legacy-1990s.meat', 'yield.legacy-1990s.fish',
+    'co2e.food.grain', 'co2e.food.meat', 'eqf.nfa-2026-derived.forest'
+  ];
+  for (const id of required) {
+    const entry = P.get(id);
+    assert.ok(result.params.some((param) => param.id === id), id + ' 应进入参数快照');
+    assert.ok(result.sources.some((source) => source.url === entry.url), id + ' 的来源应进入来源表');
+  }
   assert.ok(result.sources.every((source) => source.title && source.url && source.scope));
 });
