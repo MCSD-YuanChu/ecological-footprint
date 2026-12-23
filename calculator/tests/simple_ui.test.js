@@ -6,48 +6,79 @@ const path = require('node:path');
 const Simple = require('../src/core/simple.js');
 const Lab = require('../src/core/classroom_lab.js');
 const PersonalUI = require('../src/simple_personal_ui.js');
+const ClassroomUI = require('../src/classroom_lab_ui.js');
 const RegionalUI = require('../src/simple_regional_ui.js');
 const source = (file) => fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8');
 
 test('简略界面在 Node 中只导出纯函数，挂载需要浏览器 DOM', () => {
   assert.equal(typeof PersonalUI.mount, 'function');
+  assert.equal(typeof ClassroomUI.mount, 'function');
   assert.equal(typeof RegionalUI.mount, 'function');
   assert.throws(() => PersonalUI.mount({}), /需要浏览器 DOM/);
+  assert.throws(() => ClassroomUI.mount({}), /需要浏览器 DOM/);
   assert.throws(() => RegionalUI.mount({}), /需要浏览器 DOM/);
   assert.equal(PersonalUI.SAVE_KEY, 'simplePersonal');
   assert.equal(RegionalUI.SAVE_KEY, 'simpleRegional');
-  assert.deepEqual(PersonalUI.STEPS.map((step) => step.id), ['diet', 'power', 'combined']);
+  assert.equal(ClassroomUI.SAVE_KEY, 'classroomLab');
+  assert.deepEqual(ClassroomUI.STEPS.map((step) => step.id), ['diet', 'power', 'combined']);
+});
+
+test('简略个人食堂保留五项，素菜与海鲜分别对应 vegetables 与 fish', () => {
+  assert.deepEqual(Object.keys(PersonalUI.FOOD_LABELS), Simple.PERSONAL_FOOD_KEYS);
+  assert.deepEqual(Object.values(PersonalUI.FOOD_LABELS), ['主食', '素菜', '水果', '畜肉', '海鲜']);
+  assert.deepEqual(Object.keys(PersonalUI.FOOD_INDICATORS), Simple.PERSONAL_FOOD_KEYS);
+  assert.match(PersonalUI.FOOD_INDICATOR_NOTE, /主食＝粮食（原粮，含谷物、薯类、豆类）；素菜＝蔬菜及食用菌；水果＝鲜瓜果；畜肉＝肉类.*；海鲜＝水产品/);
+  assert.match(PersonalUI.foodText('vegetables', 1), /^1\.0 倍 · 约 \d+ 克\/天$/);
+  assert.equal(PersonalUI.overshootText(150), '若人人如此，地球超载日约在 5 月 30 日');
+  assert.equal(PersonalUI.overshootText(null), '地球超载日：—');
+});
+
+test('简略个人恢复保留七个可见键，空存档与课堂 schema2 不生成虚假旧报告', () => {
+  const { input, error } = PersonalUI.restore({ grain: 1.23, meat: 2, area: 'rural', poultry: 3, distanceKm: 20, commute: 'bus', monthlyKWh: 300 });
+  assert.equal(error, undefined);
+  assert.deepEqual(Object.keys(input), Simple.PERSONAL_INPUT_KEYS);
+  assert.deepEqual([input.grain, input.meat, input.commute], [1.2, 2, 'bus']);
+  assert.deepEqual(PersonalUI.restore({ input }).input, input, '兼容 { input } 包装');
+  assert.equal(Simple.personal(input).input.area, 'urban');
+  assert.match(PersonalUI.restore({ vegetables: 9 }).error, /已恢复默认值/);
+  const empty = PersonalUI.restore(null).input;
+  assert.deepEqual(PersonalUI.restore({}).input, empty);
+  assert.equal(PersonalUI.restore({}).hasSaved, false);
+  assert.deepEqual(PersonalUI.restore({ schema: 2, profileId: 'female', revealed: true }).input, empty);
+  assert.equal(PersonalUI.restore({ schema: 2, profileId: 'female' }).hasSaved, false);
+  assert.equal(PersonalUI.restore({ input: { schema: 2, profileId: 'female' } }).hasSaved, false);
+  assert.deepEqual(PersonalUI.restore({ input: { schema: 2, profileId: 'female' } }).input, empty);
 });
 
 test('课堂探究恢复只接受新存档，旧三步问卷明确重新开始', () => {
-  const legacy = PersonalUI.restore({ grain: 1.2, commute: 'bus', monthlyKWh: 300 });
+  const legacy = ClassroomUI.restore({ grain: 1.2, commute: 'bus', monthlyKWh: 300 });
   assert.deepEqual(legacy.input, { ...Lab.DEFAULT_INPUT });
   assert.equal(legacy.hasSaved, false);
   assert.match(legacy.notice, /旧记录不再使用/);
-  const wrappedLegacy = PersonalUI.restore({ input: { grain: 1.2, commute: 'bus' } });
+  const wrappedLegacy = ClassroomUI.restore({ input: { grain: 1.2, commute: 'bus' } });
   assert.equal(wrappedLegacy.hasSaved, false);
   assert.match(wrappedLegacy.notice, /旧记录不再使用/);
   const saved = { ...Lab.DEFAULT_INPUT, profileId: 'female', prediction: 'pork', revealed: true, selectedDiet: 'rice', electricityScale: 1.5 };
-  assert.deepEqual(PersonalUI.restore(saved).input, saved);
-  assert.deepEqual(PersonalUI.restore({ input: saved }).input, saved, '兼容 { input } 包装');
-  const bad = PersonalUI.restore({ schema: 2, customEnergyKcal: 0 });
+  assert.deepEqual(ClassroomUI.restore(saved).input, saved);
+  assert.deepEqual(ClassroomUI.restore({ input: saved }).input, saved, '兼容 { input } 包装');
+  const bad = ClassroomUI.restore({ schema: 2, customEnergyKcal: 0 });
   assert.match(bad.notice, /已恢复默认值/);
   assert.deepEqual(bad.input, { ...Lab.DEFAULT_INPUT });
-  assert.deepEqual(PersonalUI.restore(null).input, { ...Lab.DEFAULT_INPUT });
+  assert.deepEqual(ClassroomUI.restore(null).input, { ...Lab.DEFAULT_INPUT });
 });
 
 test('课堂数字、面积和预测结论保持可读且来自结果', () => {
-  assert.equal(PersonalUI.num(0.169832), '0.170');
-  assert.equal(PersonalUI.num(529.0082), '529');
-  assert.equal(PersonalUI.areaText({ m2: 20000, mu: 30 }), '30 亩');
-  assert.equal(PersonalUI.areaText({ m2: 1.327959, mu: 0.00199 }), '1.3 平方米');
+  assert.equal(ClassroomUI.num(0.169832), '0.170');
+  assert.equal(ClassroomUI.num(529.0082), '529');
+  assert.equal(ClassroomUI.areaText({ m2: 20000, mu: 30 }), '30 亩');
+  assert.equal(ClassroomUI.areaText({ m2: 1.327959, mu: 0.00199 }), '1.3 平方米');
   const result = Lab.calculate({ ...Lab.DEFAULT_INPUT, profileId: 'male', prediction: 'pork', revealed: true });
-  const outcome = PersonalUI.verdict(result.diets, 'pork');
+  const outcome = ClassroomUI.verdict(result.diets, 'pork');
   assert.equal(outcome.top.id, 'pork');
   assert.equal(outcome.lowest.id, 'rice');
   assert.equal(outcome.correct, true);
   assert.ok(outcome.ratio > 1);
-  const sides = PersonalUI.plotSides(result.diets);
+  const sides = ClassroomUI.plotSides(result.diets);
   assert.equal(sides.length, 3);
   assert.ok(sides.flat().every((side) => side >= 0 && side <= 92));
   assert.ok(Math.max(...sides.flat()) > 0);
@@ -89,12 +120,15 @@ test('简略区域三张图按生物资源、能源、土地排列，数值原�
 });
 
 test('课堂界面不再复制旧问卷或核心公式，并保留独立保存与教师自定义入口', () => {
-  const personal = source('simple_personal_ui.js'), regional = source('simple_regional_ui.js');
-  for (const text of ['K.scenarios', 'K.calculate', 'personalAdvice', 'monthlyWaterM3', 'longMode', 'estimated-other', "variant: 'compact'", 'fetch(', 'XMLHttpRequest']) assert.ok(!personal.includes(text), '课堂探究不应出现：' + text);
-  assert.ok(personal.includes('hooks.store.save(SAVE_KEY'));
-  assert.ok(personal.includes("data-role': 'classroom-lab-custom-energy'"));
-  assert.ok(personal.includes('Lab.electricityExperiment'));
-  assert.ok(PersonalUI.FORMULAS[0][1].includes('等比例缩放'));
+  const classroom = source('classroom_lab_ui.js'), personal = source('simple_personal_ui.js'), regional = source('simple_regional_ui.js');
+  for (const text of ['K.scenarios', 'K.calculate', 'personalAdvice', 'monthlyWaterM3', 'longMode', 'estimated-other', "variant: 'compact'", 'fetch(', 'XMLHttpRequest']) assert.ok(!classroom.includes(text), '课堂探究不应出现：' + text);
+  assert.ok(!classroom.includes('simple-personal'), '课堂界面不得沿用个人 DOM 命名空间');
+  assert.ok(classroom.includes('hooks.store.save(SAVE_KEY'));
+  assert.ok(classroom.includes("data-role': 'classroom-lab-custom-energy'"));
+  assert.ok(classroom.includes('Lab.electricityExperiment'));
+  assert.ok(ClassroomUI.FORMULAS[0][1].includes('等比例缩放'));
+  for (const text of ['K.scenarios', 'K.calculate', 'fetch(', 'XMLHttpRequest']) assert.ok(!personal.includes(text), '个人简略版不应复制：' + text);
+  assert.ok(personal.includes('store.save(SAVE_KEY') && personal.includes("variant: 'compact'"));
   for (const text of ['经济', 'GDP', '空间尺度', '时间尺度', '年平均日', '人口口径', '预置', '录入指引', 'textField', 'fetch(', '0.88', 'regionalFootprint']) assert.ok(!regional.includes(text), '区域简略版不应出现：' + text);
   assert.ok(regional.includes('store.save(SAVE_KEY'));
   assert.ok(regional.includes('chartModel(r.charts)'), '区域图表直接读取 result.charts');

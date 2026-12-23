@@ -4,8 +4,8 @@
   function create(deps) {
     const { P, U, store, resultCenter, pages, classroom, prefs, savePrefs, appVersion } = deps;
     const { el, icon } = U, html = document.documentElement;
-    // 简略版显示“课堂”、“区域”和“经济”；详细版再显示个人研究版、算例复现、参数库和说明
-    const TABS = [['classroom', '课堂', 'school', false], ['personal', '个人研究版', 'user', true], ['regional', '区域', 'map', false], ['economy', '经济', 'compass', false], ['cases', '算例复现', 'book', true], ['params', '参数库', 'database', true], ['about', '说明', 'info', true]].map(([id, label, ic, detailed]) => ({ id, label, icon: ic, detailed }));
+    // 简略版显示“课堂”、“个人”、“区域”和“经济”；详细版将个人显示为个人研究版，并显示研究工具。
+    const TABS = [['classroom', '课堂', 'school', false], ['personal', '个人', 'user', false], ['regional', '区域', 'map', false], ['economy', '经济', 'compass', false], ['cases', '算例复现', 'book', true], ['params', '参数库', 'database', true], ['about', '说明', 'info', true]].map(([id, label, ic, detailed]) => ({ id, label, icon: ic, detailed }));
     const TAB_IDS = TABS.map((tab) => tab.id), TAB_KIND = { classroom: 'classroom', personal: 'personal', regional: 'regional', cases: 'case' };
     const EDITIONS = [['detailed', '详细版'], ['simple', '简略版']];
     const THEMES = [['auto', '跟随系统', 'auto'], ['light', '浅色', 'sun'], ['dark', '深色', 'moon']];
@@ -15,7 +15,7 @@
     const isDetailed = (id) => TABS.some((tab) => tab.id === id && tab.detailed);
     const visibleTabs = () => TABS.filter((tab) => prefs.edition === 'detailed' || !tab.detailed);
     const exportTarget = () => {
-      const kind = TAB_KIND[state.tab];
+      const kind = state.tab === 'personal' && prefs.edition === 'simple' ? 'simplePersonal' : state.tab === 'classroom' && prefs.edition === 'simple' ? 'classroomLab' : TAB_KIND[state.tab];
       if (kind) return { kind, entry: resultCenter.get(kind), fromActive: true };
       return resultCenter.target(null);
     };
@@ -40,6 +40,7 @@
     function applyEdition() {
       html.setAttribute('data-edition', prefs.edition);
       document.querySelectorAll('[data-edition-view]').forEach((node) => { node.hidden = node.dataset.editionView !== prefs.edition; });
+      if (tabButtons.personal) tabButtons.personal.querySelector('span:last-child').textContent = prefs.edition === 'detailed' ? '个人研究版' : '个人';
       TABS.forEach((tab) => { if (tabButtons[tab.id]) tabButtons[tab.id].hidden = tab.detailed && prefs.edition !== 'detailed'; });
       if (tb.edition) tb.edition.setValue(prefs.edition);
     }
