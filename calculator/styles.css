@@ -405,6 +405,7 @@ button.sp-advice-action:focus-visible { outline: none; box-shadow: inset 0 0 0 3
 .clab-intro { display: grid; align-content: center; justify-items: start; gap: var(--sp-5); min-height: clamp(22rem, calc(100vh - var(--header-h) - 14rem), 44rem); padding: clamp(1.25rem, 5vw, 5rem); }
 .clab-intro h3 { max-width: 18em; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.25; text-wrap: balance; }
 .clab-lead { max-width: 34em; text-wrap: balance; font-size: var(--fs-lg); color: var(--ink-2); }
+.clab-method-title { margin-bottom: calc(-1 * var(--sp-3)); font-size: var(--fs-lg); }
 .clab-plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: var(--sp-3) var(--sp-6); width: 100%; counter-reset: clab-plan; }
 .clab-plan li { display: grid; align-content: start; gap: .2em; padding-top: var(--sp-3); border-top: 2px solid var(--brand); counter-increment: clab-plan; }
 .clab-plan strong::before { content: counter(clab-plan) " "; color: var(--brand); } .clab-plan span { font-size: var(--fs-sm); color: var(--ink-2); }
@@ -415,6 +416,11 @@ button.sp-advice-action:focus-visible { outline: none; box-shadow: inset 0 0 0 3
 .clab-step-num { display: grid; place-items: center; flex: 0 0 auto; width: 1.7em; height: 1.7em; font-size: var(--fs-xs); font-weight: 800; background: var(--surface-3); border-radius: 50%; } .clab-step[aria-current] .clab-step-num { color: var(--on-brand); background: var(--brand); }
 .clab-heading { font-size: var(--fs-2xl); font-weight: 800; text-wrap: balance; scroll-margin-top: calc(var(--header-h) + var(--sp-8)); }
 .clab-setup, .clab-result { display: grid; gap: var(--sp-5); }
+.clab-reference { display: grid; gap: var(--sp-2); padding: var(--sp-4); background: var(--brand-soft); border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent); border-radius: var(--r-md); }
+.clab-reference-value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
+.clab-reference-value strong { font-size: var(--fs-xl); color: var(--brand-ink); }
+.clab-reference-value span { padding: .15em .65em; font-size: var(--fs-sm); font-weight: 750; color: var(--brand-ink); background: var(--surface); border-radius: var(--r-pill); }
+.clab-reference p { font-size: var(--fs-sm); color: var(--ink-2); }
 .clab-field { display: grid; gap: var(--sp-2); min-width: 0; } .clab-label { font-weight: 750; }
 .clab-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr)); gap: var(--sp-3); } .clab-options.is-compact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr)); }
 .clab-option { display: grid; align-content: start; gap: .25em; min-width: 0; min-height: 2.75rem; padding: .8em 1em; font: inherit; text-align: left; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--r-md); cursor: pointer; transition: border-color .15s, background-color .15s; }
@@ -439,7 +445,8 @@ button.sp-advice-action:focus-visible { outline: none; box-shadow: inset 0 0 0 3
 .clab-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr)); gap: var(--sp-2) var(--sp-5); }
 .clab-plots > li { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; min-width: 0; margin-bottom: var(--sp-3); }
 .clab-plot { display: flex; align-items: flex-end; align-self: end; gap: 2px; width: 100%; max-width: 24rem; border-bottom: 2px solid var(--line-strong); } .clab-plot span { flex: 0 0 auto; min-width: 2px; aspect-ratio: 1; }
-.clab-land-list { display: grid; align-content: start; gap: .2em; font-size: var(--fs-sm); } .clab-land-list li { display: flex; align-items: center; gap: .45em; } .clab-land-list strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.clab-land-list { display: grid; align-content: start; gap: .35em; font-size: var(--fs-sm); } .clab-land-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .2em .45em; } .clab-land-list strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.clab-land-list .clab-football { flex-basis: 100%; padding-left: 1.35em; color: var(--brand-ink); font-weight: 700; }
 .clab .dot { flex: 0 0 auto; }
 .clab-power { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); gap: var(--sp-4); }
 .clab-power-card { display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--sp-3); } .card.clab-power-card h4 { margin: 0; font-size: var(--fs-lg); }

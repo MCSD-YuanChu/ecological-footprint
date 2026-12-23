@@ -6,6 +6,12 @@
   'use strict';
   const SAVE_KEY = 'classroomLab';
   const LEGACY_NOTICE = '原来的个人问卷已改为课堂探究，旧记录不再使用。从第 1 步开始即可。';
+  const UPGRADE_NOTICE = '课堂已改用不区分男女的高中生人均参考能量，旧男女生情景已统一升级。';
+  const METHOD_STEPS = Object.freeze([
+    { title: '定能量，列食物', description: '用高中生人均每日能量，换算三种吃法的食物量。' },
+    { title: '折算土地与水域', description: '食物年消费量 ÷ 全球平均单产，分别计算耕地、草地和渔场面积。' },
+    { title: '加总足迹，直观比较', description: '生产面积 × 均衡因子得到 gha，再把分类面积换算成足球场。' }
+  ]);
   const STEPS = Object.freeze([
     { id: 'diet', label: '饮食', title: '能量相同，哪种吃法的足迹最大？' },
     { id: 'power', label: '用电', title: '一个人一年的生活用电，要多少森林来吸收？' },
@@ -14,21 +20,22 @@
   /** 三种面积口径不同，界面始终分开标注，不互相换算 */
   const MEASURES = Object.freeze({
     gha: { label: '生态足迹', unit: '全球公顷 gha' },
-    land: { label: '实际生产土地', unit: '亩' },
+    land: { label: '生产土地与水域', unit: '全球单产折算面积' },
     forest: { label: '森林吸收面积', unit: '亩·年' }
   });
   const LAND_CLASS = Object.freeze({ crop: 'c-crop', grazing: 'c-grazing', fishing: 'c-fishing', forest: 'c-forest', built: 'c-built', carbon: 'c-carbon' });
   /** 仅供教师阅读的文字说明，计算由核心完成；其余边界由核心 warnings 给出 */
   const FORMULAS = Object.freeze([
-    ['米饭、猪肉的重量', '每日参考能量 ÷ 每千克食物的能量；均衡搭配以 2022 年宝塔 2000—2400 千卡的 2200 千卡中点结构为基准，按所选能量等比例缩放；男生 2500 千卡属于明示外推'],
-    ['实际生产土地', '食物年消费量 ÷ 世界平均单产，按耕地、草地等分别列出'],
+    ['米饭、猪肉的重量', '每日参考能量 ÷ 每千克食物的能量；均衡搭配采用 2022 年 14～17 岁宝塔 2000—2400 千卡的 2200 千卡中点结构，自定义能量时三种饮食仍保持相同能量'],
+    ['生产土地与水域', '食物年消费量 ÷ 世界平均单产，按耕地、草地、渔场/内陆水域分别列出'],
     ['饮食足迹（gha）', '各类生产土地 × 对应的均衡因子，再相加'],
+    ['足球场类比', '分类生产面积（平方米）÷ 7140；只用生产面积，不用 gha 换算'],
     ['用电碳排放', '用电量 × 电力二氧化碳排放因子'],
     ['森林吸收面积', '碳排放 × 12/44 × (1 − 海洋吸收比例) ÷ 森林年固碳率'],
     ['用电足迹（gha）', '森林吸收面积（公顷·年）× 林地均衡因子']
   ]);
   const BOUNDARIES = Object.freeze([
-    '男生、女生是两个参考能量情景，不代表任何一位同学的实际需要。',
+    '高中生人均每天 2200 千卡是 14～17 岁建议区间的教学中点，不区分男女，不代表任何一位同学的个体需要。',
     '森林吸收面积指这片森林持续吸收一年的服务量，不是永久占用的土地。'
   ]);
 
@@ -44,6 +51,12 @@
   const kwhText = (x) => (isNum(x) ? String(Number(x.toFixed(1))) : '—');
   const areaParts = (area) => (isNum(area.mu) && area.mu >= 0.1 ? [num(area.mu, 2), '亩'] : [num(area.m2, 2), '平方米']);
   const areaText = (area) => areaParts(area).join(' ');
+  function footballText(area) {
+    if (!isNum(area.footballFields)) return '—';
+    if (area.footballFields === 0) return '0 个足球场';
+    if (area.footballFields < 0.01) return '<0.01 个足球场';
+    return `约 ${area.footballFields.toFixed(2)} 个足球场`;
+  }
   const forestArea = (item) => ({ m2: item.forestM2, mu: item.forestMu });
 
   /** saved 可以是输入本身或 { input }；旧问卷存档回到默认值并给出提示 */
@@ -54,8 +67,9 @@
     let input;
     try { input = Lab.normalizeInput(raw); }
     catch (error) { return { input: Lab.normalizeInput({}), hasSaved: false, notice: `本机保存的课堂探究设置无效（${error.message}），已恢复默认值。` }; }
-    if (raw.schema !== Lab.DEFAULT_INPUT.schema) return { input, hasSaved: false, notice: LEGACY_NOTICE };
-    return { input, hasSaved: true };
+    if (raw.schema !== 2 && raw.schema !== Lab.DEFAULT_INPUT.schema) return { input, hasSaved: false, notice: LEGACY_NOTICE };
+    const upgraded = raw.schema !== Lab.DEFAULT_INPUT.schema || raw.profileId !== input.profileId;
+    return { input, hasSaved: true, upgraded, notice: upgraded ? UPGRADE_NOTICE : null };
   }
   /** 预测与结果对照：最大、最小情景及两者倍数 */
   function verdict(diets, predictionId) {
@@ -103,16 +117,15 @@
     const revealed = () => !!(input.revealed && result);
     function compute() {
       result = null; computeError = null;
-      if (!input.profileId) return;
       try { result = Lab.calculate(input); } catch (error) { computeError = error.message; }
     }
-    /** 教师说明在选择同学前也要可读：借用第一个情景读取来源与参数，不写入状态 */
-    const referenceResult = () => result || Lab.calculate({ ...input, profileId: input.profileId || Lab.PROFILES[0].id });
+    const referenceResult = () => result || Lab.calculate(input);
     function persist() {
       if (!hooks.store) return;
       try { hooks.store.save(SAVE_KEY, input); }
       catch (error) { if (!saveWarned) { saveWarned = true; notify(`课堂探究的选择未能保存到本机（${error.message}），本次结果不受影响。`, { kind: 'warn' }); } }
     }
+    if (first.upgraded) persist();
     function publish() {
       if (!hooks.onResult) return;
       if (revealed()) hooks.onResult(result, { ...input }); else hooks.onResult(null, null);
@@ -168,11 +181,14 @@
         }, [el('strong', null, [option.title, option.tag || null]), option.desc ? el('small', { text: option.desc }) : null])))
       ]);
     }
-    const profileOptions = () => optionGroup({
-      field: 'profile', label: '参考同学', value: input.profileId,
-      options: Lab.PROFILES.map((profile) => ({ value: profile.id, title: profile.label, desc: `每天 ${num(profile.energyKcal, 4)} 千卡` })),
-      onPick: (id) => update({ profileId: id, customEnergyKcal: null })
-    });
+    function referenceCard() {
+      const profile = result ? result.profile : Lab.PROFILES[0];
+      return el('div', { class: 'clab-reference', 'data-role': 'classroom-lab-reference' }, [
+        el('span', { class: 'clab-label', text: '高中生人均每日参考能量' }),
+        el('div', { class: 'clab-reference-value' }, [el('strong', { text: `${num(profile.energyKcal, 4)} 千卡/人·天` }), el('span', { text: '不区分男女' })]),
+        el('p', { text: profile.custom ? '当前为教师自定义能量；三种饮食仍保持相同能量。' : '教学取 14～17 岁建议 2000—2400 千卡的中点，不是个体饮食处方。' })
+      ]);
+    }
     const dietOptions = (field, label, value, onPick, compact) => optionGroup({
       field, label, value, onPick, compact,
       options: Lab.DIETS.map((diet) => ({ value: diet.id, title: diet.label, tag: hypotheticalTag(diet), desc: compact ? null : diet.description }))
@@ -191,8 +207,9 @@
       body.appendChild(el('section', { class: 'card clab-intro', 'data-role': 'classroom-lab-intro' }, [
         legacyNotice ? U.notice('info', '', legacyNotice) : null,
         el('h3', { text: '同样的能量，吃法不同，需要的地球一样大吗？' }),
-        el('p', { class: 'clab-lead', text: '先预测，再用数据检验。三个小实验，看清一日三餐和生活用电背后的土地与森林。' }),
-        el('ol', { class: 'clab-plan' }, STEPS.map((item) => el('li', null, [el('strong', { text: item.label }), el('span', { text: item.title })]))),
+        el('p', { class: 'clab-lead', text: '先用三个步骤看懂计算，再预测、揭晓，用数据检验一日三餐和生活用电背后的土地与森林。' }),
+        el('h4', { class: 'clab-method-title', text: '生态足迹怎么算？以食物为例' }),
+        el('ol', { class: 'clab-plan', 'data-role': 'classroom-lab-method' }, METHOD_STEPS.map((item) => el('li', null, [el('strong', { text: item.title }), el('span', { text: item.description })]))),
         el('button', { type: 'button', class: 'btn btn-primary clab-start', 'data-role': 'classroom-lab-start', onclick: () => goTo('diet') }, [el('span', { text: resume ? '继续探究' : '开始探究' }), icon('right')])
       ]));
     }
@@ -210,10 +227,10 @@
     }
 
     function renderDiet() {
-      if (revealed()) return [el('section', { class: 'card clab-setup' }, [profileOptions()]), ...dietResults()];
-      const missing = [input.profileId ? null : '选一位参考同学', input.prediction ? null : '作出预测'].filter(Boolean), hintId = U.nextId('clab-hint');
+      if (revealed()) return [el('section', { class: 'card clab-setup' }, [referenceCard()]), ...dietResults()];
+      const missing = [input.prediction ? null : '作出预测'].filter(Boolean), hintId = U.nextId('clab-hint');
       return [el('section', { class: 'card clab-setup' }, [
-        profileOptions(),
+        referenceCard(),
         dietOptions('prediction', '三种吃法能量相同，你预测哪种的生态足迹最大？', input.prediction, (id) => update({ prediction: id })),
         el('div', { class: 'clab-reveal' }, [
           U.button({ text: '揭晓结果', kind: 'primary', size: 'lg', disabled: missing.length > 0, onClick: reveal, attrs: { 'data-role': 'classroom-lab-reveal', 'data-focus-key': 'reveal', 'aria-describedby': hintId } }),
@@ -235,17 +252,17 @@
           el('ul', { class: 'clab-bars' }, result.diets.map((diet) => el('li', { 'data-diet': diet.id }, [
             el('div', { class: 'clab-bar-name' }, [el('strong', null, [diet.label, hypotheticalTag(diet)]), el('span', { text: diet.dailyAmountLabel })]),
             el('div', { class: 'clab-bar-track', 'aria-hidden': 'true' }, [el('span', { style: `width:${(largest > 0 && isNum(diet.annualGha) ? diet.annualGha / largest * 100 : 0).toFixed(2)}%` })]),
-            el('div', { class: 'clab-value' }, [el('strong', { 'data-metric': 'diet-annual', text: num(diet.annualGha) }), ' gha/年'])
+            el('div', { class: 'clab-value' }, [el('strong', { 'data-metric': 'diet-annual', text: num(diet.annualGha) }), ' gha/人·年'])
           ])))
         ]),
         el('section', { class: 'card clab-result', 'data-role': 'classroom-lab-diet-land' }, [
-          cardHead('生产这一年食物实际要用的土地', 'land'),
+          cardHead('每人一年食物需要的土地与水域', 'land'),
           el('ul', { class: 'clab-plots' }, result.diets.map((diet, dietIndex) => el('li', { 'data-diet': diet.id }, [
             el('div', { class: 'clab-plot', 'aria-hidden': 'true' }, diet.landAreas.map((area, areaIndex) => el('span', { class: LAND_CLASS[area.land] || 'c-scaled', style: `width:${sides[dietIndex][areaIndex].toFixed(2)}%` }))),
             el('strong', { text: diet.label }),
-            el('ul', { class: 'clab-land-list' }, diet.landAreas.map((area) => el('li', null, [el('span', { class: 'dot ' + (LAND_CLASS[area.land] || 'c-scaled') }), el('span', { text: area.label }), el('strong', { text: areaText(area) })])))
+            el('ul', { class: 'clab-land-list' }, diet.landAreas.map((area) => el('li', null, [el('span', { class: 'dot ' + (LAND_CLASS[area.land] || 'c-scaled') }), el('span', { text: area.label }), el('strong', { text: areaText(area) }), el('small', { class: 'clab-football', text: footballText(area) })])))
           ]))),
-          el('p', { class: 'clab-note', text: '方块按同一比例尺绘制。米饭和猪肉两组是假想的极端情景，只用来比较，不是饮食建议。' })
+          el('p', { class: 'clab-note', text: '面积按全球平均单产折算，足球场按 7140 平方米/个仅作面积类比。米饭和猪肉两组是假想极端情景，不是饮食建议。' })
         ])
       ];
     }
@@ -308,7 +325,7 @@
             el('strong', { text: pct(part.share, 0) }), el('span', { class: 'clab-value', text: `${num(part.gha)} ${unit}` })
           ]))),
           el('p', { class: 'clab-conclusion', text: `${diet.label}加上 ${input.electricityScale} 倍人均用电，${bigger.label}占了更大的一块（${pct(bigger.share, 0)}）。` }),
-          el('p', { class: 'clab-note', text: '饮食和用电都折算成 gha，才能相加。实际生产土地和森林吸收面积是另外两种量，不能加进来。' })
+          el('p', { class: 'clab-note', text: '饮食和用电都折算成 gha，才能相加。生产土地与水域、森林吸收面积是另外两种量，不能加进来。' })
         ])
       ];
     }
@@ -329,7 +346,7 @@
       ]);
     }
     function teacherEnergySetting() {
-      if (!input.profileId || !result) return el('p', { class: 'clab-note', text: '先在饮食实验中选择高中男生或高中女生，再按课堂需要调整每日参考能量。' });
+      if (!result) return el('p', { class: 'clab-note', text: '暂时无法读取高中生人均参考能量。' });
       const inputId = U.nextId('clab-custom-energy'), control = el('input', { class: 'input', id: inputId, name: 'customEnergy', type: 'number', min: '500', max: '5000', step: '50', value: String(result.energyKcalPerDay), required: true, 'data-focus-key': 'custom-energy' });
       const restoreDefault = () => update({ customEnergyKcal: null }, `已恢复${result.profile.label}的默认参考能量。`);
       return el('form', { class: 'clab-custom-energy', 'data-role': 'classroom-lab-custom-energy', onsubmit: (event) => {
@@ -391,5 +408,5 @@
     return { publish, refresh, getState: () => ({ input: { ...input }, started, step, period }), getResult: () => (revealed() ? result : null) };
   }
 
-  return { SAVE_KEY, STEPS, MEASURES, FORMULAS, BOUNDARIES, restore, num, areaText, verdict, plotSides, mount };
+  return { SAVE_KEY, STEPS, METHOD_STEPS, MEASURES, FORMULAS, BOUNDARIES, restore, num, areaText, footballText, verdict, plotSides, mount };
 }));

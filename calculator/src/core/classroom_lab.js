@@ -5,13 +5,12 @@
 }(typeof self !== 'undefined' ? self : this, function (P, Land, Bio, Carbon) {
   'use strict';
 
-  const DAYS_PER_YEAR = 365, MU_PER_HA = 15, M2_PER_HA = 10000;
+  const DAYS_PER_YEAR = 365, MU_PER_HA = 15, M2_PER_HA = 10000, FOOTBALL_FIELD_M2 = 7140;
   const OPTS = Object.freeze({ eqfSet: 'nfa-2026-derived', yieldSet: 'personal-mixed-2024-legacy', oceanMode: 'account' });
   const ELECTRICITY_BASE_KWH = P.value('base.residential_electricity_percapita');
   const POWER_SCALES = Object.freeze([0.5, 1, 1.5, 2]);
   const PROFILE_DEFS = [
-    { id: 'male', label: '高中男生', paramId: 'classroom.diet.male.energy_kcal' },
-    { id: 'female', label: '高中女生', paramId: 'classroom.diet.female.energy_kcal' }
+    { id: 'reference', label: '高中生人均（不区分男女）', paramId: 'classroom.diet.reference.energy_kcal' }
   ];
   const PROFILES = Object.freeze(PROFILE_DEFS.map((profile) => Object.freeze({ ...profile, energyKcal: P.value(profile.paramId), dataYear: P.get(profile.paramId)?.dataYear ?? null })));
   const DIETS = Object.freeze([
@@ -30,7 +29,7 @@
     { product: 'fish', label: '水产品' },
     { product: 'oil', label: '食用油' }
   ].map(Object.freeze));
-  const DEFAULT_INPUT = Object.freeze({ schema: 2, profileId: null, customEnergyKcal: null, prediction: null, revealed: false, selectedDiet: 'balanced', electricityScale: 1 });
+  const DEFAULT_INPUT = Object.freeze({ schema: 3, profileId: 'reference', customEnergyKcal: null, prediction: null, revealed: false, selectedDiet: 'balanced', electricityScale: 1 });
   const dietIds = new Set(DIETS.map((diet) => diet.id)), profileIds = new Set(PROFILES.map((profile) => profile.id));
 
   function positiveParam(id) {
@@ -45,17 +44,18 @@
     return number;
   }
   function normalizeInput(raw = {}) {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.schema !== 2) return { ...DEFAULT_INPUT };
-    const profileId = raw.profileId === null || raw.profileId === undefined ? null : raw.profileId;
-    if (profileId !== null && !profileIds.has(profileId)) throw new Error('未知的高中生参考情景。');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || (raw.schema !== 2 && raw.schema !== 3)) return { ...DEFAULT_INPUT };
+    const legacyProfile = raw.profileId === null || raw.profileId === undefined || raw.profileId === 'male' || raw.profileId === 'female';
+    const profileId = legacyProfile ? 'reference' : raw.profileId;
+    if (!profileIds.has(profileId)) throw new Error('未知的高中生参考情景。');
     const prediction = raw.prediction === null || raw.prediction === undefined ? null : raw.prediction;
     if (prediction !== null && !dietIds.has(prediction)) throw new Error('未知的饮食预测选项。');
     const selectedDiet = raw.selectedDiet === undefined ? 'balanced' : raw.selectedDiet;
     if (!dietIds.has(selectedDiet)) throw new Error('未知的综合比较饮食。');
     return {
-      schema: 2, profileId,
+      schema: 3, profileId,
       customEnergyKcal: boundedNumber(raw.customEnergyKcal, null, 500, 5000, '自定义每日能量'),
-      prediction, revealed: raw.revealed === true && profileId !== null && prediction !== null, selectedDiet,
+      prediction, revealed: raw.revealed === true && prediction !== null, selectedDiet,
       electricityScale: boundedNumber(raw.electricityScale, 1, 0.1, 4, '人均用电倍数')
     };
   }
@@ -75,7 +75,8 @@
     const bioByProduct = Object.fromEntries(inventory.items.map((item) => [item.product, item]));
     const landAreas = Land.LANDS.filter((land) => inventory.ha_by_land[land] > 0).map((land) => {
       const annualHa = inventory.ha_by_land[land] * DAYS_PER_YEAR;
-      return { land, label: Land.LAND_META[land].name, m2: annualHa * M2_PER_HA, mu: annualHa * MU_PER_HA };
+      const m2 = annualHa * M2_PER_HA;
+      return { land, label: Land.LAND_NAMES[land] || Land.LAND_META[land].name, m2, mu: annualHa * MU_PER_HA, footballFields: m2 / FOOTBALL_FIELD_M2 };
     });
     const enrichedFoods = foods.map((food) => {
       const item = bioByProduct[food.product];
@@ -138,9 +139,9 @@
     if (!entry) throw new Error(`缺少课堂来源参数 ${id}。`);
     return { kind, publisher: entry.publisher || entry.source, title: entry.source, table: entry.table || entry.source, dataYear: entry.dataYear, url: entry.url, scope: scope || entry.scope || entry.note };
   }
-  function collectSources(profileId) {
+  function collectSources() {
     const seen = new Set(), sources = [];
-    for (const id of parameterIds(profileId)) {
+    for (const id of parameterIds()) {
       const official = id.startsWith('base.') || id.startsWith('food.') || id.startsWith('elec.');
       const source = sourceFor(id, id.startsWith('classroom.') ? '教学参数' : official ? '官方统计' : '研究参数');
       const key = `${source.title}|${source.table}|${source.dataYear}`;
@@ -148,9 +149,9 @@
     }
     return sources;
   }
-  function parameterIds(profileId) {
+  function parameterIds() {
     return [
-      `classroom.diet.${profileId}.energy_kcal`, 'classroom.diet.reference.energy_kcal', ...BALANCED_PRODUCTS.map((item) => `classroom.diet.reference.${item.product}`),
+      'classroom.diet.reference.energy_kcal', ...BALANCED_PRODUCTS.map((item) => `classroom.diet.reference.${item.product}`),
       'classroom.food_energy.rice_cooked', 'classroom.food_energy.rice_raw', 'classroom.food_energy.pork',
       'base.residential_electricity_percapita', 'elec.co2.national', 'carbon.S', 'carbon.S.low', 'carbon.S.high', 'carbon.ocean.account',
       'food.meat.national', 'food.poultry.national',
@@ -164,7 +165,6 @@
 
   function calculate(raw) {
     const input = normalizeInput(raw);
-    if (!input.profileId) throw new Error('请先选择高中男生或高中女生参考情景。');
     const baseProfile = PROFILES.find((profile) => profile.id === input.profileId), energyKcalPerDay = input.customEnergyKcal ?? positiveParam(baseProfile.paramId);
     const profile = { ...baseProfile, energyKcal: energyKcalPerDay, custom: input.customEnergyKcal !== null };
     const diets = [balancedDiet(energyKcalPerDay), riceDiet(energyKcalPerDay), porkDiet(energyKcalPerDay)];
@@ -178,15 +178,15 @@
     return {
       kind: 'simple-classroom-lab', period: 'year', presentation: { period: 'year' }, input, profile, energyKcalPerDay, diets, electricity, combined,
       total_gha: annualGha,
-      sources: collectSources(input.profileId), params: P.snapshot(parameterIds(input.profileId)),
+      sources: collectSources(), params: P.snapshot(parameterIds()),
       warnings: [
-        '本实验只比较等能量饮食的生物资源生产土地与独立生活用电碳足迹，不是个人完整生态足迹；不计出行、用水、住房、公共服务和其他消费。',
+        '本实验只比较等能量饮食的生物资源生产土地与水域及独立生活用电碳足迹，不是个人完整生态足迹；不计出行、用水、住房、公共服务和其他消费。',
         '极端米饭或猪肉情景仅作思想实验，等能量不代表营养等价，不构成饮食建议。',
-        '实际生产土地平方米/亩、森林碳吸收服务面积与全球公顷是三类不同指标；不得把 gha×15 称为实际良田亩数。',
+        '生产土地与水域平方米/亩、森林碳吸收服务面积与全球公顷是三类不同指标；不得把 gha×15 称为实际良田亩数，也不得用 gha 换算足球场。',
         '人均生活用电是全国居民统计背景，不是高中生专属均值；电力采用直接 CO₂ 因子，不是完整生命周期电力碳足迹。'
       ]
     };
   }
 
-  return { DAYS_PER_YEAR, OPTS, ELECTRICITY_BASE_KWH, POWER_SCALES, PROFILES, DIETS, DEFAULT_INPUT, normalizeInput, electricityExperiment, calculate };
+  return { DAYS_PER_YEAR, FOOTBALL_FIELD_M2, OPTS, ELECTRICITY_BASE_KWH, POWER_SCALES, PROFILES, DIETS, DEFAULT_INPUT, normalizeInput, electricityExperiment, calculate };
 }));
