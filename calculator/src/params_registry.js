@@ -51,7 +51,12 @@
     ['gfnFaq', 'Global Footprint Network Footprint Calculator FAQ', 'https://footprintnetwork.org/footprint-calculator-faq/'],
     ['collins2020', 'Collins, Galli, Hipwood, Murthy (2020) Living within a One Planet reality. Environmental Research Letters 15:025008', 'https://iopscience.iop.org/article/10.1088/1748-9326/ab5f96'],
     ['nbsConsumption2023', '国家统计局《2023年居民收入和消费支出情况》（2024-01-17）', 'https://www.stats.gov.cn/sj/zxfb/202401/t20240116_1946622.html'],
-    ['nbsFinalConsumptionShare2023', '国家统计局咨询公开：2023年居民消费支出 493247.2 亿元、最终消费支出 701360.6 亿元，占 70.3%', 'https://www.stats.gov.cn/hd/lyzx/zxgk/202411/t20241115_1957452.html']
+    ['nbsFinalConsumptionShare2023', '国家统计局咨询公开：2023年居民消费支出 493247.2 亿元、最终消费支出 701360.6 亿元，占 70.3%', 'https://www.stats.gov.cn/hd/lyzx/zxgk/202411/t20241115_1957452.html'],
+    ['nhcEer2017', '国家卫生健康委员会 WS/T 578.1—2017《中国居民膳食营养素参考摄入量 第1部分：宏量营养素》表 1', 'https://www.nhc.gov.cn/ewebeditor/uploadfile/2017/10/20171017152901174.pdf'],
+    ['cnsDiet2022', '中国营养学会《中国学龄儿童平衡膳食宝塔（2022）图示解析》14～17 岁宝塔', 'http://dg.cnsoc.org/article/04/xcIUgHazTFS3Rl8ZsPxOQA.html'],
+    ['cdcRiceCooked', '中国疾控中心营养与健康所食物营养成分查询平台：米饭(蒸)(均值)，条目 287', 'https://nlc.chinanutri.cn/fq/foodinfo/287.html'],
+    ['cdcRiceRaw', '中国疾控中心营养与健康所食物营养成分查询平台：粳米(标一)，条目 281', 'https://nlc.chinanutri.cn/fq/foodinfo/281.html'],
+    ['cdcPork', '中国疾控中心营养与健康所食物营养成分查询平台：猪肉(肥瘦)(均值)，条目 779', 'https://nlc.chinanutri.cn/fq/foodinfo/779.html']
   ].map(([k, name, url]) => [k, { name, url }]));
 
   const LANDS = [
@@ -229,6 +234,29 @@
   P('base.residential_naturalgas_percapita', 43.4, 'm3/人·年', 2023, SRC.nbsElectricity2023.name, SRC.nbsElectricity2023.url, 'high', '人均生活天然气消费量；用于全国基线、默认课堂参考和燃气目标参考。', nbs913('全国居民生活天然气，包含炊事与可能的生活取暖用途，不是家庭实测值'));
   P('base.residential_lpg_percapita', 17.3, 'kg/人·年', 2023, SRC.nbsElectricity2023.name, SRC.nbsElectricity2023.url, 'high', '人均生活液化石油气消费量；用于全国基线。', nbs913('全国居民生活液化石油气，不是每户固定用量'));
   P('base.residential_coal_percapita', 31, 'kg/人·年', 2023, SRC.nbsElectricity2023.name, SRC.nbsElectricity2023.url, 'high', '人均生活煤炭消费量；用于全国基线。', nbs913('全国居民生活煤炭，可能包含炊事或取暖，不可与燃气或电力重复填写同一用途'));
+
+  const classroomDietMeta = (publisher, table, scope) => ({ publisher, table, accessedAt: '2026-12-23', sourceType: 'standard-or-teaching', scope });
+  const eerMeta = classroomDietMeta('国家卫生健康委员会', 'WS/T 578.1—2017 表 1，14～17 岁、轻身体活动水平（I）', '同一张 EER 表的男女轻活动参考能量；2017 年发布、2018 年实施，未冒充 2023 版 DRIs；标准未标调查数据年，dataYear 留空。');
+  P('classroom.diet.male.energy_kcal', 2500, 'kcal/人·天', null, SRC.nhcEer2017.name, SRC.nhcEer2017.url, 'high', '14～17 岁男性、轻身体活动水平 EER；不是每位高中男生的个体处方。', eerMeta);
+  P('classroom.diet.female.energy_kcal', 2000, 'kcal/人·天', null, SRC.nhcEer2017.name, SRC.nhcEer2017.url, 'high', '14～17 岁女性、轻身体活动水平 EER；不是每位高中女生的个体处方。', eerMeta);
+  const pagodaMeta = classroomDietMeta('中国营养学会', '《中国学龄儿童平衡膳食宝塔（2022）图示解析》14～17 岁段及原图', '原建议能量为 2000—2400 kcal/天，不按性别分列；课堂取区间中点 2200 kcal 的食物结构中点，再按男女生参考能量等比例缩放。男生 2500 kcal 超出原区间，属于明示教学外推。标准未标调查数据年，dataYear 留空。');
+  P('classroom.diet.reference.energy_kcal', 2200, 'kcal/人·天', null, SRC.cnsDiet2022.name, SRC.cnsDiet2022.url, 'low', '教学取 2000—2400 kcal/天区间中点，不是原指南另设的独立能量档。', pagodaMeta);
+  const balancedParams = [
+    ['grain', 378.57142857142856, '谷薯、大豆和坚果：谷类 275 g＋薯类 75 g＋大豆 20 g/天＋坚果 60/7 g/天。土地与碳系数统一以项目粮食综合参数代理，坚果并非原粮，属低可信教学近似。', 'low'],
+    ['vegetables', 475, '蔬菜 450—500 g 的区间中点。', 'medium'],
+    ['fruit', 325, '水果 300—350 g 的区间中点。', 'medium'],
+    ['meat', 47.0602766798419, '畜禽肉中点 62.5 g，按 2024 年全国居民畜肉 38.1、禽肉 12.5 kg/年的消费比例拆分；跨来源教学估算，畜肉不是猪肉专属。' + SRC.nbsFoodNational2024.url, 'low'],
+    ['poultry', 15.439723320158102, '畜禽肉中点 62.5 g，按 2024 年全国居民畜肉 38.1、禽肉 12.5 kg/年的消费比例拆分；跨来源教学估算。' + SRC.nbsFoodNational2024.url, 'low'],
+    ['eggs', 50, '蛋类原建议固定值 50 g/天。', 'high'],
+    ['milk', 300, '奶及奶制品至少相当于鲜奶 300 g/天，课堂按鲜奶 300 g 计量。', 'medium'],
+    ['fish', 62.5, '水产品 50—75 g 的区间中点。', 'medium'],
+    ['oil', 27.5, '烹调油 25—30 g 的区间中点；食盐没有对应足迹参数，不计入食物量或按 0 补缺。', 'medium']
+  ];
+  for (const [product, amount, note, confidence] of balancedParams) P(`classroom.diet.reference.${product}`, amount, 'g/人·天', null, SRC.cnsDiet2022.name, SRC.cnsDiet2022.url, confidence, note, pagodaMeta);
+  const foodEnergyMeta = (food) => classroomDietMeta('中国疾控中心营养与健康所', `食物营养成分查询平台：${food}`, '每 100 g 可食部能量原值以 kJ 展示；按 1 kcal＝4.184 kJ 换算为 kcal/kg。平台未标版次或数据年，dataYear 留空。');
+  P('classroom.food_energy.rice_cooked', 1178.2982791586999, 'kcal/kg', null, SRC.cdcRiceCooked.name, SRC.cdcRiceCooked.url, 'high', '原值 493 kJ/100 g，食部 100%；熟米饭口径。', foodEnergyMeta('米饭(蒸)(均值)，条目 287'));
+  P('classroom.food_energy.rice_raw', 3499.043977055449, 'kcal/kg', null, SRC.cdcRiceRaw.name, SRC.cdcRiceRaw.url, 'high', '原值 1464 kJ/100 g，食部 100%；干粳米口径。只以能量守恒折算原粮量，不声称实测生熟出品率。', foodEnergyMeta('粳米(标一)，条目 281'));
+  P('classroom.food_energy.pork', 3905.3537284894837, 'kcal/kg', null, SRC.cdcPork.name, SRC.cdcPork.url, 'high', '原值 1634 kJ/100 g，食部 100%；固定为猪肉肥瘦均值，条目未注生熟，不称为熟猪肉或烹调出品率。', foodEnergyMeta('猪肉(肥瘦)(均值)，条目 779'));
   P('conversion.paper_timber', null, 'm3/kg', null, '未查到', '', 'missing', '纸种、回收纤维含量和原木当量转换系数待补。');
   P('conversion.floor_land', null, 'm2/m2', null, '未查到', '', 'missing', '住房建筑面积不能直接作为占地，需实际占地及共享人数。');
   P('conversion.road_land', null, 'm2/km', null, '未查到', '', 'missing', '道路里程不能直接作为占地，需实际占地及共享分母。');

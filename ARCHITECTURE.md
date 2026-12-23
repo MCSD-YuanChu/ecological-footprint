@@ -23,7 +23,7 @@
 | 5 | `core/carbon.js`、`energy.js`、`bio.js`、`biocapacity.js` | 碳、能源、生物资源和五类承载力服务 |
 | 6 | `core/personal.js`、`regional.js`、`contributions.js`、`legacy.js` | 个人清单/校准、城市核算、六类贡献追溯、历史能源方法 |
 | 7 | `core/national.js`、`economic_account.js`、`observation.js`、`footprint_intensity.js`、`decoupling.js`、`scenario.js`、`scale.js`、`pressure.js`、`environmental.js`、`sector.js`、`transition.js` | 国家账户、实测日、经济强度/脱钩/情景、年/日展示、压力、独立环境指标、产业归属与转型现金流 |
-| 8 | `calc.js`、`cases.js`、`classroom.js` → `core/local_intensity.js` → `core/simple.js` | 旧计算 facade、论文算例、课堂适配器，以及简略个人/区域的显式估算服务 |
+| 8 | `calc.js`、`cases.js`、`classroom.js` → `core/local_intensity.js` → `core/simple.js`；`core/classroom_lab.js` | 旧计算 facade、论文算例、课堂适配器、区域简略估算，以及独立高中课堂饮食/用电实验 |
 | 9 | `store.js`、`result_center.js` | 存档降级与不可变结果快照 |
 | 10 | `ui.js`、`pages/helpers.js`、`pages/regional_extensions.js`、`pages/*_page.js` | 共用 DOM 组件、区域扩展组装、结果跳转、独立页面与响应式表格；扩展模块先于区域页加载 |
 | 11 | `export_service.js`、`print_service.js`、`app_shell.js` | 导出、打印、路由和工具栏 |
@@ -46,6 +46,7 @@ accounts_2026 → params_registry → params facade
 
        calc facade → cases / classroom
        classroom + personal + national + biocapacity + cases → core/simple
+       bio + carbon + params → core/classroom_lab
        store / result_center（独立副作用与快照边界）
        ui → page helpers → pages / classroom_ui
        export / print / app_shell → app 组合根
@@ -64,7 +65,8 @@ accounts_2026 → params_registry → params facade
 
 - `personalInventory(input, opts)` 计算食物、家庭能源、交通的活动量、排放和清单结果；`personalFootprint` 对未申报的林建范围保留全国参照，对本人原木/实际占地单列并排除可识别重叠。课堂复用贡献核心，保留原三项可比口径，同时展示木纸、占地及六类缺项；不使用个人校准差额。
 - `core/local_intensity.js` 只负责把当地与全国同类人均活动量之比换成分地类校正倍数，输入全部读参数库；无法取得同年数据而在方法中注明的代理年份不视为同年实测；没有当地活动数据的地区返回 `null`。
-- `core/simple.js` 是简略版独立估算边界：个人强制城镇参照并只接收五项食物、出行方式与用电；`local_accounts.js` 提供有来源的当地生产、居民消费、规上工业和土地记录，各范围分开核算。当地目标消费不完整时，区域总 EF 使用 NEFBA 2026 版中国同年消费账户**整链补缺**，不与当地小计相加；其需求与当地 BC 的差只称全国补缺情景差额。当地账户完整时自动退出补缺。缺年或缺分项不得选择最近年份或零值；自动估算必须写入 `estimates`/`warnings`。
+- `core/simple.js` 继续承担区域简略版的个人生活估算与区域显式估算，不再供简略课堂 UI 调用；`local_accounts.js` 提供有来源的当地生产、居民消费、规上工业和土地记录，各范围分开核算。当地目标消费不完整时，区域总 EF 使用 NEFBA 2026 版中国同年消费账户**整链补缺**，不与当地小计相加；其需求与当地 BC 的差只称全国补缺情景差额。当地账户完整时自动退出补缺。缺年或缺分项不得选择最近年份或零值；自动估算必须写入 `estimates`/`warnings`。
+- `core/classroom_lab.js` 是高中课堂独立边界：男女生参考能量 → 三种等能量饮食 → 生物资源生产土地；全国人均生活用电 → 直接 CO₂ → 森林碳吸收服务与 gha；综合比较只相加同口径 gha。饮食、实际土地、森林吸收面积与全球公顷分别保存，缺失参数抛错，不用旧问卷或全国账户补差。
 - 个人 `by_land[land]` 含 `direct_gha`、`allocation_gha`、`total_gha`、`share` 和 `method`。校准差额按中国 2023 年消费六类构成分摊；这是本项目估算，不是官方个人分解。负差额有显式状态和警告，不静默生成负地类。
 - `nationalAccount` 直接适配账户分项并拒绝负值。国家分项同时提供总量 `gha_by_land` 和人均 `percapita_by_land`，人口只乘一次；国家压力默认消费口径，城市压力默认生产口径。区域核心区分完整值与 `known_gha` 已知小计；生物贸易调整混合结果不冒充完整消费，完整消费要求属地一次能源、逐地类双向贸易、来源和覆盖确认，碳调整只含电力、燃料上游与其他商品服务隐含碳，进口燃料当地燃烧不重复添加。
 - `bc.gha_by_land.carbon` 为 `null`/`not_applicable`，因为承载力没有独立碳吸收地供给；森林承载力只计一次。
@@ -82,7 +84,7 @@ accounts_2026 → params_registry → params facade
 
 ## 6. 路由、存档与版本
 
-七个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/economy`、`#/cases`、`#/params`、`#/about`。`app_shell.js` 按偏好 `edition` 显示简略版（个人、区域、经济）或详细版（另含个人研究版、算例复现、参数库、说明）；个人和区域容器分别挂载 `[data-edition-view]` 两个独立视图，切换后重新发布当前可见视图快照。直接打开详细版页面的 hash 时自动切到详细版。顶栏只保留版本切换，导出与打印通过 `EF.app.exportResult()`、`EF.app.printResult()` 脚本接口读取同一快照。详细课堂分区保存 `{ v: 2, input }`，恢复时只取界面可调字段，其余按默认值。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`、`observations`、`simplePersonal`、`simpleRegional`；简略输入与详细输入互不覆盖。`regionalScale`、`period` 与实测日开关 `personalObserved`、`regionalObserved` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
+七个 hash 路由保持 `#/classroom`、`#/personal`、`#/regional`、`#/economy`、`#/cases`、`#/params`、`#/about`。`app_shell.js` 按偏好 `edition` 显示简略版（课堂、区域、经济）或详细版（另含个人研究版、算例复现、参数库、说明）；课堂和区域容器分别挂载 `[data-edition-view]` 两个独立视图，切换后重新发布当前可见视图快照。直接打开详细版页面的 hash 时自动切到详细版。顶栏只保留版本切换，导出与打印通过 `EF.app.exportResult()`、`EF.app.printResult()` 脚本接口读取同一快照。详细课堂分区保存 `{ v: 2, input }`，恢复时只取界面可调字段，其余按默认值。存档键保持 `ef-calculator/v1`、`schema: 1`，分区为 `prefs`、`classroom`、`personal`、`regional`、`observations`、`simplePersonal`、`simpleRegional`；简略输入与详细输入互不覆盖。`regionalScale`、`period` 与实测日开关 `personalObserved`、`regionalObserved` 偏好按已知键过滤；损坏存档、拒绝读取、写入超限和 `file://` 独立来源行为不变。
 
 - 应用版本：`src/version.js` 唯一提供 `1.0.0`，`package.json`、`src/app.js` 和 `tools/browser_check.cjs` 同步；`src/params_registry.js` 的 `VERSION` 只是同值兼容别名。页脚和打印只显示一个版本，旧导出 `appVersion`、`paramsVersion` 保持同值兼容。
 - `accounts_2026.js` 只能由 `tools/build_accounts.js` 从 `data/baselines_2026.json` 生成，不手改。
@@ -97,8 +99,8 @@ accounts_2026 → params_registry → params facade
 
 ## 8. 验证
 
-- 单元/属性/数据/样式/架构合同测试：`cd calculator && node --test`，当前 **294 项**（含简略估算/UI、区域完整消费、地方账户、个人缺项、经济、强度、脱钩、情景、六类贡献、实测日、环境、产业和现金流测试）。
-- 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **31 条路径**，覆盖外壳、主题与字号、简略个人与区域、详细版个人（高中课堂）、经济页、个人研究版、区域三尺度、国家账户、经济强度、时间序列脱钩、国家总量情景、日值、导出打印与移动布局；HTTP 与 `file://` 均验证。
+- 单元/属性/数据/样式/架构合同测试：`cd calculator && node --test`，当前 **301 项**（含课堂实验、简略估算/UI、区域完整消费、地方账户、个人缺项、经济、强度、脱钩、情景、六类贡献、实测日、环境、产业和现金流测试）。
+- 浏览器检查：`calculator/tools/browser_check.cjs`，当前 **31 条路径**，覆盖外壳、主题与字号、简略课堂与区域、详细版个人（高中课堂）、经济页、个人研究版、区域三尺度、国家账户、经济强度、时间序列脱钩、国家总量情景、日值、导出打印与移动布局；HTTP 与 `file://` 均验证。
 - 浏览器检查支持 `EF_BASE`、`EF_OUT`、`EF_REPORT`、`EF_DEVTOOLS`；输出截图和报告时不要提交本地临时报告。UI 变化保留 Before/After 截图。
 - 课堂示意图保留单个 SVG 动画：总量常显、六类依次高亮、活动构成出场、暂停续播和减少动态效果；个人/区域支持窄屏“查看结果”跳转，数据菜单支持 Escape 关闭，打印媒体只输出打印区。
 

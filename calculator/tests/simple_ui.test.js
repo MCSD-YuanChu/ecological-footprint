@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Simple = require('../src/core/simple.js');
-const K = require('../src/classroom.js');
+const Lab = require('../src/core/classroom_lab.js');
 const PersonalUI = require('../src/simple_personal_ui.js');
 const RegionalUI = require('../src/simple_regional_ui.js');
 const source = (file) => fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8');
@@ -16,31 +16,41 @@ test('简略界面在 Node 中只导出纯函数，挂载需要浏览器 DOM', (
   assert.throws(() => RegionalUI.mount({}), /需要浏览器 DOM/);
   assert.equal(PersonalUI.SAVE_KEY, 'simplePersonal');
   assert.equal(RegionalUI.SAVE_KEY, 'simpleRegional');
+  assert.deepEqual(PersonalUI.STEPS.map((step) => step.id), ['diet', 'power', 'combined']);
 });
 
-test('简略个人食堂只有五项，素菜与海鲜分别对应 vegetables 与 fish', () => {
-  assert.deepEqual(Object.keys(PersonalUI.FOOD_LABELS), Simple.PERSONAL_FOOD_KEYS);
-  assert.deepEqual(Object.values(PersonalUI.FOOD_LABELS), ['主食', '素菜', '水果', '畜肉', '海鲜']);
-  assert.deepEqual(Object.keys(PersonalUI.FOOD_INDICATORS), Simple.PERSONAL_FOOD_KEYS);
-  assert.match(PersonalUI.FOOD_INDICATOR_NOTE, /主食＝粮食（原粮，含谷物、薯类、豆类）；素菜＝蔬菜及食用菌；水果＝鲜瓜果；畜肉＝肉类.*；海鲜＝水产品/);
-  assert.deepEqual(Object.keys(PersonalUI.COMMUTE_ICONS), K.OPTIONS.commute.map(([value]) => value));
-  assert.match(PersonalUI.foodText('vegetables', 1), /^1\.0 倍 · 约 \d+ 克\/天$/);
-  assert.equal(PersonalUI.overshootText(150), '若人人如此，地球超载日约在 5 月 30 日');
-  assert.equal(PersonalUI.overshootText(null), '地球超载日：—');
+test('课堂探究恢复只接受新存档，旧三步问卷明确重新开始', () => {
+  const legacy = PersonalUI.restore({ grain: 1.2, commute: 'bus', monthlyKWh: 300 });
+  assert.deepEqual(legacy.input, { ...Lab.DEFAULT_INPUT });
+  assert.equal(legacy.hasSaved, false);
+  assert.match(legacy.notice, /旧记录不再使用/);
+  const wrappedLegacy = PersonalUI.restore({ input: { grain: 1.2, commute: 'bus' } });
+  assert.equal(wrappedLegacy.hasSaved, false);
+  assert.match(wrappedLegacy.notice, /旧记录不再使用/);
+  const saved = { ...Lab.DEFAULT_INPUT, profileId: 'female', prediction: 'pork', revealed: true, selectedDiet: 'rice', electricityScale: 1.5 };
+  assert.deepEqual(PersonalUI.restore(saved).input, saved);
+  assert.deepEqual(PersonalUI.restore({ input: saved }).input, saved, '兼容 { input } 包装');
+  const bad = PersonalUI.restore({ schema: 2, customEnergyKcal: 0 });
+  assert.match(bad.notice, /已恢复默认值/);
+  assert.deepEqual(bad.input, { ...Lab.DEFAULT_INPUT });
+  assert.deepEqual(PersonalUI.restore(null).input, { ...Lab.DEFAULT_INPUT });
 });
 
-test('简略个人恢复只保留七个可见键，对齐刻度与用电档位，无效存档回到默认并提示', () => {
-  const { input, error } = PersonalUI.restore({ grain: 1.23, meat: 2, area: 'rural', poultry: 3, distanceKm: 20, commute: 'bus', monthlyKWh: 300 });
-  assert.equal(error, undefined);
-  assert.deepEqual(Object.keys(input), Simple.PERSONAL_INPUT_KEYS);
-  assert.deepEqual([input.grain, input.meat, input.commute], [1.2, 2, 'bus']);
-  assert.ok(K.ELECTRICITY_LEVELS.some((level) => level.monthlyKWh === input.monthlyKWh));
-  assert.deepEqual(PersonalUI.restore({ input }).input, input, '兼容 { input } 包装');
-  assert.equal(Simple.personal(input).input.area, 'urban');
-  const bad = PersonalUI.restore({ vegetables: 9 });
-  assert.match(bad.error, /已恢复默认值/);
-  assert.deepEqual(bad.input, PersonalUI.restore(null).input);
-  assert.deepEqual(PersonalUI.restore(null).input, Object.fromEntries(Simple.PERSONAL_INPUT_KEYS.map((key) => [key, Simple.normalizePersonal({})[key]])));
+test('课堂数字、面积和预测结论保持可读且来自结果', () => {
+  assert.equal(PersonalUI.num(0.169832), '0.170');
+  assert.equal(PersonalUI.num(529.0082), '529');
+  assert.equal(PersonalUI.areaText({ m2: 20000, mu: 30 }), '30 亩');
+  assert.equal(PersonalUI.areaText({ m2: 1.327959, mu: 0.00199 }), '1.3 平方米');
+  const result = Lab.calculate({ ...Lab.DEFAULT_INPUT, profileId: 'male', prediction: 'pork', revealed: true });
+  const outcome = PersonalUI.verdict(result.diets, 'pork');
+  assert.equal(outcome.top.id, 'pork');
+  assert.equal(outcome.lowest.id, 'rice');
+  assert.equal(outcome.correct, true);
+  assert.ok(outcome.ratio > 1);
+  const sides = PersonalUI.plotSides(result.diets);
+  assert.equal(sides.length, 3);
+  assert.ok(sides.flat().every((side) => side >= 0 && side <= 92));
+  assert.ok(Math.max(...sides.flat()) > 0);
 });
 
 test('简略区域恢复：城市与年份来自 CITY_OPTIONS，人数为正整数，五类食物独立保存并恢复远程出行与用水档位', () => {
@@ -50,7 +60,8 @@ test('简略区域恢复：城市与年份来自 CITY_OPTIONS，人数为正整�
   assert.equal(def.input.personal.longMode, Simple.DEFAULT_LONG_MODE);
   assert.equal(def.input.personal.monthlyWaterM3, Simple.DEFAULT_WATER_M3);
   const fixed = RegionalUI.restore({ city: 'unknown', year: 1999, residents: 1.5, personal: { grain: 2, vegetables: 1, fruit: 1, meat: 1, fish: 1, longMode: 'invalid', monthlyWaterM3: 23 } });
-  assert.deepEqual([fixed.input.city, fixed.input.year, fixed.input.residents], [first.id, first.years[0], def.input.residents]);
+  assert.deepEqual([fixed.input.city, fixed.input.year], [first.id, first.years[0]]);
+  assert.equal(fixed.input.residents, def.input.residents);
   assert.deepEqual([fixed.input.personal.grain, fixed.input.personal.vegetables], [2, 1]);
   assert.equal(fixed.input.personal.longMode, Simple.DEFAULT_LONG_MODE);
   assert.equal(fixed.input.personal.monthlyWaterM3, 22);
@@ -77,11 +88,14 @@ test('简略区域三张图按生物资源、能源、土地排列，数值原�
   assert.deepEqual([RegionalUI.ghaText(5524862.416), RegionalUI.ghaText(51.4), RegionalUI.ghaText(null)], ['552.5 万', '51', '—']);
 });
 
-test('简略界面源码不含详细版栏目、经济或尺度切换，也不复制足迹公式', () => {
+test('课堂界面不再复制旧问卷或核心公式，并保留独立保存与教师自定义入口', () => {
   const personal = source('simple_personal_ui.js'), regional = source('simple_regional_ui.js');
-  for (const text of ['参照人群', '按默认值计入', '有限行动', '方案对比', '按教材六类', '没有算的部分', '待补', 'K.scenarios', 'K.calculate', 'fetch(', 'XMLHttpRequest']) assert.ok(!personal.includes(text), '个人简略版不应出现：' + text);
+  for (const text of ['K.scenarios', 'K.calculate', 'personalAdvice', 'monthlyWaterM3', 'longMode', 'estimated-other', "variant: 'compact'", 'fetch(', 'XMLHttpRequest']) assert.ok(!personal.includes(text), '课堂探究不应出现：' + text);
+  assert.ok(personal.includes('hooks.store.save(SAVE_KEY'));
+  assert.ok(personal.includes("data-role': 'classroom-lab-custom-energy'"));
+  assert.ok(personal.includes('Lab.electricityExperiment'));
+  assert.ok(PersonalUI.FORMULAS[0][1].includes('等比例缩放'));
   for (const text of ['经济', 'GDP', '空间尺度', '时间尺度', '年平均日', '人口口径', '预置', '录入指引', 'textField', 'fetch(', '0.88', 'regionalFootprint']) assert.ok(!regional.includes(text), '区域简略版不应出现：' + text);
-  assert.ok(personal.includes('store.save(SAVE_KEY') && regional.includes('store.save(SAVE_KEY'));
-  assert.ok(personal.includes("variant: 'compact'"), '个人简略版使用紧凑示意图');
+  assert.ok(regional.includes('store.save(SAVE_KEY'));
   assert.ok(regional.includes('chartModel(r.charts)'), '区域图表直接读取 result.charts');
 });

@@ -1,393 +1,395 @@
-/* 生态足迹计算器 · 简略版个人界面（simple_personal_ui.js）：选项式三步问卷（重新填写清空）→ 建议置顶的紧凑单屏报告；数值全部来自 EF.core.simple */
+/* 生态足迹计算器 · 简略版课堂界面（simple_personal_ui.js）：高中课堂探究（饮食预测与揭晓 → 人均用电 → 合起来看）；数值全部来自 EF.core.classroomLab */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(null, require('./core/simple.js'), require('./classroom.js'));
-  else { root.EF = root.EF || {}; root.EF.simplePersonalUI = factory(root, null, null); }
-}(typeof self !== 'undefined' ? self : this, function (root, SimpleLib, ClassroomLib) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(null, require('./core/classroom_lab.js'));
+  else { root.EF = root.EF || {}; root.EF.simplePersonalUI = factory(root, null); }
+}(typeof self !== 'undefined' ? self : this, function (root, LabLib) {
   'use strict';
-  const libs = () => ({ Simple: SimpleLib || root.EF.core.simple, K: ClassroomLib || root.EF.classroom });
-  const FOOD_LABELS = Object.freeze({ grain: '主食', vegetables: '素菜', fruit: '水果', meat: '畜肉', fish: '海鲜' });
-  const FOOD_INDICATORS = Object.freeze({ grain: '粮食（原粮，含谷物、薯类、豆类）', vegetables: '蔬菜及食用菌', fruit: '鲜瓜果', meat: '肉类（猪牛羊等，不含禽类）', fish: '水产品（含淡水产品）' });
-  const FOOD_INDICATOR_NOTE = `注：${Object.keys(FOOD_LABELS).map((k) => `${FOOD_LABELS[k]}＝${FOOD_INDICATORS[k]}`).join('；')}。各项中间档（如主食“每天约 2 碗”）对应《中国统计年鉴2025》2024 年城镇居民人均在家消费量。`;
-  const COMMUTE_ICONS = Object.freeze({ walk: 'walk', bus: 'bus', rail: 'train', gasoline: 'car', ev: 'plug' });
-  const MODULE_CLASS = Object.freeze({ food: 'c-food', housing: 'c-housing', transport: 'c-transport', 'estimated-other': 'c-scaled' });
-  const QUIZ_STEPS = Object.freeze(['food', 'commute', 'energy']);
-  const STEP_TITLES = Object.freeze({ food: '饮食习惯', commute: '出行方式', energy: '家庭能源' });
-  const PRIORITY_LABELS = Object.freeze({ high: '优先调整', medium: '建议优化', low: '继续保持' });
-  const FOOD_STEP = 0.1, FOOD_MAX = 3, SAVE_KEY = 'simplePersonal';
-  const ADVICE_TOAST_ID = 'simple-personal-advice';
-
-  /** 食物生活量选项（映射到城镇均值倍数，仅保留直观主文案） */
-  const FOOD_OPTIONS = Object.freeze({
-    grain: [
-      { value: 0, title: '几乎不吃' },
-      { value: 0.5, title: '每天约 1 碗' },
-      { value: 1, title: '每天约 2 碗' },
-      { value: 1.5, title: '每天约 3 碗' },
-      { value: 2, title: '每天 4 碗及以上' }
-    ],
-    vegetables: [
-      { value: 0, title: '几乎不吃' },
-      { value: 0.5, title: '每天约半份' },
-      { value: 1, title: '每天约 1 份' },
-      { value: 1.5, title: '每天约 1.5—2 份' },
-      { value: 2, title: '每天 2 份以上' }
-    ],
-    fruit: [
-      { value: 0, title: '几乎不吃' },
-      { value: 0.5, title: '每天约半个' },
-      { value: 1, title: '每天约 1 个' },
-      { value: 1.5, title: '每天约 2 个' },
-      { value: 2, title: '每天 3 个及以上' }
-    ],
-    meat: [
-      { value: 0, title: '基本不吃' },
-      { value: 0.5, title: '少量（约半份/天）' },
-      { value: 1, title: '每天约 1 份' },
-      { value: 1.5, title: '每天约 1.5 份' },
-      { value: 2, title: '每天 2 份及以上' }
-    ],
-    fish: [
-      { value: 0, title: '基本不吃' },
-      { value: 0.5, title: '每周约 1 次' },
-      { value: 1, title: '每周 2—3 次' },
-      { value: 1.5, title: '每周 4—5 次' },
-      { value: 2, title: '几乎每天吃' }
-    ]
+  const SAVE_KEY = 'simplePersonal';
+  const LEGACY_NOTICE = '原来的个人问卷已改为课堂探究，旧记录不再使用。从第 1 步开始即可。';
+  const STEPS = Object.freeze([
+    { id: 'diet', label: '饮食', title: '能量相同，哪种吃法的足迹最大？' },
+    { id: 'power', label: '用电', title: '一个人一年的生活用电，要多少森林来吸收？' },
+    { id: 'combined', label: '合起来看', title: '饮食和用电，哪一块更大？' }
+  ]);
+  /** 三种面积口径不同，界面始终分开标注，不互相换算 */
+  const MEASURES = Object.freeze({
+    gha: { label: '生态足迹', unit: '全球公顷 gha' },
+    land: { label: '实际生产土地', unit: '亩' },
+    forest: { label: '森林吸收面积', unit: '亩·年' }
   });
+  const LAND_CLASS = Object.freeze({ crop: 'c-crop', grazing: 'c-grazing', fishing: 'c-fishing', forest: 'c-forest', built: 'c-built', carbon: 'c-carbon' });
+  /** 仅供教师阅读的文字说明，计算由核心完成；其余边界由核心 warnings 给出 */
+  const FORMULAS = Object.freeze([
+    ['米饭、猪肉的重量', '每日参考能量 ÷ 每千克食物的能量；均衡搭配以 2022 年宝塔 2000—2400 千卡的 2200 千卡中点结构为基准，按所选能量等比例缩放；男生 2500 千卡属于明示外推'],
+    ['实际生产土地', '食物年消费量 ÷ 世界平均单产，按耕地、草地等分别列出'],
+    ['饮食足迹（gha）', '各类生产土地 × 对应的均衡因子，再相加'],
+    ['用电碳排放', '用电量 × 电力二氧化碳排放因子'],
+    ['森林吸收面积', '碳排放 × 12/44 × (1 − 海洋吸收比例) ÷ 森林年固碳率'],
+    ['用电足迹（gha）', '森林吸收面积（公顷·年）× 林地均衡因子']
+  ]);
+  const BOUNDARIES = Object.freeze([
+    '男生、女生是两个参考能量情景，不代表任何一位同学的实际需要。',
+    '森林吸收面积指这片森林持续吸收一年的服务量，不是永久占用的土地。'
+  ]);
 
-  /** 家庭用电生活场景主文案（避免用“接近全国平均”） */
-  const POWER_SCENE_TEXT = Object.freeze({
-    light: '很少开空调或电暖器，大功率电器用得少',
-    low: '偶尔开空调或电暖器，日常家电使用适中',
-    medium: '夏冬两季常开空调，正常使用热水器与家电',
-    high: '空调、电暖器或电热水器经常长时间开启',
-    heavy: '多台空调或电暖器长时间开，大功率电器多'
-  });
+  const lib = () => LabLib || root.EF.core.classroomLab;
+  const isNum = (x) => typeof x === 'number' && isFinite(x);
+  /** 按有效数字显示，使 1 度电与一整年的数值都可读 */
+  function num(x, significant = 3) {
+    if (!isNum(x)) return '—';
+    if (x === 0) return '0';
+    const digits = significant - 1 - Math.floor(Math.log10(Math.abs(x)));
+    return x.toFixed(Math.min(8, Math.max(0, digits)));
+  }
+  const kwhText = (x) => (isNum(x) ? String(Number(x.toFixed(1))) : '—');
+  const areaParts = (area) => (isNum(area.mu) && area.mu >= 0.1 ? [num(area.mu, 2), '亩'] : [num(area.m2, 2), '平方米']);
+  const areaText = (area) => areaParts(area).join(' ');
+  const forestArea = (item) => ({ m2: item.forestM2, mu: item.forestMu });
 
-  const snap = (x, step, max) => Math.min(max, Math.max(0, Math.round(x / step) * step));
-  const visibleInput = (s, Simple) => Object.fromEntries(Simple.PERSONAL_INPUT_KEYS.map((k) => [k, s[k]]));
-  const emptyDraft = (Simple) => Object.fromEntries(Simple.PERSONAL_INPUT_KEYS.map((k) => [k, null]));
-
-  /** 恢复简略版可见键，对齐刻度与档位；saved 可以是输入本身或 { input } */
+  /** saved 可以是输入本身或 { input }；旧问卷存档回到默认值并给出提示 */
   function restore(saved) {
-    const { Simple, K } = libs();
-    const defaults = () => restoreFrom(Simple.normalizePersonal({}), Simple, K);
+    const Lab = lib();
     const raw = saved && typeof saved === 'object' ? (saved.input && typeof saved.input === 'object' ? saved.input : saved) : null;
-    if (!raw) return { input: defaults(), hasSaved: false };
-    try { return { input: restoreFrom(Simple.normalizePersonal(raw), Simple, K), hasSaved: true }; }
-    catch (e) { return { input: defaults(), hasSaved: false, error: `本地保存的简略版个人设置无效（${e.message}），已恢复默认值。` }; }
+    if (!raw || !Object.keys(raw).length) return { input: Lab.normalizeInput({}), hasSaved: false };
+    let input;
+    try { input = Lab.normalizeInput(raw); }
+    catch (error) { return { input: Lab.normalizeInput({}), hasSaved: false, notice: `本机保存的课堂探究设置无效（${error.message}），已恢复默认值。` }; }
+    if (raw.schema !== Lab.DEFAULT_INPUT.schema) return { input, hasSaved: false, notice: LEGACY_NOTICE };
+    return { input, hasSaved: true };
   }
-  function restoreFrom(s, Simple, K) {
-    for (const k of Simple.PERSONAL_FOOD_KEYS) s[k] = Number(snap(s[k], FOOD_STEP, FOOD_MAX).toFixed(1));
-    s.monthlyKWh = K.electricityLevel(s.monthlyKWh).monthlyKWh;
-    s.longMode = Simple.normalizeLongMode(s.longMode);
-    s.monthlyWaterM3 = Simple.waterLevel(s.monthlyWaterM3).monthlyWaterM3;
-    return visibleInput(s, Simple);
+  /** 预测与结果对照：最大、最小情景及两者倍数 */
+  function verdict(diets, predictionId) {
+    const ranked = diets.filter((diet) => isNum(diet.annualGha)).sort((a, b) => b.annualGha - a.annualGha);
+    if (!ranked.length) return null;
+    const top = ranked[0], lowest = ranked[ranked.length - 1];
+    return { top, lowest, predicted: diets.find((diet) => diet.id === predictionId) || null, correct: top.id === predictionId, ratio: lowest.annualGha > 0 ? top.annualGha / lowest.annualGha : null };
   }
-  /** 课堂用的“倍数 → 每天约多少克”，只换算文案，计算仍由核心按统计基线进行 */
-  function foodText(key, v) {
-    const { K } = libs();
-    return `${Number(v).toFixed(1)} 倍 · 约 ${Math.round(K.foodAmount(key, v, 'urban') * 1000 / 365)} 克/天`;
+  /** 各情景共有的说明只列一次，其余注明所属情景 */
+  function dietNotes(diets) {
+    const shared = new Set(diets[0].notes.filter((note) => diets.every((diet) => diet.notes.includes(note))));
+    return [...diets.flatMap((diet) => diet.notes.filter((note) => !shared.has(note)).map((note) => `${diet.label}：${note}`)), ...shared];
   }
-  function overshootText(day) {
-    if (typeof day !== 'number' || !isFinite(day)) return '地球超载日：—';
-    const date = new Date(Date.UTC(2023, 0, Math.round(day)));
-    return `若人人如此，地球超载日约在 ${date.getUTCMonth() + 1} 月 ${date.getUTCDate()} 日`;
+  /** 地块边长（占图宽的百分比）：边长取面积平方根，所有情景共用一个比例尺 */
+  function plotSides(diets, fullWidth = 92) {
+    const sides = diets.map((diet) => diet.landAreas.map((area) => (isNum(area.m2) && area.m2 > 0 ? Math.sqrt(area.m2) : 0)));
+    const widest = Math.max(0, ...sides.map((row) => row.reduce((sum, side) => sum + side, 0)));
+    return sides.map((row) => row.map((side) => (widest > 0 ? side / widest * fullWidth : 0)));
   }
 
   function mount(container, hooks = {}) {
     const EF = root && root.EF, U = EF && EF.ui;
     if (!root || !root.document || !U) throw new Error('simplePersonalUI.mount() 需要浏览器 DOM 和 EF.ui');
-    const { Simple, K } = libs(), { el, fmt, icon } = U, LEVELS = K.ELECTRICITY_LEVELS, WATER_LEVELS = Simple.WATER_LEVELS;
+    const Lab = lib(), { el, icon, pct } = U;
     const first = restore(hooks.saved);
-    let input = first.input, draft = emptyDraft(Simple), result = null, computeError = null, saveWarned = false;
-    let hasSavedReport = first.hasSaved;
-    let mode = 'intro'; // 'intro' | 'quiz' | 'report'
-    let stepIndex = 0;
-    let committedInput = null;
-    let adviceRevision = 0;
-    let adviceToast = null;
-    const notify = (msg, o) => (hooks.notify ? hooks.notify(msg, o) : U.toast(msg, o));
+    let input = first.input, legacyNotice = first.notice || null;
+    let result = null, computeError = null, saveWarned = false;
+    let started = false, step = 'diet', period = 'year', justRevealed = false;
+    const notify = (message, options) => (hooks.notify ? hooks.notify(message, options) : U.toast(message, options));
 
-    const compute = () => {
-      try { result = Simple.personal(input); committedInput = { ...input }; computeError = null; }
-      catch (e) { computeError = e.message; }
-    };
-    const persistNow = () => {
-      if (!committedInput || !hooks.store) return;
-      try { hooks.store.save(SAVE_KEY, committedInput); hasSavedReport = true; }
-      catch (e) { if (!saveWarned) { saveWarned = true; notify(`简略版个人设置未能保存到本机（${e.message}），本次结果不受影响。`, { kind: 'warn' }); } }
-    };
-    const publishNow = () => { if (hooks.onResult) hooks.onResult(result, committedInput); };
     const live = el('p', { class: 'sr-only', 'aria-live': 'polite', 'data-role': 'simple-personal-live' });
-
-    const bar = el('div', { class: 'cr-bar sp-bar' }, [
-      el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('school')]), el('div', null, [el('h2', { text: '个人' }), el('p', { text: '简略版 · 选项式三步问卷（饮食、日常与远程出行、家庭能源）' })])]),
-      el('div', { class: 'page-actions', 'data-role': 'sp-header-actions' })
+    const actions = el('div', { class: 'page-actions' });
+    const bar = el('div', { class: 'cr-bar' }, [
+      el('div', { class: 'cr-bar-title' }, [el('span', { class: 'card-icon' }, [icon('school')]), el('div', null, [el('h2', { text: '课堂' }), el('p', { text: '探究一日三餐与生活用电的生态足迹' })])]),
+      actions
     ]);
-    const body = el('div', { class: 'sp-quiz-shell', id: 'simple-personal-body' });
-    U.clear(container); container.append(bar, body, live);
+    const body = el('div', { class: 'clab', id: 'simple-personal-body' });
+    const teacherBody = el('div', { class: 'disclosure-body' });
+    const teacher = el('details', { class: 'disclosure clab-teacher', 'data-role': 'classroom-lab-teacher' }, [
+      el('summary', null, [icon('book'), el('span', { text: '教师说明：公式、来源与边界' }), el('span', { class: 'section-chevron' }, [icon('down')])]),
+      teacherBody
+    ]);
+    U.clear(container); container.append(bar, body, teacher, live);
 
-    const STEP_KEYS = {
-      food: Simple.PERSONAL_FOOD_KEYS,
-      commute: ['commute', 'longMode'],
-      energy: ['monthlyKWh', 'monthlyWaterM3']
-    };
-    const KEY_NAMES = {
-      ...FOOD_LABELS,
-      commute: '日常代步工具',
-      longMode: '远距离出行代步方式',
-      monthlyKWh: '家庭用电档位',
-      monthlyWaterM3: '家庭用水档位'
-    };
-
-    function missingInStep(stepKey) {
-      return STEP_KEYS[stepKey].filter((k) => draft[k] === null || draft[k] === undefined);
+    const revealed = () => !!(input.revealed && result);
+    function compute() {
+      result = null; computeError = null;
+      if (!input.profileId) return;
+      try { result = Lab.calculate(input); } catch (error) { computeError = error.message; }
+    }
+    /** 教师说明在选择同学前也要可读：借用第一个情景读取来源与参数，不写入状态 */
+    const referenceResult = () => result || Lab.calculate({ ...input, profileId: input.profileId || Lab.PROFILES[0].id });
+    function persist() {
+      if (!hooks.store) return;
+      try { hooks.store.save(SAVE_KEY, input); }
+      catch (error) { if (!saveWarned) { saveWarned = true; notify(`课堂探究的选择未能保存到本机（${error.message}），本次结果不受影响。`, { kind: 'warn' }); } }
+    }
+    function publish() {
+      if (!hooks.onResult) return;
+      if (revealed()) hooks.onResult(result, { ...input }); else hooks.onResult(null, null);
+    }
+    function update(changes, message) {
+      input = Lab.normalizeInput({ ...input, ...changes });
+      legacyNotice = null;
+      compute(); persist(); render(); publish();
+      live.textContent = message || '';
+    }
+    function goTo(next) {
+      started = true; step = next;
+      render(); focusOn('[data-role="classroom-lab-heading"]');
+    }
+    function focusOn(selector) {
+      const target = body.querySelector(selector);
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'nearest', behavior: U.reducedMotion() ? 'auto' : 'smooth' });
+    }
+    function reveal() {
+      justRevealed = true;
+      update({ revealed: true });
+      justRevealed = false;
+      if (!revealed()) return;
+      const outcome = verdict(result.diets, input.prediction);
+      if (outcome) live.textContent = verdictText(outcome);
+      focusOn('[data-role="classroom-lab-verdict"]');
+    }
+    function predictAgain() {
+      update({ prediction: null, revealed: false }, '已收起结果，请重新预测。');
+      focusOn('[data-field="prediction"] button');
+    }
+    function reset() {
+      period = 'year';
+      update({ ...Lab.DEFAULT_INPUT }, '已清空全部选择。');
+      goTo('diet');
     }
 
-    function optionGroup(key, label, options, isNumeric = false) {
-      const current = draft[key];
-      const buttons = options.map((opt) => {
-        const selected = current !== null && current !== undefined && (isNumeric ? Number(current) === Number(opt.value) : current === opt.value);
-        return el('button', {
-          type: 'button',
-          class: 'sp-opt-btn' + (selected ? ' is-selected' : ''),
-          'aria-pressed': selected ? 'true' : 'false',
-          'data-option-key': key,
-          'data-option-value': String(opt.value),
-          onclick: () => {
-            draft[key] = isNumeric ? Number(opt.value) : opt.value;
-            render();
-          }
-        }, [
-          opt.icon ? icon(opt.icon) : null,
-          el('span', { class: 'sp-opt-main' }, [
-            el('strong', { text: opt.title }),
-            opt.desc ? el('small', { text: opt.desc }) : null
-          ])
-        ]);
-      });
-      return el('div', { class: 'sp-opt-group', 'data-field': key }, [
-        el('div', { class: 'sp-opt-label' }, [
-          el('strong', { text: label }),
-          current === null || current === undefined ? el('span', { class: 'sp-opt-req', text: '请选择' }) : el('span', { class: 'sp-opt-ok', text: '已选' })
-        ]),
-        el('div', { class: 'sp-opt-grid' }, buttons)
+    const verdictText = (outcome) => (outcome.correct ? `预测正确：${outcome.top.label}的足迹最大。` : `${outcome.predicted ? `你预测的是${outcome.predicted.label}，` : ''}实际足迹最大的是${outcome.top.label}。`);
+    const hypotheticalTag = (item) => (item.hypothetical && !item.label.includes('假想') ? el('span', { class: 'clab-tag', text: '假想' }) : null);
+    const measureTag = (key) => el('span', { class: 'clab-measure', 'data-measure': key }, [el('strong', { text: MEASURES[key].label }), el('span', { text: MEASURES[key].unit })]);
+    const cardHead = (title, measure) => el('div', { class: 'clab-card-head' }, [el('h4', { text: title }), measure ? measureTag(measure) : null]);
+
+    function optionGroup({ field, label, options, value, onPick, compact }) {
+      const labelId = U.nextId('clab-label');
+      return el('div', { class: 'clab-field', 'data-field': field, role: 'group', 'aria-labelledby': labelId }, [
+        el('span', { class: 'clab-label', id: labelId, text: label }),
+        el('div', { class: 'clab-options' + (compact ? ' is-compact' : '') }, options.map((option) => el('button', {
+          type: 'button', class: 'clab-option', 'aria-pressed': option.value === value ? 'true' : 'false',
+          'data-focus-key': `${field}:${option.value}`, 'data-option-value': String(option.value),
+          onclick: () => { if (option.value !== value) onPick(option.value); }
+        }, [el('strong', null, [option.title, option.tag || null]), option.desc ? el('small', { text: option.desc }) : null])))
       ]);
     }
-
-    function updateHeaderActions() {
-      const actions = bar.querySelector('[data-role="sp-header-actions"]');
-      U.clear(actions);
-      if (mode === 'report') {
-        actions.append(
-          U.button({ text: '重新填写问卷', icon: 'reset', kind: 'primary', onClick: startFreshQuiz, attrs: { 'data-role': 'simple-personal-retake' } })
-        );
-      } else if (mode === 'quiz') {
-        actions.append(
-          U.button({ text: '清空本页选项', icon: 'reset', kind: 'ghost', onClick: clearCurrentStep }),
-          U.button({ text: '返回首页', icon: 'left', kind: 'ghost', onClick: () => { mode = 'intro'; render(); }, attrs: { 'data-role': 'simple-personal-back-intro' } })
-        );
+    const profileOptions = () => optionGroup({
+      field: 'profile', label: '参考同学', value: input.profileId,
+      options: Lab.PROFILES.map((profile) => ({ value: profile.id, title: profile.label, desc: `每天 ${num(profile.energyKcal, 4)} 千卡` })),
+      onPick: (id) => update({ profileId: id, customEnergyKcal: null })
+    });
+    const dietOptions = (field, label, value, onPick, compact) => optionGroup({
+      field, label, value, onPick, compact,
+      options: Lab.DIETS.map((diet) => ({ value: diet.id, title: diet.label, tag: hypotheticalTag(diet), desc: compact ? null : diet.description }))
+    });
+    const scaleOptions = () => optionGroup({
+      field: 'electricityScale', label: '用电量（全国人均的倍数）', value: input.electricityScale, compact: true,
+      options: Lab.POWER_SCALES.map((scale) => ({ value: scale, title: `${scale} 倍`, desc: `${kwhText(Lab.electricityExperiment(scale).annualKwh)} 度/年` })),
+      onPick: (scale) => {
+        const { year } = Lab.electricityExperiment(scale);
+        update({ electricityScale: scale }, `一年 ${kwhText(year.kwh)} 度，排放约 ${num(year.co2Kg)} 千克二氧化碳，约需 ${areaText(forestArea(year))}森林吸收一年。`);
       }
-    }
-
-    function clearCurrentStep() {
-      for (const k of STEP_KEYS[QUIZ_STEPS[stepIndex]]) draft[k] = null;
-      render();
-    }
+    });
 
     function renderIntro() {
-      const introCard = el('section', { class: 'card sp-intro', 'data-role': 'simple-personal-intro' }, [
-        el('div', { class: 'sp-intro-icon' }, [icon('globe')]),
-        el('h3', { text: '测测你的年度生态足迹' }),
-        el('p', { class: 'sp-intro-lead', text: '通过 3 步直观选择题（饮食习惯、日常与远程出行、家庭水电能源），快速生成个人估算生态足迹报告、活动构成与改进意见。' }),
-        el('div', { class: 'sp-intro-meta' }, [
-          el('span', { text: '1. 饮食习惯（5 项生活量选项）' }),
-          el('span', { text: '2. 出行方式（日常 + 远程）' }),
-          el('span', { text: '3. 家庭能源（用电 + 用水档位）' })
+      const resume = first.hasSaved && input.profileId;
+      body.appendChild(el('section', { class: 'card clab-intro', 'data-role': 'simple-personal-intro' }, [
+        legacyNotice ? U.notice('info', '', legacyNotice) : null,
+        el('h3', { text: '同样的能量，吃法不同，需要的地球一样大吗？' }),
+        el('p', { class: 'clab-lead', text: '先预测，再用数据检验。三个小实验，看清一日三餐和生活用电背后的土地与森林。' }),
+        el('ol', { class: 'clab-plan' }, STEPS.map((item) => el('li', null, [el('strong', { text: item.label }), el('span', { text: item.title })]))),
+        el('button', { type: 'button', class: 'btn btn-primary clab-start', 'data-role': 'simple-personal-start', onclick: () => goTo('diet') }, [el('span', { text: resume ? '继续探究' : '开始探究' }), icon('right')])
+      ]));
+    }
+    function stepNav() {
+      return el('nav', { 'aria-label': '探究步骤' }, [el('ol', { class: 'clab-steps' }, STEPS.map((item, index) => el('li', null, [
+        el('button', { type: 'button', class: 'clab-step', 'aria-current': item.id === step ? 'step' : null, 'data-step': item.id, onclick: () => goTo(item.id) }, [el('span', { class: 'clab-step-num', text: String(index + 1) }), el('span', { text: item.label })])
+      ])))]);
+    }
+    function stepFooter() {
+      const index = STEPS.findIndex((item) => item.id === step), previous = STEPS[index - 1], next = STEPS[index + 1];
+      return el('div', { class: 'clab-footer' }, [
+        previous ? U.button({ text: `上一步：${previous.label}`, icon: 'left', kind: 'ghost', onClick: () => goTo(previous.id), attrs: { 'data-role': 'classroom-lab-prev' } }) : null,
+        next ? U.button({ text: `下一步：${next.label}`, iconAfter: 'right', kind: step === 'diet' && !revealed() ? 'ghost' : 'primary', class: 'clab-next', onClick: () => goTo(next.id), attrs: { 'data-role': 'classroom-lab-next' } }) : null
+      ]);
+    }
+
+    function renderDiet() {
+      if (revealed()) return [el('section', { class: 'card clab-setup' }, [profileOptions()]), ...dietResults()];
+      const missing = [input.profileId ? null : '选一位参考同学', input.prediction ? null : '作出预测'].filter(Boolean), hintId = U.nextId('clab-hint');
+      return [el('section', { class: 'card clab-setup' }, [
+        profileOptions(),
+        dietOptions('prediction', '三种吃法能量相同，你预测哪种的生态足迹最大？', input.prediction, (id) => update({ prediction: id })),
+        el('div', { class: 'clab-reveal' }, [
+          U.button({ text: '揭晓结果', kind: 'primary', size: 'lg', disabled: missing.length > 0, onClick: reveal, attrs: { 'data-role': 'classroom-lab-reveal', 'data-focus-key': 'reveal', 'aria-describedby': hintId } }),
+          el('p', { id: hintId, text: missing.length ? `还需要：${missing.join('、')}` : '预测已记录，可以揭晓。' })
+        ])
+      ])];
+    }
+    function dietResults() {
+      const outcome = verdict(result.diets, input.prediction), sides = plotSides(result.diets);
+      const largest = outcome ? outcome.top.annualGha : 0;
+      return [
+        outcome ? el('section', { class: 'clab-verdict' + (outcome.correct ? ' is-correct' : ''), tabindex: '-1', 'data-role': 'classroom-lab-verdict' }, [
+          el('p', { class: 'clab-verdict-main', text: verdictText(outcome) }),
+          el('p', { text: `每天同样是 ${num(result.energyKcalPerDay, 4)} 千卡${isNum(outcome.ratio) ? `，${outcome.top.label}的足迹是${outcome.lowest.label}的 ${num(outcome.ratio, 2)} 倍` : ''}。` }),
+          U.button({ text: '重新预测', icon: 'undo', size: 'sm', onClick: predictAgain, attrs: { 'data-role': 'classroom-lab-predict-again' } })
+        ]) : null,
+        el('section', { class: 'card clab-result' + (justRevealed ? ' is-fresh' : ''), 'data-role': 'classroom-lab-diet-gha' }, [
+          cardHead('照这样吃一年的生态足迹', 'gha'),
+          el('ul', { class: 'clab-bars' }, result.diets.map((diet) => el('li', { 'data-diet': diet.id }, [
+            el('div', { class: 'clab-bar-name' }, [el('strong', null, [diet.label, hypotheticalTag(diet)]), el('span', { text: diet.dailyAmountLabel })]),
+            el('div', { class: 'clab-bar-track', 'aria-hidden': 'true' }, [el('span', { style: `width:${(largest > 0 && isNum(diet.annualGha) ? diet.annualGha / largest * 100 : 0).toFixed(2)}%` })]),
+            el('div', { class: 'clab-value' }, [el('strong', { 'data-metric': 'diet-annual', text: num(diet.annualGha) }), ' gha/年'])
+          ])))
         ]),
-        el('div', { class: 'sp-intro-actions' }, [
-          el('button', { type: 'button', class: 'btn btn-primary sp-start-btn', 'data-role': 'simple-personal-start', onclick: startFreshQuiz }, [icon('sparkle'), el('span', { text: '进入问卷' })]),
-          hasSavedReport ? U.button({ text: '查看上次报告', icon: 'check', kind: 'ghost', onClick: showReport, attrs: { 'data-role': 'simple-personal-view-last' } }) : null
+        el('section', { class: 'card clab-result', 'data-role': 'classroom-lab-diet-land' }, [
+          cardHead('生产这一年食物实际要用的土地', 'land'),
+          el('ul', { class: 'clab-plots' }, result.diets.map((diet, dietIndex) => el('li', { 'data-diet': diet.id }, [
+            el('div', { class: 'clab-plot', 'aria-hidden': 'true' }, diet.landAreas.map((area, areaIndex) => el('span', { class: LAND_CLASS[area.land] || 'c-scaled', style: `width:${sides[dietIndex][areaIndex].toFixed(2)}%` }))),
+            el('strong', { text: diet.label }),
+            el('ul', { class: 'clab-land-list' }, diet.landAreas.map((area) => el('li', null, [el('span', { class: 'dot ' + (LAND_CLASS[area.land] || 'c-scaled') }), el('span', { text: area.label }), el('strong', { text: areaText(area) })])))
+          ]))),
+          el('p', { class: 'clab-note', text: '方块按同一比例尺绘制。米饭和猪肉两组是假想的极端情景，只用来比较，不是饮食建议。' })
         ])
-      ]);
-      body.appendChild(introCard);
-    }
-
-    function settingCard(step, title, kids) {
-      const tid = U.nextId('sp-title');
-      return el('section', { class: 'card sp-card sp-quiz-card', 'data-step': step, 'aria-labelledby': tid }, [
-        el('div', { class: 'card-head sp-quiz-head' }, [el('h3', { id: tid, text: title })]),
-        el('div', { class: 'sp-card-body' }, kids)
-      ]);
-    }
-    function foodCard() {
-      const groups = Simple.PERSONAL_FOOD_KEYS.map((key) => optionGroup(key, FOOD_LABELS[key], FOOD_OPTIONS[key], true));
-      return settingCard('food', '第 1 步：饮食习惯', [...groups, el('p', { class: 'sp-food-note', 'data-role': 'simple-personal-food-note', text: FOOD_INDICATOR_NOTE })]);
-    }
-    function commuteCard() {
-      const daily = optionGroup('commute', '日常代步工具', K.OPTIONS.commute.map(([v, t]) => ({ value: v, title: t, icon: COMMUTE_ICONS[v] })), false);
-      const longCtrl = optionGroup('longMode', '远距离出行代步方式', Simple.LONG_MODE_OPTIONS.map((o) => ({ value: o.value, title: o.label, icon: o.icon })), false);
-      return settingCard('commute', '第 2 步：出行方式', [daily, longCtrl]);
-    }
-    function energyCard() {
-      const power = optionGroup('monthlyKWh', '家庭用电档位', LEVELS.map((l) => ({
-        value: l.monthlyKWh,
-        title: POWER_SCENE_TEXT[l.id] || l.desc,
-        desc: `${l.label} · 约 ${Math.round(l.monthlyKWh)} 度/月`,
-        icon: 'bolt'
-      })), true);
-      const water = optionGroup('monthlyWaterM3', '家庭用水档位', WATER_LEVELS.map((l) => ({
-        value: l.monthlyWaterM3,
-        title: l.desc,
-        desc: `${l.label} · 约 ${l.monthlyWaterM3} 吨/月`,
-        icon: 'globe'
-      })), true);
-      return settingCard('energy', '第 3 步：家庭能源', [power, water]);
-    }
-
-    function handleNextOrSubmit() {
-      const stepKey = QUIZ_STEPS[stepIndex];
-      const miss = missingInStep(stepKey);
-      if (miss.length) {
-        notify(`请先完成本页选项：${miss.map((k) => KEY_NAMES[k]).join('、')}`, { kind: 'warn' });
-        return;
-      }
-      if (stepIndex < QUIZ_STEPS.length - 1) {
-        stepIndex += 1;
-        render();
-      } else {
-        input = restoreFrom(Simple.normalizePersonal(draft), Simple, K);
-        showReport();
-      }
-    }
-
-    function renderQuiz() {
-      const stepKey = QUIZ_STEPS[stepIndex];
-      const stepper = el('ol', { class: 'sp-stepper', 'aria-label': '问卷进度' }, QUIZ_STEPS.map((key, i) => el('li', { class: 'sp-step' + (i === stepIndex ? ' is-active' : i < stepIndex ? ' is-done' : '') }, [
-        el('span', { class: 'sp-step-num', text: i < stepIndex ? '✓' : String(i + 1) }),
-        el('span', { class: 'sp-step-label', text: STEP_TITLES[key] })
-      ])));
-      const card = stepKey === 'food' ? foodCard() : stepKey === 'commute' ? commuteCard() : energyCard();
-      const isFirst = stepIndex === 0, isLast = stepIndex === QUIZ_STEPS.length - 1;
-      const nav = el('div', { class: 'sp-quiz-nav' }, [
-        U.button({ text: isFirst ? '返回' : '上一步', icon: 'left', kind: 'ghost', onClick: () => { if (isFirst) mode = 'intro'; else stepIndex -= 1; render(); }, attrs: { 'data-role': 'simple-personal-prev' } }),
-        el('span', { class: 'sp-quiz-counter', text: `第 ${stepIndex + 1} / ${QUIZ_STEPS.length} 步` }),
-        isLast
-          ? U.button({ text: '提交并查看报告', icon: 'check', kind: 'primary', onClick: handleNextOrSubmit, attrs: { 'data-role': 'simple-personal-submit' } })
-          : U.button({ text: '下一步', iconAfter: 'right', kind: 'primary', onClick: handleNextOrSubmit, attrs: { 'data-role': 'simple-personal-next' } })
-      ]);
-      body.append(stepper, card, nav);
-    }
-
-    function applyAdvice(tip) {
-      const changes = tip && tip.changes;
-      if (mode !== 'report' || !changes || !Object.keys(changes).length) return;
-      const previous = { ...input };
-      const beforeTotal = result ? result.total_gha : null;
-      const next = restoreFrom(Simple.normalizePersonal({ ...input, ...changes }), Simple, K);
-      if (Simple.PERSONAL_INPUT_KEYS.every((key) => next[key] === input[key])) return;
-      const revision = ++adviceRevision;
-      input = next;
-      render();
-      const saved = beforeTotal !== null && result ? beforeTotal - result.total_gha : 0;
-      const message = saved > 0.0005
-        ? `已应用「${tip.title}」，估算足迹减少 ${fmt(saved, 3)} gha/年。`
-        : `已应用「${tip.title}」，估算足迹已更新。`;
-      live.textContent = message;
-      const control = body.querySelector(`[data-advice-id="${tip.id}"] button`);
-      const pane = body.querySelector('#simple-personal-result');
-      if (control) control.focus(); else if (pane) pane.focus();
-      adviceToast = notify(message, {
-        id: ADVICE_TOAST_ID,
-        kind: 'ok',
-        action: {
-          label: '撤销',
-          run: () => {
-            if (mode !== 'report' || adviceRevision !== revision) return;
-            adviceRevision += 1;
-            input = restoreFrom(Simple.normalizePersonal(previous), Simple, K);
-            render();
-            const restored = body.querySelector(`[data-advice-id="${tip.id}"] button`) || body.querySelector('#simple-personal-result');
-            if (restored) restored.focus();
-            adviceToast = notify(`已撤销「${tip.title}」。`, { id: ADVICE_TOAST_ID, kind: 'ok' });
-          }
-        }
-      });
-    }
-
-    function renderReport() {
-      compute();
-      if (!computeError) { persistNow(); publishNow(); live.textContent = `估算生态足迹 ${fmt(result.total_gha, 3)} gha/年，${fmt(result.planets, 2)} 个地球当量。`; }
-      const pane = el('div', { class: 'sp-report-compact', id: 'simple-personal-result', tabindex: '-1', 'aria-label': '简略版个人结果' });
-      if (computeError || !result) { pane.appendChild(U.notice('bad', '无法估算', computeError || '请检查设置。')); body.appendChild(pane); return; }
-      const r = result, ref = r.national_reference;
-
-      // 1. 改进建议置顶（紧凑横向卡片；可执行建议整卡点击直接应用）
-      const tips = Simple.personalAdvice ? Simple.personalAdvice(r) : [];
-      const adviceBody = (tip, actionable) => [
-        el('div', { class: 'sp-advice-head' }, [el('strong', { text: tip.title }), el('span', { class: 'sp-advice-badge', text: PRIORITY_LABELS[tip.priority] || '建议' })]),
-        el('p', { text: tip.detail }),
-        actionable ? el('span', { class: 'sp-advice-cta' }, [el('span', { text: tip.id === 'ref' ? '点击应用全部建议' : '点击直接应用' }), icon('right')]) : null
       ];
-      const adviceCard = U.card({ title: '个性化改进建议', icon: 'sparkle', class: 'sp-advice-card sp-advice-top' }, [
-        el('ul', { class: 'sp-advice-list sp-advice-grid', 'data-role': 'simple-personal-advice' }, tips.map((tip) => {
-          const actionable = !!(tip.changes && Object.keys(tip.changes).length);
-          return el('li', { class: 'sp-advice-item is-' + tip.priority + (actionable ? ' is-actionable' : ''), 'data-advice-id': tip.id }, [
-            actionable
-              ? el('button', { type: 'button', class: 'sp-advice-action', onclick: () => applyAdvice(tip) }, adviceBody(tip, true))
-              : el('div', { class: 'sp-advice-action' }, adviceBody(tip, false))
+    }
+
+    function renderPower() {
+      const electricity = Lab.electricityExperiment(input.electricityScale);
+      const largestForest = Math.max(...Lab.POWER_SCALES.map((scale) => Lab.electricityExperiment(scale).year.forestM2));
+      const periods = [
+        { id: 'one', title: '用 1 度电', data: electricity.oneKwh, kwh: null },
+        { id: 'day', title: '用 1 天', data: electricity.day, kwh: electricity.day.kwh },
+        { id: 'year', title: '用 1 年', data: electricity.year, kwh: electricity.year.kwh }
+      ];
+      const fact = (metric, label, value, unit) => el('div', null, [el('dt', { text: label }), el('dd', null, [el('strong', { 'data-metric': metric, text: value }), ` ${unit}`])]);
+      return [
+        el('section', { class: 'card clab-setup' }, [scaleOptions()]),
+        el('div', { class: 'clab-power', 'data-role': 'classroom-lab-power' }, periods.map(({ id, title, data, kwh }) => {
+          const [forestValue, forestUnit] = areaParts(forestArea(data));
+          return el('section', { class: 'card clab-power-card', 'data-period': id }, [
+          el('h4', { text: title }),
+          el('div', { class: 'clab-forest', 'aria-hidden': 'true' }, [el('span', { style: `--side:${(largestForest > 0 && isNum(data.forestM2) ? Math.sqrt(data.forestM2 / largestForest) : 0).toFixed(4)}` })]),
+          el('dl', { class: 'clab-facts' }, [
+            kwh === null ? null : fact('kwh', '用电', kwhText(kwh), '度'),
+            fact('co2', '排放二氧化碳', num(data.co2Kg), '千克'),
+            fact('forest', '森林吸收一年', `约 ${forestValue}`, forestUnit),
+            fact('gha', '生态足迹', num(data.gha), 'gha')
+          ]),
+          id === 'year' && isNum(data.forestMuLow) && isNum(data.forestMuHigh) ? el('p', { class: 'clab-note', text: `森林吸收快慢不同，大约在 ${num(data.forestMuLow, 2)}—${num(data.forestMuHigh, 2)} 亩之间。` }) : null
           ]);
-        }))
-      ]);
+        })),
+        el('div', { class: 'clab-key' }, [measureTag('forest'), el('p', { class: 'clab-note', text: '绿色方块按同一比例尺绘制，表示这片森林要持续吸收一整年，不是永久占用的土地。' })])
+      ];
+    }
 
-      // 2. 下方单屏双栏：左侧总足迹 + 活动构成，右侧紧凑示意图
-      const totalValue = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'total', text: fmt(r.total_gha, 3) }), el('span', { text: 'gha/年' })]);
-      const planetsValue = el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'planets', text: fmt(r.planets, 2) }), el('span', { text: '个地球当量' })]);
-      const scoreCard = U.card({ title: '我的估算生态足迹', icon: 'globe', class: 'classroom-score sp-score sp-score-compact' }, [
-        el('div', { class: 'ledger-grid' }, [
-          el('article', { class: 'ledger ledger-direct' }, [el('span', { class: 'ledger-kicker' }, [icon('target'), '总估算足迹']), totalValue, planetsValue, U.planetsGraphic(r.planets, { size: 24 }), el('span', { class: 'ledger-foot', text: overshootText(r.overshoot_day_of_year) })]),
-          el('article', { class: 'ledger ledger-model' }, [el('span', { class: 'ledger-kicker' }, [icon('globe'), '全国人均参照']), el('div', { class: 'ledger-value' }, [el('strong', { 'data-metric': 'reference-total', text: fmt(ref.per_capita, 3) }), el('span', { text: 'gha/年' })]), el('span', { class: 'ledger-foot', text: `${ref.year} 年国家消费账户（仅作对照）` })])
+    function renderCombined() {
+      if (!revealed()) return [el('section', { class: 'card clab-locked', 'data-role': 'classroom-lab-locked' }, [
+        el('h4', { text: '先完成第 1 步的预测' }),
+        el('p', { text: '揭晓饮食结果后，就能把饮食和用电放在一起比较。' }),
+        U.button({ text: '去做预测', iconAfter: 'right', kind: 'primary', onClick: () => goTo('diet') })
+      ])];
+      const { combined, electricity } = result, diet = result.diets.find((item) => item.id === combined.dietId);
+      const daily = period === 'day', unit = daily ? 'gha' : 'gha/年';
+      const total = daily ? combined.dailyGha : combined.annualGha;
+      const parts = [
+        { id: 'diet', label: '饮食', cls: 'c-food', gha: daily ? diet.dailyGha : combined.dietAnnualGha, share: combined.dietShare },
+        { id: 'electricity', label: '生活用电', cls: 'c-housing', gha: daily ? electricity.day.gha : combined.electricityAnnualGha, share: combined.electricityShare }
+      ];
+      const bigger = parts[0].share >= parts[1].share ? parts[0] : parts[1];
+      return [
+        el('section', { class: 'card clab-setup' }, [
+          dietOptions('selectedDiet', '饮食', input.selectedDiet, (id) => update({ selectedDiet: id }, combinedMessage(id)), true),
+          scaleOptions()
+        ]),
+        el('section', { class: 'card clab-result', 'data-role': 'classroom-lab-combined' }, [
+          cardHead(daily ? '一天的足迹' : '一年的足迹', 'gha'),
+          el('div', { class: 'clab-period', role: 'group', 'aria-label': '时间范围' }, [['year', '一年'], ['day', '一天']].map(([id, label]) => el('button', { type: 'button', 'aria-pressed': period === id ? 'true' : 'false', 'data-focus-key': `period:${id}`, 'data-period': id, text: label, onclick: () => { period = id; render(); } }))),
+          el('p', { class: 'clab-total' }, [el('strong', { 'data-metric': 'combined-total', text: num(total) }), ` ${unit}`]),
+          el('div', { class: 'clab-stack', 'aria-hidden': 'true' }, parts.map((part) => el('span', { class: part.cls, style: `width:${((part.share || 0) * 100).toFixed(2)}%` }))),
+          el('ul', { class: 'clab-parts' }, parts.map((part) => el('li', { 'data-part': part.id }, [
+            el('span', { class: 'dot ' + part.cls }), el('span', { text: part.label }),
+            el('strong', { text: pct(part.share, 0) }), el('span', { class: 'clab-value', text: `${num(part.gha)} ${unit}` })
+          ]))),
+          el('p', { class: 'clab-conclusion', text: `${diet.label}加上 ${input.electricityScale} 倍人均用电，${bigger.label}占了更大的一块（${pct(bigger.share, 0)}）。` }),
+          el('p', { class: 'clab-note', text: '饮食和用电都折算成 gha，才能相加。实际生产土地和森林吸收面积是另外两种量，不能加进来。' })
         ])
-      ]);
-      const compCard = U.card({ title: '活动构成', sub: `合计 ${fmt(r.total_gha, 3)} gha`, icon: 'layers', class: 'composition sp-composition' }, [
-        U.bars(r.modules.map((m) => ({ label: m.label, value: m.gha, share: m.share, cls: MODULE_CLASS[m.id] || 'c-scaled', valueText: fmt(m.gha, 3) + ' gha' })))
-      ]);
-      const leftCol = el('div', { class: 'sp-report-left' }, [scoreCard, compCard]);
-      const rightCol = el('div', { class: 'sp-report-right' }, [
-        EF.footprintDiagram ? EF.footprintDiagram.make({ result: r, variant: 'compact' }) : null
-      ]);
-      pane.append(adviceCard, el('div', { class: 'sp-report-main' }, [leftCol, rightCol]));
-      body.appendChild(pane);
+      ];
+    }
+    function combinedMessage(dietId) {
+      const { combined } = Lab.calculate({ ...input, selectedDiet: dietId });
+      return `合计 ${num(combined.annualGha)} gha/年，饮食占 ${pct(combined.dietShare, 0)}，用电占 ${pct(combined.electricityShare, 0)}。`;
     }
 
-    /** 重新填写不保留原答案，全部清空 */
-    function startFreshQuiz() {
-      adviceRevision += 1;
-      if (adviceToast && typeof adviceToast.close === 'function') adviceToast.close();
-      adviceToast = null;
-      draft = emptyDraft(Simple);
-      mode = 'quiz';
-      stepIndex = 0;
-      render();
+    const list = (items) => el('ul', { class: 'clab-list' }, items.map((text) => el('li', { text })));
+    function sourceCard(source) {
+      const title = source.title || source.table || source.publisher;
+      const origin = [...new Set([source.publisher, source.table])].filter((text) => text && text !== title).join(' · ');
+      return el('article', { class: 'source-card' }, [
+        el('div', { class: 'source-card-head' }, [el('span', { text: source.kind }), el('span', { text: source.dataYear ? `数据年 ${source.dataYear}` : '数据年未注明' })]),
+        el('h4', null, [source.url ? el('a', { href: source.url, target: '_blank', rel: 'noopener noreferrer', text: title }) : title]),
+        origin ? el('p', { text: origin }) : null,
+        source.scope ? el('small', { text: source.scope }) : null
+      ]);
     }
-    function showReport() {
-      mode = 'report';
-      render();
+    function teacherEnergySetting() {
+      if (!input.profileId || !result) return el('p', { class: 'clab-note', text: '先在饮食实验中选择高中男生或高中女生，再按课堂需要调整每日参考能量。' });
+      const inputId = U.nextId('clab-custom-energy'), control = el('input', { class: 'input', id: inputId, name: 'customEnergy', type: 'number', min: '500', max: '5000', step: '50', value: String(result.energyKcalPerDay), required: true, 'data-focus-key': 'custom-energy' });
+      const restoreDefault = () => update({ customEnergyKcal: null }, `已恢复${result.profile.label}的默认参考能量。`);
+      return el('form', { class: 'clab-custom-energy', 'data-role': 'classroom-lab-custom-energy', onsubmit: (event) => {
+        event.preventDefault();
+        try { update({ customEnergyKcal: Number(control.value) }, `已应用自定义每日参考能量 ${control.value} 千卡。`); }
+        catch (error) { notify(error.message, { kind: 'warn' }); control.focus(); }
+      } }, [
+        el('label', { for: inputId, text: '自定义每日参考能量（500—5000 千卡）' }),
+        el('div', { class: 'clab-custom-controls' }, [
+          control,
+          el('button', { type: 'submit', class: 'btn btn-primary', text: '应用能量标尺' }),
+          U.button({ text: '恢复默认能量', kind: 'ghost', disabled: input.customEnergyKcal === null, onClick: restoreDefault })
+        ]),
+        el('p', { class: 'clab-note', text: result.profile.custom ? '当前为自定义情景；三种饮食仍保持相同能量，均衡餐盘按比例缩放。' : '当前使用默认参考情景；修改后标记为自定义，不改变三种饮食的等能量条件。' })
+      ]);
     }
+    function renderTeacher() {
+      U.clear(teacherBody);
+      let details;
+      try { details = referenceResult(); }
+      catch (error) { teacherBody.appendChild(U.notice('bad', '无法读取说明', error.message)); return; }
+      const foodRows = revealed() ? result.diets.flatMap((diet) => diet.foods.map((food) => [diet.label, food.label, num(food.dailyGrams), num(food.energyKcal)])) : [];
+      const params = details.params || [];
+      const notes = revealed() ? dietNotes(result.diets) : [];
+      U.append(teacherBody, [
+        el('h4', { text: '教学设置' }), teacherEnergySetting(),
+        el('h4', { text: '适用边界' }), list([...BOUNDARIES, ...(details.warnings || []), ...notes]),
+        el('h4', { text: '计算公式' }), el('dl', { class: 'clab-formulas' }, FORMULAS.map(([name, formula]) => el('div', null, [el('dt', { text: name }), el('dd', { text: formula })]))),
+        foodRows.length ? U.dataTable([{ label: '情景' }, { label: '食物' }, { label: '克/天', num: true }, { label: '千卡/天', num: true }], foodRows, { caption: '每天的食物与能量' }) : null,
+        params.length ? U.dataTable([{ label: '参数' }, { label: '数值', num: true }, { label: '单位' }, { label: '数据年' }], params.map((param) => [param.label || param.name || param.note || param.id, isNum(param.value) ? String(Number(param.value.toPrecision(6))) : null, param.unit, param.dataYear]), { caption: '计算参数', class: 'clab-params', wrapClass: 'table-tall' }) : null,
+        el('h4', { text: '数据来源' }), el('div', { class: 'source-list' }, (details.sources || []).map(sourceCard))
+      ]);
+    }
+
     function render() {
-      updateHeaderActions();
-      U.clear(body);
-      if (mode === 'intro') renderIntro();
-      else if (mode === 'quiz') renderQuiz();
-      else renderReport();
+      const active = root.document.activeElement;
+      const focusKey = active && body.contains(active) ? active.getAttribute('data-focus-key') : null;
+      U.clear(actions); U.clear(body);
+      if (!started) renderIntro();
+      else {
+        actions.appendChild(U.button({ text: '重新开始', icon: 'reset', kind: 'ghost', onClick: reset, attrs: { 'data-role': 'simple-personal-retake' } }));
+        const current = STEPS.find((item) => item.id === step);
+        let content;
+        try { content = computeError ? [U.notice('bad', '无法计算', computeError)] : { diet: renderDiet, power: renderPower, combined: renderCombined }[step](); }
+        catch (error) { content = [U.notice('bad', '无法计算', error.message)]; }
+        U.append(body, [
+          stepNav(),
+          el('h3', { class: 'clab-heading', tabindex: '-1', 'data-role': 'classroom-lab-heading', text: current.title }),
+          content, stepFooter()
+        ]);
+      }
+      renderTeacher();
+      const restored = focusKey && [...body.querySelectorAll('[data-focus-key]')].find((node) => node.getAttribute('data-focus-key') === focusKey);
+      if (restored) restored.focus({ preventScroll: true });
     }
-    function refresh() { render(); publishNow(); }
+    function refresh() { render(); publish(); }
 
-    compute(); render(); publishNow();
-    if (first.error) notify(first.error, { kind: 'warn' });
-    return { publish: publishNow, refresh, getState: () => ({ input: { ...input }, draft: { ...draft }, mode, stepIndex }), getResult: () => result };
+    compute(); render(); publish();
+    return { publish, refresh, getState: () => ({ input: { ...input }, started, step, period }), getResult: () => (revealed() ? result : null) };
   }
 
-  return { FOOD_LABELS, FOOD_INDICATORS, FOOD_INDICATOR_NOTE, FOOD_OPTIONS, COMMUTE_ICONS, SAVE_KEY, restore, foodText, overshootText, mount };
+  return { SAVE_KEY, STEPS, MEASURES, FORMULAS, BOUNDARIES, restore, num, areaText, verdict, plotSides, mount };
 }));

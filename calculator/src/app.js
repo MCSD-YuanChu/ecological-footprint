@@ -3,7 +3,7 @@
   'use strict';
   const EF = window.EF, P = EF.params, U = EF.ui, ST = EF.store;
   const APP_VERSION = EF.version.APP_VERSION;
-  const KIND_LABEL = { classroom: '个人', personal: '个人研究版', regional: '区域', case: '算例复现' };
+  const KIND_LABEL = { classroom: '课堂', personal: '个人研究版', regional: '区域', case: '算例复现' };
   const oneOf = (value, list, fallback) => list.includes(value) ? value : fallback;
   function safeStorage() {
     try { const storage = window.localStorage; storage.setItem('__ef_probe__', '1'); storage.removeItem('__ef_probe__'); return storage; }

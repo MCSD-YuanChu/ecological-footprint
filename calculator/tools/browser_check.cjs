@@ -8,8 +8,7 @@ const REPORT = process.env.EF_REPORT || (OUT + '/browser-report.json');
 const BASE = process.env.EF_BASE || 'http://127.0.0.1:8765/index.html';
 const APP_VERSION = require('../package.json').version;
 const PARAMS_VERSION = APP_VERSION;
-const SimpleCore = require('../src/core/simple.js');
-const ClassroomCore = require('../src/classroom.js');
+const ClassroomLab = require('../src/core/classroom_lab.js');
 const DEVTOOLS = process.env.EF_DEVTOOLS || `http://127.0.0.1:${process.env.EF_DEBUG_PORT || 9222}`;
 const FD_NAMES = ['建设用地', '碳足迹', '林地', '草地', '耕地', '渔业用地'];
 const FD_SCOPE = '完整生态足迹的六类组成示意，不是你的可核算足迹；图中区域大小只作示意，不代表比例。';
@@ -66,8 +65,9 @@ async function main() {
   let seq = 0;
   const pending = new Map();
   const loaded = new Set();
-  const errors = [];
-  const report = { url: BASE, checks: [], screenshots: [], errors };
+  const errors = [], externalRequests = [];
+  const baseOrigin = new URL(BASE).origin;
+  const report = { url: BASE, checks: [], screenshots: [], errors, externalRequests };
   ws.addEventListener('message', (event) => {
     const msg = JSON.parse(event.data);
     if (msg.id) {
@@ -78,6 +78,10 @@ async function main() {
     if (msg.method === 'Page.lifecycleEvent' && msg.params.name === 'load') loaded.add(msg.params.loaderId);
     if (msg.method === 'Runtime.exceptionThrown') { errors.push({ type: 'exception', text: msg.params.exceptionDetails.text, detail: msg.params.exceptionDetails.exception && msg.params.exceptionDetails.exception.description }); }
     if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') { errors.push({ type: 'console.error', text: msg.params.args.map((a) => a.value || a.description).join(' ') }); }
+    if (msg.method === 'Network.requestWillBeSent') {
+      const url = msg.params.request.url;
+      if (/^https?:\/\//.test(url) && new URL(url).origin !== baseOrigin) externalRequests.push(url);
+    }
   });
   function send(method, params) {
     return new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params: params || {} })); });
@@ -94,6 +98,12 @@ async function main() {
     const path = OUT + '/' + name + '.png';
     fs.writeFileSync(path, Buffer.from(image.data, 'base64'));
     report.screenshots.push(path);
+  }
+  async function shotFull(name) {
+    const width = await evaluate('innerWidth'), height = Math.min(await evaluate('document.documentElement.scrollHeight'), 5000);
+    const image = await send('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } });
+    const path = OUT + '/' + name + '.png';
+    fs.writeFileSync(path, Buffer.from(image.data, 'base64')); report.screenshots.push(path);
   }
   async function viewport(width, height, mobile) { await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!mobile }); await sleep(250); }
   async function navigate(url) {
@@ -134,16 +144,16 @@ async function main() {
     assert.ok(['字号', '150%', '跟随系统', '详细版', '简略版'].every((s) => nav.toolbar.includes(s)), '顶栏有字号、主题与版本切换：' + nav.toolbar);
     assert.strictEqual(nav.toolbarButtons, 3); assert.ok(nav.theme && nav.fontScale); assert.deepStrictEqual(nav.removed, []);
     const simpleNav = await navInfo();
-    assert.deepStrictEqual(simpleNav, { tabs: ['个人', '区域', '经济'], selected: 'tab-btn-classroom', hash: '#/classroom', edition: 'simple', chosen: '简略版' }, '默认简略版显示个人、区域、经济');
+    assert.deepStrictEqual(simpleNav, { tabs: ['课堂', '区域', '经济'], selected: 'tab-btn-classroom', hash: '#/classroom', edition: 'simple', chosen: '简略版' }, '默认简略版显示课堂、区域、经济');
     const tabKeys = () => evaluate(`(async () => { const k = (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); return new Promise((r) => setTimeout(r, 120)); }; document.getElementById('tab-btn-classroom').focus(); await k('ArrowRight'); const a = [location.hash, document.activeElement.id]; await k('End'); const b = [location.hash, document.activeElement.id]; await k('Home'); const c = [location.hash, document.activeElement.id, document.getElementById('tab-classroom').hidden]; return { a, b, c }; })()`);
     assert.deepStrictEqual(await tabKeys(), { a: ['#/regional', 'tab-btn-regional'], b: ['#/economy', 'tab-btn-economy'], c: ['#/classroom', 'tab-btn-classroom', false] }, '简略版方向键只在三个可见标签间移动');
     assert.strictEqual(await evaluate(`__efTest.edition('详细版')`), 'detailed');
     const detailedNav = await navInfo();
-    assert.deepStrictEqual(detailedNav.tabs, ['个人', '个人研究版', '区域', '经济', '算例复现', '参数库', '说明']);
+    assert.deepStrictEqual(detailedNav.tabs, ['课堂', '个人研究版', '区域', '经济', '算例复现', '参数库', '说明']);
     assert.deepStrictEqual(await tabKeys(), { a: ['#/personal', 'tab-btn-personal'], b: ['#/about', 'tab-btn-about'], c: ['#/classroom', 'tab-btn-classroom', false] });
     await go('params'); assert.strictEqual(await evaluate(`document.querySelector('[role=tab][aria-selected=true]').id`), 'tab-btn-params');
     await evaluate(`__efTest.edition('简略版')`); await sleep(350);
-    assert.deepStrictEqual((await navInfo()).tabs, ['个人', '区域', '经济'], '从详细版切回简略版回到个人');
+    assert.deepStrictEqual((await navInfo()).tabs, ['课堂', '区域', '经济'], '从详细版切回简略版回到课堂');
     await go('cases'); const deepLink = await navInfo();
     assert.deepStrictEqual([deepLink.selected, deepLink.edition, deepLink.chosen, deepLink.tabs.length], ['tab-btn-cases', 'detailed', '详细版', 7], '直接打开详细版页面自动切到详细版');
     await load('#/classroom'); assert.strictEqual((await navInfo()).edition, 'detailed');
@@ -154,7 +164,7 @@ async function main() {
     await load('#/classroom', { clear: true });
     const themeStart = await evaluate(`document.documentElement.dataset.theme`);
     assert.strictEqual(themeStart, 'auto');
-    const themeState = await evaluate(`(() => { document.querySelector('[data-role=simple-personal-start]').click(); window.__themeNode = document.querySelector('.sp-quiz-card'); window.__themeText = window.__themeNode.innerText; const out = [document.documentElement.dataset.theme]; for (let i = 0; i < 3; i++) { document.querySelector('#btn-theme').click(); out.push(document.documentElement.dataset.theme); } return { out, same: window.__themeNode === document.querySelector('.sp-quiz-card'), textSame: window.__themeText === document.querySelector('.sp-quiz-card').innerText }; })()`);
+    const themeState = await evaluate(`(() => { document.querySelector('[data-role=simple-personal-start]').click(); window.__themeNode = document.querySelector('.clab-setup'); window.__themeText = window.__themeNode.innerText; const out = [document.documentElement.dataset.theme]; for (let i = 0; i < 3; i++) { document.querySelector('#btn-theme').click(); out.push(document.documentElement.dataset.theme); } return { out, same: window.__themeNode === document.querySelector('.clab-setup'), textSame: window.__themeText === document.querySelector('.clab-setup').innerText }; })()`);
     assert.deepStrictEqual(themeState.out, ['auto', 'light', 'dark', 'auto']); assert.ok(themeState.same && themeState.textSame, '主题切换不重新挂载问卷');
     await evaluate(`document.querySelector('#btn-theme').click(); document.querySelector('#btn-theme').click(); EF.app.store.flush(); true`);
     assert.strictEqual(await evaluate(`document.documentElement.dataset.theme`), 'dark');
@@ -183,94 +193,46 @@ async function main() {
     assert.deepStrictEqual([fontLegacy.chosen, fontLegacy.scale], ['150%', '1.50'], '旧存档 160% 归到最近的 150% 档');
     pass('全局字号：50 / 75 / 100 / 150 / 200 下拉五档、默认 150%、只改 --font-scale、根字号 100%、刷新恢复与旧存档归档', { font0, fontMin, font1, fontLegacy });
 
-    // 4. 简略个人：入口 → 三步选项问卷 → 建议置顶的紧凑报告 → 重新填写清空
+    // 4. 简略课堂：等能量饮食预测 → 独立用电 → 综合比较与教师自定义能量
     await load('#/classroom', { clear: true });
     const spIntro = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); return { intro: !!v.querySelector('[data-role=simple-personal-intro]'), start: v.querySelector('[data-role=simple-personal-start]').textContent.trim(), text: v.innerText }; })()`);
-    assert.ok(spIntro.intro && spIntro.start.includes('进入问卷') && spIntro.text.includes('测测你的年度生态足迹'));
+    assert.ok(spIntro.intro && spIntro.start.includes('开始探究') && spIntro.text.includes('同样的能量'));
     await evaluate(`document.querySelector('[data-role=simple-personal-start]').click(); true`);
-    const spStep1 = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); const g = [...v.querySelectorAll('[data-field]')]; return { step: v.querySelector('.sp-quiz-card').dataset.step, keys: g.map((x) => x.dataset.field), opts: g.map((x) => x.querySelectorAll('button').length) }; })()`);
-    assert.deepStrictEqual(spStep1.keys, ['grain', 'vegetables', 'fruit', 'meat', 'fish']); assert.deepStrictEqual(spStep1.opts, [5, 5, 5, 5, 5]);
-    await evaluate(`document.querySelector('[data-role=simple-personal-next]').click(); true`); await sleep(100);
-    assert.ok(await evaluate(`document.querySelector('.toast') && document.querySelector('.toast').innerText.includes('请先完成本页选项')`), '未选完不能进入下一步');
-    await evaluate(`__efTest.closeToasts(); document.querySelectorAll('#tab-classroom [data-edition-view=simple] [data-field]').forEach((g) => { const pick = g.dataset.field === 'meat' ? 3 : g.dataset.field === 'fish' ? 4 : 2; g.querySelectorAll('button')[pick].click(); }); document.querySelector('[data-role=simple-personal-next]').click(); true`); await sleep(100);
-    const spStep2 = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); const g = [...v.querySelectorAll('[data-field]')]; return { keys: g.map((x) => x.dataset.field), opts: g.map((x) => x.querySelectorAll('button').length), step: v.querySelector('.sp-quiz-card').dataset.step }; })()`);
-    assert.deepStrictEqual(spStep2.keys, ['commute', 'longMode']); assert.deepStrictEqual(spStep2.opts, [5, 4]); assert.strictEqual(spStep2.step, 'commute');
-    await evaluate(`document.querySelector('#tab-classroom [data-edition-view=simple] [data-field=commute] [data-option-value=gasoline]').click(); document.querySelector('#tab-classroom [data-edition-view=simple] [data-field=longMode] [data-option-value=air]').click(); document.querySelector('[data-role=simple-personal-next]').click(); true`); await sleep(100);
-    const spStep3 = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); const g = [...v.querySelectorAll('[data-field]')]; return { keys: g.map((x) => x.dataset.field), opts: g.map((x) => x.querySelectorAll('button').length), step: v.querySelector('.sp-quiz-card').dataset.step }; })()`);
-    assert.deepStrictEqual(spStep3.keys, ['monthlyKWh', 'monthlyWaterM3']); assert.deepStrictEqual(spStep3.opts, [5, 5]); assert.strictEqual(spStep3.step, 'energy');
-    await evaluate(`document.querySelectorAll('#tab-classroom [data-edition-view=simple] [data-field]').forEach((g) => g.querySelectorAll('button')[3].click()); document.querySelector('[data-role=simple-personal-submit]').click(); true`); await sleep(300);
-    const spReport = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'), p = v.querySelector('#simple-personal-result'), r = EF.app.results().classroom.result; return { pane: !!p, adviceFirst: !!p && p.firstElementChild.className.includes('sp-advice-top'), main: !!v.querySelector('.sp-report-main'), total: Number(v.querySelector('[data-metric=total]').textContent), expected: Number(r.total_gha.toFixed(3)), kind: r.kind, diagram: v.querySelectorAll('[data-footprint-diagram]').length, advice: v.innerText.includes('个性化改进建议'), retake: !!v.querySelector('[data-role=simple-personal-retake]') }; })()`);
-    assert.ok(spReport.pane && spReport.adviceFirst && spReport.main && spReport.advice && spReport.retake); assert.strictEqual(spReport.total, spReport.expected); assert.strictEqual(spReport.kind, 'simple-personal'); assert.strictEqual(spReport.diagram, 1);
-    assert.strictEqual(await evaluate(`!!JSON.parse(localStorage.getItem('ef-calculator/v1')).simplePersonal`), true);
-    const spApply = await evaluate(`(() => {
-      const v = document.querySelector('#tab-classroom [data-edition-view=simple]');
-      const beforeEntry = EF.app.results().classroom;
-      const cards = [...v.querySelectorAll('[data-role=simple-personal-advice] [data-advice-id]')].map((item) => ({ id: item.dataset.adviceId, action: !!item.querySelector('button') }));
-      v.querySelector('[data-role=simple-personal-advice] [data-advice-id=meat] button').click();
-      const afterEntry = EF.app.results().classroom;
-      EF.app.store.flush();
-      const toast = document.querySelector('#toast-region .toast:last-child');
-      const saved = JSON.parse(localStorage.getItem('ef-calculator/v1')).simplePersonal;
-      return { cards, before: beforeEntry.result.total_gha, after: afterEntry.result.total_gha, beforeMeat: beforeEntry.input.meat, afterMeat: afterEntry.input.meat, storedMeat: saved.meat, toast: toast ? toast.innerText : '', live: v.querySelector('[data-role=simple-personal-live]').textContent };
-    })()`);
-    assert.ok(spApply.cards.some((card) => card.id === 'meat' && card.action));
-    assert.ok(spApply.cards.some((card) => card.id === 'ref' && card.action));
-    assert.ok(spApply.after < spApply.before, '点击建议后估算足迹应立即下降');
-    assert.deepStrictEqual([spApply.beforeMeat, spApply.afterMeat, spApply.storedMeat], [1.5, 1, 1]);
-    assert.match(spApply.toast, /已应用.*适当减少畜肉频率/);
-    assert.match(spApply.live, /已应用.*适当减少畜肉频率/);
-    const spAdviceUndo = await evaluate(`(() => {
-      const v = document.querySelector('#tab-classroom [data-edition-view=simple]');
-      const beforeEntry = EF.app.results().classroom;
-      const fishButton = v.querySelector('[data-role=simple-personal-advice] [data-advice-id=fish] button');
-      if (!fishButton) return { missingFish: true };
-      fishButton.click();
-      const appliedEntry = EF.app.results().classroom;
-      const pending = [...document.querySelectorAll('#toast-region .toast-action')];
-      const pendingState = { count: pending.length, text: pending.length ? pending[0].closest('.toast').innerText : '' };
-      pending[0].click();
-      EF.app.store.flush();
-      const restoredEntry = EF.app.results().classroom;
-      const saved = JSON.parse(localStorage.getItem('ef-calculator/v1')).simplePersonal;
-      return {
-        before: beforeEntry.result.total_gha, applied: appliedEntry.result.total_gha, restored: restoredEntry.result.total_gha,
-        beforeFish: beforeEntry.input.fish, appliedFish: appliedEntry.input.fish, restoredFish: restoredEntry.input.fish,
-        appliedMeat: appliedEntry.input.meat, restoredMeat: restoredEntry.input.meat, savedFish: saved.fish, savedMeat: saved.meat,
-        pending: pendingState, toast: document.querySelector('#toast-region .toast:last-child').innerText,
-        focusAdvice: document.activeElement.closest('[data-advice-id]') ? document.activeElement.closest('[data-advice-id]').dataset.adviceId : ''
-      };
-    })()`);
-    assert.ok(!spAdviceUndo.missingFish, '应用畜肉建议后仍应能应用海鲜建议');
-    assert.ok(spAdviceUndo.applied < spAdviceUndo.before, '再次应用建议后足迹应继续下降');
-    assert.strictEqual(spAdviceUndo.restored, spAdviceUndo.before, '撤销只恢复本次应用前的状态');
-    assert.deepStrictEqual([spAdviceUndo.beforeFish, spAdviceUndo.appliedFish, spAdviceUndo.restoredFish], [2, 1, 2]);
-    assert.deepStrictEqual([spAdviceUndo.appliedMeat, spAdviceUndo.restoredMeat, spAdviceUndo.savedMeat, spAdviceUndo.savedFish], [1, 1, 1, 2]);
-    assert.strictEqual(spAdviceUndo.pending.count, 1, '连续应用建议时只保留最新一次撤销入口');
-    assert.match(spAdviceUndo.pending.text, /已应用.*合理搭配水产品/);
-    assert.match(spAdviceUndo.toast, /已撤销.*合理搭配水产品/);
-    assert.strictEqual(spAdviceUndo.focusAdvice, 'fish', '撤销后焦点回到恢复的建议卡');
-    const spApplyAll = await evaluate(`(() => {
-      const v = document.querySelector('#tab-classroom [data-edition-view=simple]');
-      const beforeEntry = EF.app.results().classroom;
-      const button = v.querySelector('[data-role=simple-personal-advice] [data-advice-id=ref] button');
-      if (!button) return { missing: true };
-      button.click();
-      const after = EF.app.results().classroom;
-      return { before: beforeEntry.result.total_gha, after: after.result.total_gha, commute: after.input.commute, longMode: after.input.longMode, fish: after.input.fish, power: after.input.monthlyKWh, water: after.input.monthlyWaterM3, undoActions: document.querySelectorAll('#toast-region .toast-action').length };
-    })()`);
-    assert.ok(!spApplyAll.missing, '对比建议应提供一次应用入口');
-    assert.ok(spApplyAll.after < spApplyAll.before, '应用全部建议后足迹应继续下降');
-    assert.deepStrictEqual([spApplyAll.commute, spApplyAll.longMode, spApplyAll.fish, spApplyAll.power, spApplyAll.water], ['bus', 'hsr', 1, ClassroomCore.ELECTRICITY_LEVELS[2].monthlyKWh, SimpleCore.WATER_LEVELS[2].monthlyWaterM3]);
-    assert.strictEqual(spApplyAll.undoActions, 1, '应用全部建议后只提供一个最新撤销入口');
-    pass('简略个人：入口、三步选项问卷、缺项拦截、建议置顶报告、整卡点击直接应用与独立存档', { total: spReport.total, applied: spApplyAll.after, kind: spReport.kind });
+    const spStep1 = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); return { fields: [...v.querySelectorAll('[data-field]')].map((x) => x.dataset.field), opts: [...v.querySelectorAll('[data-field]')].map((x) => x.querySelectorAll('button').length), disabled: v.querySelector('[data-role=classroom-lab-reveal]').disabled, result: !!EF.app.results().classroom }; })()`);
+    assert.deepStrictEqual(spStep1, { fields: ['profile', 'prediction'], opts: [2, 3], disabled: true, result: false });
+    await evaluate(`document.querySelector('[data-field=profile] [data-option-value=female]').click(); document.querySelector('[data-field=prediction] [data-option-value=pork]').click(); document.querySelector('[data-role=classroom-lab-reveal]').click(); true`); await sleep(150);
+    const spReport = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'), r = EF.app.results().classroom.result; return { kind: r.kind, profile: r.profile.id, energy: r.energyKcalPerDay, diets: [...v.querySelectorAll('[data-role=classroom-lab-diet-gha] [data-diet]')].map((n) => n.dataset.diet), values: [...v.querySelectorAll('[data-metric=diet-annual]')].map((n) => Number(n.textContent)), expected: r.diets.map((d) => Number(d.annualGha.toPrecision(3))), verdict: v.querySelector('[data-role=classroom-lab-verdict]').innerText, land: !!v.querySelector('[data-role=classroom-lab-diet-land]'), input: EF.app.results().classroom.input }; })()`);
+    assert.strictEqual(spReport.kind, 'simple-classroom-lab'); assert.strictEqual(spReport.profile, 'female'); assert.strictEqual(spReport.energy, 2000);
+    assert.deepStrictEqual(spReport.diets, ['balanced', 'rice', 'pork']); assert.deepStrictEqual(spReport.values, spReport.expected); assert.ok(spReport.land); assert.match(spReport.verdict, /预测正确.*猪肉供能/);
+    await sleep(850);
+    await shotFull('16-simple-personal'); await viewport(390, 844, true); await shotFull('18-simple-personal-mobile'); await viewport(1440, 1000, false);
+    await evaluate(`EF.app.store.flush(); true`);
+    assert.strictEqual(await evaluate(`JSON.parse(localStorage.getItem('ef-calculator/v1')).simplePersonal.prediction`), 'pork');
+    await evaluate(`document.querySelector('[data-role=classroom-lab-next]').click(); true`); await sleep(100);
+    await evaluate(`document.querySelector('[data-field=electricityScale] [data-option-value="2"]').click(); true`);
+    assert.strictEqual(await evaluate(`EF.app.results().classroom.result.electricity.year.kwh`), 1994);
+    await evaluate(`document.querySelector('[data-field=electricityScale] [data-option-value="1"]').click(); true`);
+    const spPower = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'), r = EF.core.classroomLab.electricityExperiment(1); return { cards: [...v.querySelectorAll('[data-role=classroom-lab-power] [data-period]')].map((n) => n.dataset.period), year: v.querySelector('[data-period=year]').innerText, expected: { co2: Math.round(r.year.co2Kg), forest: r.year.forestMu.toFixed(1), gha: r.year.gha.toFixed(3) }, text: v.innerText }; })()`);
+    assert.deepStrictEqual(spPower.cards, ['one', 'day', 'year']); assert.ok(spPower.year.includes('997') && spPower.year.includes(String(spPower.expected.co2)) && spPower.year.includes(spPower.expected.forest) && spPower.year.includes(spPower.expected.gha)); assert.ok(spPower.text.includes('不是永久占用'));
+    await evaluate(`document.querySelector('[data-role=classroom-lab-next]').click(); true`); await sleep(100);
+    await evaluate(`document.querySelector('[data-field=selectedDiet] [data-option-value=rice]').click(); true`);
+    const spCombined = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'), r = EF.app.results().classroom.result; return { total: Number(v.querySelector('[data-metric=combined-total]').textContent), expected: Number(r.combined.annualGha.toPrecision(3)), diet: r.combined.dietId, text: v.querySelector('[data-role=classroom-lab-combined]').innerText }; })()`);
+    assert.strictEqual(spCombined.total, spCombined.expected); assert.strictEqual(spCombined.diet, 'rice'); assert.ok(spCombined.text.includes('不能加进来'));
+    await evaluate(`document.querySelector('[data-role=classroom-lab-combined] [data-period=day]').click(); true`);
+    assert.strictEqual(await evaluate(`EF.app.results().classroom.result.combined.dailyGha * 365`), await evaluate(`EF.app.results().classroom.result.combined.annualGha`));
+    const custom = await evaluate(`(() => { const d = document.querySelector('[data-role=classroom-lab-teacher]'); d.open = true; const f = d.querySelector('[data-role=classroom-lab-custom-energy]'), i = f.querySelector('input'); i.value = '2200'; f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); const r = EF.app.results().classroom.result; return { energy: r.energyKcalPerDay, custom: r.profile.custom, equal: r.diets.every((diet) => diet.dailyEnergyKcal === 2200), open: d.open, saved: EF.app.store.get('simplePersonal').customEnergyKcal }; })()`);
+    assert.deepStrictEqual(custom, { energy: 2200, custom: true, equal: true, open: true, saved: 2200 });
+    await evaluate(`(() => { const f = document.querySelector('[data-role=classroom-lab-custom-energy]'); [...f.querySelectorAll('button')].find((b) => b.textContent.includes('恢复默认能量')).click(); return true; })()`);
+    assert.strictEqual(await evaluate(`EF.app.results().classroom.result.energyKcalPerDay`), 2000);
+    pass('简略课堂：男女参考能量、预测揭晓、三类饮食与土地、独立用电、综合比较和教师自定义能量', { diets: spReport.values, power: spPower.expected, combined: spCombined.total });
 
-    // 5. 简略个人导出与打印：脚本接口仍读同一快照
-    const spExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => { window.print = () => {}; EF.app.printResult(); const p = document.getElementById('print-area').innerText; return { name: d.name, keys: Object.keys(d.data).length, kind: d.data.result.kind, total: d.data.result.total_gha, appVersion: d.data.appVersion, printed: p.length > 100 && p.includes('gha') }; })`);
-    assert.strictEqual(spExport.name, 'ecological-footprint-classroom.json'); assert.strictEqual(spExport.keys, 8); assert.strictEqual(spExport.kind, 'simple-personal'); assert.strictEqual(spExport.appVersion, APP_VERSION); assert.ok(spExport.printed);
+    // 5. 简略课堂导出与打印：脚本接口仍读同一快照，重新开始清空实验
+    const spExport = await evaluate(`__efTest.download(() => EF.app.exportResult()).then((d) => { window.print = () => {}; EF.app.printResult(); const p = document.getElementById('print-area').innerText; return { name: d.name, keys: Object.keys(d.data).length, kind: d.data.result.kind, total: d.data.result.total_gha, appVersion: d.data.appVersion, printed: p.includes('高中课堂探究') && p.includes('三种等能量饮食') && p.includes('森林吸收面积') && p.includes('数据来源与适用边界') }; })`);
+    assert.strictEqual(spExport.name, 'ecological-footprint-classroom.json'); assert.strictEqual(spExport.keys, 8); assert.strictEqual(spExport.kind, 'simple-classroom-lab'); assert.strictEqual(spExport.appVersion, APP_VERSION); assert.ok(spExport.printed);
     await evaluate(`document.querySelector('[data-role=simple-personal-retake]').click(); true`); await sleep(100);
-    const spRetake = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); return { step: v.querySelector('.sp-quiz-card').dataset.step, pressed: v.querySelectorAll('.sp-opt-btn[aria-pressed=true]').length, undoActions: document.querySelectorAll('#toast-region .toast-action').length }; })()`);
-    assert.deepStrictEqual(spRetake, { step: 'food', pressed: 0, undoActions: 0 }, '重新填写清空全部原答案并关闭旧撤销入口');
-    pass('简略个人导出与打印：同一快照、八个顶层字段、重新填写清空', spExport);
+    const spRetake = await evaluate(`(() => { const v = document.querySelector('#tab-classroom [data-edition-view=simple]'); return { pressed: v.querySelectorAll('.clab-option[aria-pressed=true]').length, disabled: v.querySelector('[data-role=classroom-lab-reveal]').disabled, result: !!EF.app.results().classroom, input: EF.core.classroomLab.normalizeInput(EF.app.store.get('simplePersonal')) }; })()`);
+    assert.strictEqual(spRetake.pressed, 0); assert.strictEqual(spRetake.disabled, true); assert.strictEqual(spRetake.result, false); assert.deepStrictEqual(spRetake.input, { ...ClassroomLab.DEFAULT_INPUT });
+    pass('简略课堂导出与打印：同一快照、八个顶层字段、重新开始清空', spExport);
 
     // 6. 简略区域：城市年度、三组图、人数保护与政策情景
     await load('#/regional', { clear: true });
@@ -1365,6 +1327,7 @@ async function main() {
     await checkObservedDays();
 
     assert.deepStrictEqual(errors, [], '浏览器应无脚本异常或 console.error');
+    assert.deepStrictEqual(externalRequests, [], '运行与导出不得请求外网资源');
     report.status = 'pass';
   } catch (e) {
     report.status = 'fail';
@@ -1375,7 +1338,7 @@ async function main() {
   } finally {
     fs.writeFileSync(REPORT, JSON.stringify(report, null, 2));
     ws.close();
-    console.log(JSON.stringify({ status: report.status, checks: report.checks.map((c) => c.name), errors: report.errors, failure: report.failure, context: report.context && report.context.hash }, null, 2));
+    console.log(JSON.stringify({ status: report.status, checks: report.checks.map((c) => c.name), errors: report.errors, externalRequests: report.externalRequests, failure: report.failure, context: report.context && report.context.hash }, null, 2));
   }
 }
 main().catch((e) => { console.error(e); process.exitCode = 1; });
