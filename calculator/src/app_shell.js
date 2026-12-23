@@ -4,8 +4,8 @@
   function create(deps) {
     const { P, U, store, resultCenter, pages, classroom, prefs, savePrefs, appVersion } = deps;
     const { el, icon } = U, html = document.documentElement;
-    // 简略版显示“个人”、“区域”和“经济”；详细版再显示个人研究版、算例复现、参数库和说明
-    const TABS = [['classroom', '个人', 'school', false], ['personal', '个人研究版', 'user', true], ['regional', '区域', 'map', false], ['economy', '经济', 'compass', false], ['cases', '算例复现', 'book', true], ['params', '参数库', 'database', true], ['about', '说明', 'info', true]].map(([id, label, ic, detailed]) => ({ id, label, icon: ic, detailed }));
+    // 简略版显示“课堂”、“区域”和“经济”；详细版再显示个人研究版、算例复现、参数库和说明
+    const TABS = [['classroom', '课堂', 'school', false], ['personal', '个人研究版', 'user', true], ['regional', '区域', 'map', false], ['economy', '经济', 'compass', false], ['cases', '算例复现', 'book', true], ['params', '参数库', 'database', true], ['about', '说明', 'info', true]].map(([id, label, ic, detailed]) => ({ id, label, icon: ic, detailed }));
     const TAB_IDS = TABS.map((tab) => tab.id), TAB_KIND = { classroom: 'classroom', personal: 'personal', regional: 'regional', cases: 'case' };
     const EDITIONS = [['detailed', '详细版'], ['simple', '简略版']];
     const THEMES = [['auto', '跟随系统', 'auto'], ['light', '浅色', 'sun'], ['dark', '深色', 'moon']];

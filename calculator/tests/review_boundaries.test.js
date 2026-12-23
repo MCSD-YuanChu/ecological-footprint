@@ -117,5 +117,5 @@ test('参数库：交通原文只升级五条直接系数，文献转引不得�
     assert.equal(entry.dataYear, 1993, id + ' 应记被引资料年份而非论文发表年 2009');
   }
   const counts = Object.fromEntries(['high', 'medium', 'low', 'missing'].map((level) => [level, Params.listByConfidence(level).length]));
-  assert.deepEqual(counts, { high: 210, medium: 77, low: 34, missing: 17 });
+  assert.deepEqual(counts, { high: 216, medium: 82, low: 38, missing: 17 });
 });
